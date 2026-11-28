@@ -123,11 +123,20 @@ def receive_ops(m, pid, part, qty, lot, actual_unit_cost, by):
 
 # ---------------- forms ----------------
 def eco_form(m):
-    rows = []
+    """EIA-649C change management: change request and order with classification (Class I affects form, fit, function,
+    safety, an interface or a verified requirement; Class II otherwise), reason, description, affected items, impact on
+    requirements, tests, tooling and open orders, approvals (change board), effectivity and release."""
+    from . import derive as D
+    sev = {x["element"]: x["S"] for x in D.fmea(m) if x["S"] >= 9}; rows = []
     for c in change_orders(m):
-        i = c["impact"]; rows.append([c["id"], c["title"], c.get("reason", ""), c["status"], ", ".join(c.get("affected", [])), len(i["requirements"]), len(i["tests_to_rerun"]), ", ".join(i["tooling"]), ", ".join(i["open_purchase_orders"]), ", ".join(c["approvals_needed"]), ", ".join(c["approvals_got"]), c.get("effectivity", ""), c.get("released", "")])
-    headers = ["ECO", "Title", "Reason", "Status", "Affected items", "Reqs impacted", "Tests to re-run", "Tooling", "Open POs", "Approvers", "Approved by", "Effectivity", "Released"]
-    return [("ENGINEERING CHANGE ORDERS (impact derived from the graph)", len(headers))], headers, [8, 26, 18, 9, 20, 7, 7, 10, 10, 14, 14, 10, 10], rows
+        i = c["impact"]; aff = c.get("affected", [])
+        cls = "Class I" if (i["requirements"] or any(a in m.get("interfaces", {}) or a in m.get("requirements", {}) for a in aff)
+                            or any(f for f in sev if any(p in (m["functions"].get(f, {}).get("alloc") or []) for p in aff))) else "Class II"
+        rows.append([c["id"], c.get("date", ""), c["title"], cls, c.get("reason", ""), c.get("description", ""), ", ".join(aff), len(i["requirements"]), ", ".join(i["tests_to_rerun"]) or "—",
+                     ", ".join(i["tooling"]), ", ".join(i["open_purchase_orders"]), ", ".join(c["approvals_needed"]), ", ".join(c["approvals_got"]), c.get("effectivity", ""), c["status"], c.get("released", "")])
+    groups = [("CHANGE REQUEST", 6), ("IMPACT", 5), ("CHANGE BOARD", 2), ("IMPLEMENTATION", 3)]
+    headers = ["ECO", "Raised", "Title", "Class (EIA-649C)", "Reason", "Description", "Affected items", "Reqs impacted", "Tests to re-run", "Tooling", "Open POs", "Approvers", "Approved by", "Effectivity", "Status", "Released"]
+    return groups, headers, [7, 9, 24, 8, 20, 24, 16, 6, 14, 9, 9, 14, 14, 10, 9, 9], rows
 
 
 def wo_form(m):

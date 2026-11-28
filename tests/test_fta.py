@@ -23,3 +23,9 @@ def test_vote_absorption_and_ccf():
 def test_validation():
     t = tree(); t["events"]["G1"]["children"].append("Z")
     assert any("Z" in e for e in FT.validate(t))
+
+def test_every_form_names_its_standard():
+    from sethread.forms import FORMS
+    from sethread.standards import S
+    missing = [f for f in FORMS if f not in S]
+    assert not missing, missing

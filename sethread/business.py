@@ -419,9 +419,19 @@ def ppm_form(m):
 
 
 def capa_form(m):
-    rows = [[c["id"], c["title"], c["source"], c.get("source_id", ""), ", ".join(c.get("parts", [])), c.get("fm", ""), "✓" if c["steps"]["containment"] else "", "✓" if c["steps"]["root_cause"] else "", "✓" if c["steps"]["corrective"] else "", "✓" if c["steps"]["preventive"] else "", c.get("verification_test") or "", "✓" if c["steps"]["verified"] else "", c.get("owner", ""), c.get("due", ""), c["status"] + (" OVERDUE" if c["overdue"] else "")] for c in capa_rows(m)]
-    headers = ["CAPA", "Title", "Source", "Source id", "Parts", "Failure mode", "D3 contain", "D4 root cause", "D5 corrective", "D7 preventive", "Verification test", "D6 verified", "Owner", "Due", "Status"]
-    return [("CAPA / 8D LOG (every quality loop closed with a verified corrective action)", len(headers))], headers, [8, 28, 9, 9, 14, 8, 6, 6, 6, 6, 10, 6, 10, 9, 10], rows
+    """VDA 8D / Ford Global 8D report log: D1 team, D2 problem, D3 containment, D4 root cause, D5 chosen corrective action,
+    D6 implemented and validated (with the verifying test), D7 prevent recurrence, D8 closure, plus source and trace."""
+    raw = m.get("capa", {}); teams = m.get("teams", {}); rows = []
+    for c in capa_rows(m):
+        r = raw.get(c["id"], {}); t = teams.get(r.get("team") or "", {})
+        team = ", ".join(dict.fromkeys([x for x in [r.get("owner") or c.get("owner", "")] + (t.get("members") or [])[:3] if x]))
+        rows.append([c["id"], c["title"], f"{c['source']} {c.get('source_id', '')}".strip(), ", ".join(c.get("parts", [])), c.get("fm", ""), team, c["title"],
+                     r.get("containment", ""), r.get("root_cause", ""), r.get("corrective", ""), (f"{r.get('verified')}" if r.get("verified") else "") + (f" ({c.get('verification_test')})" if c.get("verification_test") else ""),
+                     r.get("preventive", ""), r.get("closed", ""), c.get("due", ""), c["status"] + (" OVERDUE" if c["overdue"] else "")])
+    groups = [("REPORT", 5), ("8 DISCIPLINES", 8), ("", 2)]
+    headers = ["8D", "Title", "Source", "Parts", "Failure mode", "D1 Team", "D2 Problem description", "D3 Containment", "D4 Root cause", "D5 Corrective action", "D6 Implemented and validated",
+               "D7 Prevent recurrence", "D8 Closure", "Due", "Status"]
+    return groups, headers, [7, 22, 12, 10, 12, 16, 22, 24, 26, 24, 24, 22, 9, 9, 9], rows
 
 
 def tooling_form(m):

@@ -31,6 +31,8 @@ export const FORMS: { id: string; title: string; std: string; stage: string; gro
   { id: 'dvpr', title: 'DVP&R', std: 'AIAG APQP', stage: 'Verification', group: 'Verification' },
   { id: 'dfmea', title: 'DFMEA', std: 'AIAG & VDA 2019', stage: 'System analysis', group: 'Risk' },
   { id: 'hazards', title: 'Hazard register', std: 'safety decisions, S ≥ 9', stage: 'System analysis', group: 'Risk' },
+  { id: 'icd_pins', title: 'ICD connector pin-out', std: 'NASA SE Handbook App. L', stage: 'System architecture definition', group: 'Architecture' },
+  { id: 'ppap', title: 'PPAP status', std: 'AIAG PPAP 4th ed.', stage: 'Transition', group: 'Manufacturing' },
   { id: 'fta', title: 'Fault trees', std: 'IEC 61025:2006 symbols + event table', stage: 'System analysis', group: 'Risk' },
   { id: 'fta_cutsets', title: 'FTA minimal cut sets', std: 'IEC 61025 §7', stage: 'System analysis', group: 'Risk' },
   { id: 'drbfm', title: 'DRBFM', std: 'Toyota GD³', stage: 'System analysis', group: 'Risk' },

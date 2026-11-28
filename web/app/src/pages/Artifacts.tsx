@@ -16,7 +16,7 @@ export function Artifacts() {
   useEffect(() => { P(pid).get('/artifacts').then(setArt).catch(() => { }) }, [pid, project?.meta?.rev])
   const items = useMemo<Art[]>(() => {
     const out: Art[] = []
-    for (const f of FORMS) out.push({ id: 'form:' + f.id, title: f.title, type: 'Form', stage: f.stage, sub: f.std, path: `/p/${pid}/form/${f.id}`, fresh: 'live' })
+    for (const f of FORMS) out.push({ id: 'form:' + f.id, title: f.title, type: 'Form', stage: f.stage, sub: art?.standards?.[f.id]?.standard || f.std, path: `/p/${pid}/form/${f.id}`, fresh: 'live' })
     for (const [a, b] of MATRIX_PAIRS) out.push({ id: `mx:${a}:${b}`, title: `${KIND_LABEL[a]} × ${KIND_LABEL[b]}`, type: 'Matrix', stage: project?.stage_of[b] || '', sub: 'dependency matrix', path: `/p/${pid}/matrix/${a}/${b}`, fresh: 'live' })
     for (const v of art?.views || []) out.push({ id: 'view:' + v, title: v.replace('.png', '').replace(/^V\d+_/, '').replace(/_/g, ' '), type: 'Diagram', stage: viewStage(v), sub: v, path: `/p/${pid}/views#${v}`, fresh: 'built' })
     for (const s of art?.sysml || []) out.push({ id: 'sysml:' + s, title: s.replace('.sysml', '').replace(/^\d+_/, '').replace(/_/g, ' '), type: 'SysML v2', stage: '', sub: s, path: `/p/${pid}/sysml#${s}`, fresh: 'built' })
@@ -58,6 +58,8 @@ export function FormPage() {
   return <div>
     <div className="row between" style={{ marginBottom: 4 }}><div><h2>{form.title} <span className="pill">{form.rows.length}</span></h2><div className="muted small">{form.standard} · generated from the model · {form.editable ? 'click a cell to edit; edits become a logged patch' : 'read-only view'}</div></div>
       <div className="row">{form.rating_tables && <button className="btn sm" onClick={() => setShowRatings(v => !v)}>Rating tables</button>}<button className="btn sm" onClick={() => send(ask[name] || `Improve the ${form.title}`)}>▶ Ask the agent</button></div></div>
+    {(form as any).conformance?.standard && <div className="small" style={{ margin: '0 0 6px' }}><span className={(form as any).conformance.level === 'full' ? 'pill good' : (form as any).conformance.level === 'partial' ? 'pill warn' : 'pill'}>{(form as any).conformance.level === 'full' ? 'follows standard' : (form as any).conformance.level === 'partial' ? 'partial' : 'company practice'}</span> <b>{(form as any).conformance.standard}</b>{(form as any).conformance.why ? <span className="muted"> · {(form as any).conformance.why}</span> : null}{(form as any).conformance.gaps?.length ? <div className="muted">Not yet covered: {(form as any).conformance.gaps.join('; ')}</div> : null}</div>}
+    {(form as any).doc_header?.length ? <div className="card" style={{ padding: 0, margin: '6px 0 10px', overflow: 'auto' }}><table className="dt"><tbody>{chunk((form as any).doc_header, 4).map((r: any[], i: number) => <tr key={i}>{r.map(([k, v]: any) => <td key={k} style={{ verticalAlign: 'top' }}><div className="muted small">{k}</div><div>{v || '—'}</div></td>)}</tr>)}</tbody></table></div> : null}
     <FormDiagram name={name} ids={form.rows.map((r: any[]) => String(r[0])).filter((x: string) => /^[A-Z]{1,6}-?[A-Za-z0-9]/.test(x))} />
     {(form as any).figures?.length ? <Figures pid={pid} figs={(form as any).figures} /> : null}
     {showRatings && form.rating_tables && <div className="card" style={{ margin: '8px 0' }}><div className="row" style={{ gap: 28, alignItems: 'flex-start' }}>{Object.entries(form.rating_tables).map(([t, rows]) => <div key={t}><h4>{t}</h4>{rows.map(([n, d]) => <div key={n} className="small"><b style={{ display: 'inline-block', width: 22 }}>{n}</b>{d}</div>)}</div>)}</div></div>}
@@ -111,6 +113,8 @@ function Figures({ pid, figs }: { pid: string; figs: { title: string; url: strin
   return <div className="card" style={{ margin: '8px 0 12px', padding: 10 }}>
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>{figs.map((x, j) => <button key={x.url} className="chip" style={j === i ? sel : {}} onClick={() => setI(j)}>{x.title}</button>)}
       <a className="small" style={{ marginLeft: 'auto' }} href={`/api/p/${pid}${f.url}`} target="_blank" rel="noreferrer">open full size</a></div>
-    <div style={{ overflow: 'auto', maxHeight: 620, background: '#fff', borderRadius: 8 }}><img src={`/api/p/${pid}${f.url}`} alt={f.title} style={{ maxWidth: 'none', height: 560 }} /></div>
+    <div style={{ overflow: 'auto', maxHeight: 620, background: '#fff', borderRadius: 8 }}><img src={`/api/p/${pid}${f.url}`} alt={f.title} style={{ maxWidth: 'none' }} /></div>
   </div>
 }
+
+const chunk = (a: any[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n))

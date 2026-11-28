@@ -36,9 +36,9 @@ KINDS: dict[str, dict[str, Any]] = {
     "functions": dict(req=["name", "alloc", "reqs"], opt={"perf": "", "safety_decision": ""}, refs={"alloc": "parts", "reqs": "requirements"}),
     "logical_components": dict(req=["name", "role", "funcs"], opt={"quality": [], "parts": []}, refs={"funcs": "functions", "parts": "parts"}),
     "logical_interfaces": dict(req=["a", "b", "flow"], opt={}, refs={"a": "logical_components", "b": "logical_components"}),
-    "parts": dict(req=["name", "type"], opt={"parent": None, "attrs": {}, "discipline": "system", "context": False, "supplier": None, "lifecycle": "active", "make_buy": "", "owner_team": None}, refs={"parent": "parts", "supplier": "suppliers", "owner_team": "teams"}),
+    "parts": dict(req=["name", "type"], opt={"parent": None, "attrs": {}, "discipline": "system", "context": False, "supplier": None, "lifecycle": "active", "make_buy": "", "owner_team": None, "ppap": {}}, refs={"parent": "parts", "supplier": "suppliers", "owner_team": "teams"}),
     "nodes": dict(req=["name", "parts", "lcs"], opt={}, refs={"parts": "parts", "lcs": "logical_components"}),
-    "interfaces": dict(req=["name", "a", "b", "items", "kind", "funcs"], opt={"attrs": {}, "owner_a": "", "owner_b": "", "icd": {}}, refs={"a": "parts", "b": "parts", "funcs": "functions"}),
+    "interfaces": dict(req=["name", "a", "b", "items", "kind", "funcs"], opt={"attrs": {}, "owner_a": "", "owner_b": "", "icd": {}, "pins": [], "approvals": {}}, refs={"a": "parts", "b": "parts", "funcs": "functions"}),
     "states": dict(req=["name"], opt={}, refs={}),
     "transitions": dict(req=["frm", "to", "trigger", "func"], opt={"guard": "", "sensor": None}, refs={"frm": "states", "to": "states", "func": "functions", "sensor": "parts"}),
     "constraints": dict(req=["name", "formula", "reqs", "tests"], opt={"inputs": []}, refs={"reqs": "requirements", "tests": "tests"}),
@@ -57,13 +57,15 @@ KINDS: dict[str, dict[str, Any]] = {
     # subtree, functions, requirements, boundary interfaces, failure modes, tests, MoEs). functional: cuts across all subsystems with a focus
     # (reliability, quality, safety, compliance, test, manufacturing, sourcing, program, systems, software…).
     "teams": dict(req=["name"], opt={"kind": "functional", "discipline": "", "focus": "", "unit": None, "unit_path": [], "lead": "", "members": [], "parts": [], "lcs": [], "moes": []}, refs={"parts": "parts", "lcs": "logical_components", "moes": "moes"}),
-    "process_steps": dict(req=["name", "station"], opt={"seq": 0, "parts": [], "output": None, "characteristics": [], "controls": "", "cycle_s": None, "team": None, "eol_test": None}, refs={"parts": "parts", "output": "parts", "team": "teams", "eol_test": "tests"}),
+    "process_steps": dict(req=["name", "station"], opt={"seq": 0, "parts": [], "output": None, "characteristics": [], "controls": "", "cycle_s": None, "team": None, "eol_test": None, "type": "", "machine": ""}, refs={"parts": "parts", "output": "parts", "team": "teams", "eol_test": "tests"}),
     "suppliers": dict(req=["name"], opt={"parts": [], "status": "approved", "lead_time_d": None, "country": "", "risk": "", "second_source": None, "owner": ""}, refs={"parts": "parts", "second_source": "suppliers"}),
     "work_items": dict(req=["title", "owner", "status"], opt={"team": None, "due": "", "links": [], "gate": None, "priority": "P2", "notes": ""}, refs={"team": "teams", "gate": "gates"}),
     "findings": dict(req=["title", "severity", "status"], opt={"element": "", "source": "review", "owner": "", "action": "", "due": "", "gate": None, "closed": ""}, refs={"gate": "gates"}),
     "handoffs": dict(req=["from_team", "to_team", "what"], opt={"elements": [], "status": "pending", "due": "", "gate": None, "accepted_by": "", "note": ""}, refs={"from_team": "teams", "to_team": "teams", "gate": "gates"}),
-    "field_events": dict(req=["date", "symptom"], opt={"unit": "", "parts": [], "fm": "", "disposition": "", "status": "open", "count": 1, "severity": "", "eight_d": ""}, refs={"parts": "parts"}),
-    "risks": dict(req=["title", "prob", "impact"], opt={"owner": "", "mitigation": "", "status": "open", "links": [], "team": None}, refs={"team": "teams"}),
+    "field_events": dict(req=["date", "symptom"], opt={"unit": "", "parts": [], "fm": "", "disposition": "", "status": "open", "count": 1, "severity": "", "eight_d": "", "found_in": "field", "life": "",
+                         "root_cause_category": "", "root_cause": "", "corrective": "", "capa": "", "verification": "", "closed": ""}, refs={"parts": "parts"}),
+    "risks": dict(req=["title", "prob", "impact"], opt={"owner": "", "mitigation": "", "status": "open", "links": [], "team": None, "category": "", "cause": "", "consequence": "",
+                                                       "response": "", "residual_prob": None, "residual_impact": None, "review": ""}, refs={"team": "teams"}),
     "reviews": dict(req=["name", "gate", "date"], opt={"attendees": [], "findings": [], "decision": "", "notes": ""}, refs={"gate": "gates", "findings": "findings"}),
     # Office replacement: ad-hoc tables (trackers, rollups, lists — what used to be a spreadsheet) and notes (specs, minutes, decision logs — what used to be a doc).
     # tables.columns: [{key, name, type: text|number|date|ref|formula, kind?: ref target, formula?: expression over row fields and the model}]

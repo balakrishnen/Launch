@@ -945,6 +945,11 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         S = W.get(pid); trees = F.fault_trees(S.store.load())
         if tid not in trees: raise HTTPException(404, "no such fault tree")
         return Response(FT.svg(trees[tid], None, trees), media_type="image/svg+xml")
+    @app.get("/api/p/{pid}/pfd.svg")
+    def pfd_svg(pid: str, user: str = U):
+        """Process flow diagram drawn with the AIAG APQP flow symbols."""
+        from .. import forms as F
+        return Response(F.pfd_svg(W.get(pid).store.load()), media_type="image/svg+xml")
     @app.post("/api/sheet/assess")
     async def sheet_assess(file: UploadFile = File(...), user: str = U):
         """Read a customer's workbook: what each sheet is, how it maps to Launch, what Launch does not model yet, and what Launch adds."""
@@ -1255,7 +1260,8 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     @app.get("/api/p/{pid}/artifacts")
     def artifacts(pid: str, user: str = U):
         S = W.get(pid)
-        r = {"views": [], "sysml": [], "docs": [], "docx": []}
+        from .. import standards as STD
+        r = {"views": [], "sysml": [], "docs": [], "docx": [], "standards": {k: STD.of(k) for k in STD.S}}
         for sub, key in (("views", "views"), ("sysml", "sysml"), ("docs", "docs")):
             d = os.path.join(os.path.join(S.root, "out"), sub)
             if os.path.isdir(d): r[key] = sorted(os.listdir(d))

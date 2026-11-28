@@ -22,6 +22,9 @@ meta:
     incoterm: FCA Haiphong
     ppm_target: 500
     units_in_field: 40
+    plant: Line 1, Haiphong (CM)
+    engineering_location: Fremont, CA
+  company: BrewMaster Inc. (fictional)
 stakeholders:
   STK-CONSUMER:
     name: Household consumer
@@ -1080,6 +1083,18 @@ parts:
     owner_team: TM-ID
     supplier: SUP-05
     lifecycle: active
+    ppap:
+      level: 3
+      elements:
+        '3': n/a
+        '8': 'on file: CMM GR&R 9 %'
+        '10': 'on file: UL 94 HB, migration'
+        '11': 'open: Ppk wall thickness on T2 run'
+        '12': on file
+        '13': 'on file: AAR signed 2026-10-28'
+        '14': on file
+        '15': on file
+        '17': on file
   P-RES:
     name: 1.6 L reservoir with level sensor
     type: 1.6 L reservoir with level sensor
@@ -1117,6 +1132,19 @@ parts:
     owner_team: TM-THERM
     supplier: SUP-07
     lifecycle: active
+    ppap:
+      level: 3
+      psw: approved 2026-08-07
+      elements:
+        '3': n/a
+        '8': on file
+        '10': 'on file: TST-03 level cases'
+        '11': 'on file: Ppk 1.52 capacitance offset'
+        '12': on file
+        '13': n/a
+        '14': on file
+        '15': on file
+        '17': on file
   P-PUMP:
     name: Low-pressure water pump
     type: Low-pressure water pump
@@ -1178,6 +1206,19 @@ parts:
     owner_team: TM-THERM
     supplier: SUP-01
     lifecycle: active
+    ppap:
+      level: 3
+      psw: approved 2026-08-20 (SUP-01); SUP-04 submitted 2026-10-30
+      elements:
+        '3': n/a (OEM design)
+        '8': 'on file: MSA on brazing leak test'
+        '10': 'on file: TST-01/02/04'
+        '11': 'on file: Ppk 1.71 leak rate'
+        '12': 'on file: SUP-01 ISO 17025 lab'
+        '13': n/a
+        '14': on file
+        '15': on file
+        '17': on file
   P-NTC:
     name: NTC thermistor (thermoblock)
     type: NTC thermistor
@@ -1345,6 +1386,19 @@ parts:
     owner_team: TM-CTRL
     supplier: SUP-03
     lifecycle: active
+    ppap:
+      level: 3
+      psw: re-submitted after SCAR, approved 2026-08-28
+      elements:
+        '3': n/a
+        '8': on file
+        '10': 'on file: ripple test per lot'
+        '11': 'open: Ppk on ripple due PVT'
+        '12': on file
+        '13': n/a
+        '14': on file
+        '15': on file
+        '17': on file
   P-TRIAC:
     name: Triac + driver for heater
     type: Triac + driver for heater
@@ -1491,6 +1545,35 @@ interfaces:
       doc: ICD-IF-01
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: L
+      dir: A→B
+      type: mains
+      rating: 250 V 16 A
+      a: cord L (brown)
+      b: TB-3/1
+    - pin: '2'
+      signal: N
+      dir: A→B
+      type: mains
+      rating: 250 V 16 A
+      a: cord N (blue)
+      b: TB-3/2
+    - pin: '3'
+      signal: PE
+      dir: —
+      type: protective earth
+      rating: ≤ 0.1 Ω
+      a: cord PE (green/yellow)
+      b: chassis stud
+    approvals:
+      a:
+        by: Jonas Berg
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-02:
     name: Triac → thermoblock
     a: P-MAIN
@@ -1513,6 +1596,28 @@ interfaces:
       doc: ICD-IF-02
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: HEATER_L
+      dir: A→B
+      type: switched mains
+      rating: 230 V 6.1 A
+      a: triac MT2
+      b: thermoblock L via TCO
+    - pin: '2'
+      signal: HEATER_N
+      dir: B→A
+      type: mains return
+      rating: 230 V 6.1 A
+      a: N bus
+      b: thermoblock N
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Dev Patel
+        date: '2026-07-17'
   IF-03:
     name: NTC → main board
     a: P-NTC
@@ -1535,6 +1640,28 @@ interfaces:
       doc: ICD-IF-03
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: NTC_SIG
+      dir: B→A
+      type: analog
+      rating: 0–3.3 V, 10 kΩ pull-up
+      a: MCU PA0/ADC0
+      b: NTC lead 1
+    - pin: '2'
+      signal: NTC_GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: AGND
+      b: NTC lead 2
+    approvals:
+      a:
+        by: Dev Patel
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-04:
     name: TCO in heater line
     a: P-TCO
@@ -1554,6 +1681,14 @@ interfaces:
       doc: ICD-IF-04
       rev: B
       status: released
+    pins: []
+    approvals:
+      a:
+        by: Tom Becker
+        date: '2026-07-17'
+      b:
+        by: Dev Patel
+        date: '2026-07-17'
   IF-05:
     name: Pump drive
     a: P-MAIN
@@ -1574,6 +1709,28 @@ interfaces:
       doc: ICD-IF-05
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: PUMP_L
+      dir: A→B
+      type: switched mains
+      rating: 230 V 0.1 A
+      a: triac 2
+      b: pump +
+    - pin: '2'
+      signal: PUMP_N
+      dir: B→A
+      type: mains return
+      rating: 230 V 0.1 A
+      a: N bus
+      b: pump −
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Dev Patel
+        date: '2026-07-17'
   IF-06:
     name: Flow meter → main board
     a: P-FLOW
@@ -1595,6 +1752,35 @@ interfaces:
       doc: ICD-IF-06
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: FLOW_5V
+      dir: A→B
+      type: power
+      rating: 5 V 10 mA
+      a: 5V rail
+      b: sensor Vcc
+    - pin: '2'
+      signal: FLOW_PULSE
+      dir: B→A
+      type: digital
+      rating: open collector, 1,920 p/L
+      a: MCU PB3/TIM2
+      b: sensor out
+    - pin: '3'
+      signal: FLOW_GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: GND
+      b: sensor GND
+    approvals:
+      a:
+        by: Dev Patel
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-07:
     name: Level sensor → main board
     a: P-LEVEL
@@ -1616,6 +1802,42 @@ interfaces:
       doc: ICD-IF-07
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: 3V3
+      dir: A→B
+      type: power
+      rating: 3.3 V 5 mA
+      a: 3V3
+      b: sensor Vdd
+    - pin: '2'
+      signal: SDA
+      dir: ↔
+      type: I²C
+      rating: 400 kHz
+      a: MCU PB7
+      b: SDA
+    - pin: '3'
+      signal: SCL
+      dir: A→B
+      type: I²C
+      rating: 400 kHz
+      a: MCU PB6
+      b: SCL
+    - pin: '4'
+      signal: GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: GND
+      b: GND
+    approvals:
+      a:
+        by: Dev Patel
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-08:
     name: Main ↔ HMI (platform ICD)
     a: P-MAIN
@@ -1638,6 +1860,56 @@ interfaces:
       doc: ICD-IF-08
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: 3V3
+      dir: A→B
+      type: power
+      rating: 3.3 V 150 mA
+      a: 3V3
+      b: HMI Vdd
+    - pin: '2'
+      signal: TX
+      dir: A→B
+      type: UART
+      rating: 115200 8N1
+      a: MCU PA9
+      b: HMI RX
+    - pin: '3'
+      signal: RX
+      dir: B→A
+      type: UART
+      rating: 115200 8N1
+      a: MCU PA10
+      b: HMI TX
+    - pin: '4'
+      signal: INT
+      dir: B→A
+      type: digital
+      rating: active low
+      a: MCU PB0
+      b: encoder INT
+    - pin: '5'
+      signal: RST
+      dir: A→B
+      type: digital
+      rating: active low
+      a: MCU PB1
+      b: HMI RST
+    - pin: '6'
+      signal: GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: GND
+      b: GND
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-09:
     name: Main ↔ radio (platform ICD)
     a: P-MAIN
@@ -1661,6 +1933,70 @@ interfaces:
       doc: ICD-IF-09
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: 3V3
+      dir: A→B
+      type: power
+      rating: 3.3 V 350 mA peak
+      a: 3V3
+      b: VDD
+    - pin: '2'
+      signal: TX
+      dir: A→B
+      type: UART
+      rating: '921600'
+      a: MCU PA2
+      b: RXD0
+    - pin: '3'
+      signal: RX
+      dir: B→A
+      type: UART
+      rating: '921600'
+      a: MCU PA3
+      b: TXD0
+    - pin: '4'
+      signal: EN
+      dir: A→B
+      type: digital
+      rating: active high
+      a: MCU PB4
+      b: EN
+    - pin: '5'
+      signal: BOOT
+      dir: A→B
+      type: digital
+      rating: strap
+      a: MCU PB5
+      b: IO9
+    - pin: '6'
+      signal: WAKE
+      dir: A→B
+      type: digital
+      rating: ''
+      a: MCU PB8
+      b: IO2
+    - pin: '7'
+      signal: GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: GND
+      b: GND
+    - pin: '8'
+      signal: GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: GND
+      b: GND
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-10:
     name: Carafe switch → main board
     a: P-CARSW
@@ -1680,6 +2016,28 @@ interfaces:
       doc: ICD-IF-10
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: CARAFE_SW
+      dir: B→A
+      type: dry contact
+      rating: 3.3 V 1 mA
+      a: MCU PC13 (pull-up)
+      b: switch NO
+    - pin: '2'
+      signal: GND
+      dir: —
+      type: ground
+      rating: SELV
+      a: GND
+      b: switch COM
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
   IF-11:
     name: Keep-warm plate drive
     a: P-MAIN
@@ -1700,6 +2058,28 @@ interfaces:
       doc: ICD-IF-11
       rev: B
       status: released
+    pins:
+    - pin: '1'
+      signal: PLATE_L
+      dir: A→B
+      type: switched mains
+      rating: 230 V 0.3 A
+      a: triac 3
+      b: plate via bimetal
+    - pin: '2'
+      signal: PLATE_N
+      dir: B→A
+      type: mains return
+      rating: 230 V 0.3 A
+      a: N bus
+      b: plate N
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Dev Patel
+        date: '2026-07-17'
   IF-12:
     name: Reservoir → pump (water)
     a: P-RES
@@ -1719,6 +2099,14 @@ interfaces:
       doc: ICD-IF-12
       rev: B
       status: released
+    pins: []
+    approvals:
+      a:
+        by: Dev Patel
+        date: '2026-07-17'
+      b:
+        by: Dev Patel
+        date: '2026-07-17'
   IF-13:
     name: Pump → thermoblock (water)
     a: P-PUMP
@@ -1738,6 +2126,14 @@ interfaces:
       doc: ICD-IF-13
       rev: B
       status: released
+    pins: []
+    approvals:
+      a:
+        by: Dev Patel
+        date: '2026-07-17'
+      b:
+        by: Dev Patel
+        date: '2026-07-17'
   IF-14:
     name: Thermoblock → shower head (hot water)
     a: P-TB
@@ -1757,6 +2153,14 @@ interfaces:
       doc: ICD-IF-14
       rev: B
       status: released
+    pins: []
+    approvals:
+      a:
+        by: Dev Patel
+        date: '2026-07-17'
+      b:
+        by: Marco Bellini
+        date: '2026-07-17'
   IF-15:
     name: Basket ↔ housing (mechanical)
     a: P-BASKET
@@ -1776,6 +2180,14 @@ interfaces:
       doc: ICD-IF-15
       rev: B
       status: released
+    pins: []
+    approvals:
+      a:
+        by: Marco Bellini
+        date: '2026-07-17'
+      b:
+        by: Jonas Berg
+        date: '2026-07-17'
   IF-16:
     name: Radio ↔ app (Wi-Fi/BLE)
     a: P-RADIO
@@ -1797,6 +2209,14 @@ interfaces:
       doc: ICD-IF-16
       rev: B
       status: released
+    pins: []
+    approvals:
+      a:
+        by: Sara Okafor
+        date: '2026-07-17'
+      b:
+        by: Sara Okafor
+        date: '2026-07-17'
 states:
   S-OFF:
     name: Off / standby
@@ -7145,6 +7565,7 @@ process_steps:
       control: Dryer interlock
       reaction: Stop machine; purge; segregate parts since last good scan
       sc: ''
+    type: operation
   PS-02:
     name: PCBA main + HMI
     station: EMS
@@ -7175,6 +7596,7 @@ process_steps:
       control: Feeder verification
       reaction: Repair per IPC-7711; trend top 3 defects daily
       sc: ''
+    type: operation
   PS-03:
     name: Assemble water/thermal path
     station: Line 1
@@ -7208,6 +7630,7 @@ process_steps:
       control: Different barb sizes
       reaction: Re-assemble
       sc: ''
+    type: operation
   PS-04:
     name: Final assembly & cord
     station: Line 1
@@ -7239,6 +7662,7 @@ process_steps:
       control: Housing CTQ at PS-01
       reaction: 100 % gauge; notify SUP-05
       sc: ''
+    type: operation
   PS-05:
     name: 'End-of-line test: hipot, ground bond, brew, provisioning'
     station: EoL
@@ -7288,6 +7712,7 @@ process_steps:
       control: Shielded box
       reaction: Re-test; antenna check
       sc: ''
+    type: inspection
   PS-06:
     name: ICT and firmware flash (main + HMI)
     station: EMS test
@@ -7319,6 +7744,7 @@ process_steps:
       control: HSM signing
       reaction: Stop; quarantine boards since last good; security lead sign-off
       sc: SC
+    type: operation+inspection
   PS-07:
     name: 'Thermoblock sub-assembly: TCO, NTC, wiring'
     station: Line 1 st. 1-2
@@ -7350,6 +7776,7 @@ process_steps:
       control: Torque-controlled driver
       reaction: Re-torque; check driver calibration
       sc: ''
+    type: operation
   PS-08:
     name: Install main board, HMI, radio and harness
     station: Line 1 st. 6
@@ -7372,6 +7799,7 @@ process_steps:
       control: Keyed color-coded connectors
       reaction: Re-seat; audit 20 units
       sc: ''
+    type: operation
   PS-09:
     name: 'Pack-out: carafe, manual, label, carton'
     station: Pack
@@ -7403,6 +7831,7 @@ process_steps:
       control: Label from MES
       reaction: Re-label; audit lot
       sc: ''
+    type: operation
   PS-10:
     name: Water-path leak test
     station: Line 1 st. 5b
@@ -7425,6 +7854,7 @@ process_steps:
       control: Master leak check each shift
       reaction: Fail → leak hunt; > 1 % fails stops line
       sc: SC
+    type: inspection
 suppliers:
   SUP-01:
     name: ThermoTech (thermoblock)
@@ -7975,6 +8405,14 @@ field_events:
     disposition: FW 2.3 OTA; CAPA-04
     eight_d: D8 closed 2026-11-02
     ap: ''
+    found_in: beta field
+    life: 38 days, ~45 brews
+    root_cause_category: design (firmware)
+    root_cause: Carafe switch bounce on lift/replace reset the keep-warm timer and left the plate off
+    corrective: 'FW 2.3: 20 ms debounce, keep-warm state retained 30 s'
+    capa: CAPA-04
+    verification: 'TST-15 with lift/replace: 81.2 °C min; no recurrence on 40 beta units for 3 weeks'
+    closed: '2026-11-02'
   FE-02:
     date: '2026-10-15'
     symptom: 'Beta: drips on plate after carafe removed'
@@ -7987,6 +8425,14 @@ field_events:
     severity: minor
     disposition: EVT baskets replaced with DVT LSR valve basket
     eight_d: Covered by CAPA-02 (D8 2026-09-26)
+    found_in: beta field
+    life: 12 days
+    root_cause_category: design (material)
+    root_cause: EVT EPDM drip-stop valve took compression set at 96 °C
+    corrective: Replace basket with DVT LSR-valve basket
+    capa: CAPA-02
+    verification: TST-19 max 0.8 g; both units re-checked
+    closed: '2026-10-20'
   FE-03:
     date: '2026-10-29'
     symptom: 'Beta: app pairing fails on 5 GHz-only mesh router'
@@ -8000,6 +8446,13 @@ field_events:
     severity: minor
     disposition: App 1.4.1 guides user to enable 2.4 GHz band; FAQ
     eight_d: D3 containment done; D4 in progress
+    found_in: beta field
+    life: first setup
+    root_cause_category: use / environment
+    root_cause: Router broadcasts a single SSID with 2.4 GHz band steering off; ESP32-C3 is 2.4 GHz only
+    corrective: App 1.4.1 detects 5 GHz-only networks and guides the user; packaging and FAQ state 2.4 GHz
+    capa: ''
+    verification: 'Pending: retest on 4 affected homes'
   FE-04:
     date: '2026-11-12'
     symptom: 'Beta: descale prompt after 6 weeks in soft-water area'
@@ -8012,6 +8465,13 @@ field_events:
     severity: minor
     disposition: Hardness setting default 15 °dH; onboarding asks hardness from app ZIP lookup
     eight_d: D2 described
+    found_in: beta field
+    life: 6 weeks
+    root_cause_category: design (firmware default)
+    root_cause: Default hardness 15 °dH used in a 4 °dH area
+    corrective: Onboarding asks hardness with ZIP lookup
+    capa: ''
+    verification: 'Pending: app 1.4.1 beta'
 risks:
   RK-01:
     title: Thermoblock single qualified source (ThermoTech)
@@ -8024,6 +8484,8 @@ risks:
     links:
     - SUP-04
     - TST-30
+    response: mitigate
+    review: closed at DVT exit 2026-11-13
   RK-02:
     title: Housing tool T1 slips past build need-by
     prob: 1
@@ -8034,6 +8496,8 @@ risks:
     status: closed
     links:
     - TL-01
+    response: mitigate
+    review: closed at DVT exit 2026-11-13
   RK-03:
     title: Standby power above 0.5 W with radio connected
     prob: 1
@@ -8045,6 +8509,8 @@ risks:
     links:
     - R-08
     - CDA-03
+    response: mitigate
+    review: closed at DVT exit 2026-11-13
   RK-04:
     title: UL 1082 surface temperature on stainless trim
     prob: 1
@@ -8056,6 +8522,8 @@ risks:
     links:
     - R-04
     - TST-05
+    response: mitigate
+    review: closed at DVT exit 2026-11-13
   RK-05:
     title: PSU supplier quality (Hi-Link) at PVT volume
     prob: 3
@@ -8068,6 +8536,13 @@ risks:
     - SUP-03
     - CAPA-01
     - FD-14
+    category: supply
+    cause: Hi-Link changed a capacitor without notice once (CAPA-01); incoming lots still over PPM target
+    consequence: PSU defects reach the line at PVT volume; rework and late PVT
+    response: mitigate
+    residual_prob: 2
+    residual_impact: 3
+    review: '2026-12-15'
   RK-06:
     title: Life test (TST-20) finds wear-out before 3,650 cycles
     prob: 2
@@ -8079,6 +8554,13 @@ risks:
     links:
     - TST-20
     - FD-12
+    category: technical
+    cause: Brew time drifting 341 → 356 s on life rack (scale or pump wear)
+    consequence: Wear-out before 3,650 cycles reopens the design after DVT
+    response: mitigate
+    residual_prob: 1
+    residual_impact: 5
+    review: '2026-12-18'
   RK-07:
     title: UL / CB formal certification findings delay PVT shipment
     prob: 2
@@ -8090,6 +8572,13 @@ risks:
     links:
     - TST-06
     - R-05
+    category: compliance
+    cause: Formal UL / CB programme runs on PVT units only
+    consequence: Findings at the lab delay PVT shipment and launch
+    response: mitigate
+    residual_prob: 1
+    residual_impact: 4
+    review: '2027-01-11'
   RK-08:
     title: STM32G0 allocation at 150k/year
     prob: 3
@@ -8101,6 +8590,13 @@ risks:
     links:
     - P-MCU
     - SUP-09
+    category: supply
+    cause: STM32G0 allocation across the industry in 2026
+    consequence: Line stops at 150k units/year
+    response: mitigate
+    residual_prob: 2
+    residual_impact: 4
+    review: '2027-01-31'
   RK-09:
     title: EoL cycle time 228 s leaves 5 % margin to 240 s target
     prob: 3
@@ -8112,6 +8608,13 @@ risks:
     links:
     - TST-13
     - R-12
+    category: manufacturing
+    cause: EoL fixture 228 s per unit, three fixtures
+    consequence: Line capped at about 47 UPH against 60 UPH rated
+    response: mitigate
+    residual_prob: 2
+    residual_impact: 2
+    review: '2027-02-15'
 reviews:
   RV-01:
     name: Concept review (G0)
@@ -10765,20 +11268,17 @@ inspections:
     build: DVT
     by: TM-SQ
   INS-DVT-09:
-    date: '2026-09-04'
-    part: P-BM1
-    stage: final
-    qty: 120
-    defects: 4
-    lot: WO-DVT-01
-    defect_codes:
-    - brew temp low (2)
-    - RSSI low (1)
-    - ground bond high (1)
-    disposition: 'MRB: rework 4, all passed retest'
+    date: '2026-08-12'
+    part: P-ENCL
+    stage: incoming
+    supplier: SUP-05
+    qty: 130
+    defects: 0
+    lot: 05-L260809
+    defect_codes: []
+    disposition: accept
     build: DVT
-    station: PS-05
-    by: TM-LQ
+    by: TM-SQ
   INS-DVT-10:
     date: '2026-08-13'
     part: P-BASKET
@@ -10911,6 +11411,21 @@ inspections:
     disposition: accept
     build: DVT
     by: TM-SQ
+  INS-DVT-EOL:
+    date: '2026-09-04'
+    part: P-BM1
+    stage: final
+    qty: 120
+    defects: 4
+    lot: WO-DVT-01
+    defect_codes:
+    - brew temp low (2)
+    - RSSI low (1)
+    - ground bond high (1)
+    disposition: 'MRB: rework 4, all passed retest'
+    build: DVT
+    station: PS-05
+    by: TM-LQ
 capa:
   CAPA-01:
     title: PSU output ripple above spec on incoming lot HLK-2603
@@ -11008,7 +11523,7 @@ capa:
   CAPA-06:
     title: 'DVT EoL: brew temperature low on 2 units (91.1, 91.4 °C)'
     source: inspection
-    source_id: INS-DVT-09
+    source_id: INS-DVT-EOL
     parts:
     - P-NTC
     - P-TB
