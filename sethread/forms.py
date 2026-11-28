@@ -148,15 +148,18 @@ def req_spec(m):
     for rid, r in reqs.items():
         if not r.get("parent") or r["parent"] not in reqs: walk(rid)
     for rid in reqs: walk(rid)
+    from . import derivation as DV
+    chk = {c["req"]: c for c in DV.check(m)}
     for rid in order:
         r = reqs[rid]; src = r.get("from_", []) + r.get("regs", [])
-        rationale = (r.get("attrs") or {}).get("rationale") or "; ".join((m["needs"].get(s, {}).get("text") or m["regulations"].get(s, {}).get("trigger") or s) for s in src)
+        rationale = (r.get("attrs") or {}).get("rationale") or (r.get("derive") or {}).get("basis") or "; ".join((m["needs"].get(s, {}).get("text") or m["regulations"].get(s, {}).get("trigger") or s) for s in src)
         rows.append([("· " * depth(rid)) + rid, r["type"], r["text"], r.get("attr", ""), rationale, ", ".join(src), r.get("parent") or "", ", ".join(kids.get(rid, [])),
                      r.get("priority", ""), r["verify"], ", ".join(r["tests"]), ", ".join(dm.get(rid, [])), ", ".join(r.get("uc") or []) if isinstance(r.get("uc"), list) else (r.get("uc") or ""),
-                     "approved" if r.get("status") is None else r["status"], f"{r.get('rev', 1)}" + (f" ({r['changed']})" if r.get("changed") else ""), "; ".join(sus.get(rid, []))])
-    groups = [("REQUIREMENTS SPECIFICATION (ISO/IEC/IEEE 29148 attributes; flow-down tree)", 16)]
-    headers = ["Id", "Type", "Statement", "Attribute / measurable condition", "Rationale (source need / regulation)", "Source ids", "Parent", "Children", "Priority", "Verification method", "Verified by", "Disciplines", "Use case", "Status", "Rev (changed)", "Suspect links"]
-    widths = [9, 7, 52, 20, 36, 12, 8, 12, 7, 10, 14, 14, 8, 9, 9, 26]
+                     "approved" if r.get("status") is None else r["status"], f"{r.get('rev', 1)}" + (f" ({r['changed']})" if r.get("changed") else ""), "; ".join(sus.get(rid, [])),
+                     (r.get("derive") or {}).get("expr", ""), (("✓ " if chk[rid]["ok"] else "✗ ") + (f"derived {chk[rid]['derived']:g}; " if chk[rid]["derived"] is not None else "") + chk[rid]["why"]) if rid in chk else ""])
+    groups = [("REQUIREMENTS SPECIFICATION (ISO/IEC/IEEE 29148 attributes; flow-down tree)", 18)]
+    headers = ["Id", "Type", "Statement", "Attribute / measurable condition", "Rationale (source need / regulation)", "Source ids", "Parent", "Children", "Priority", "Verification method", "Verified by", "Disciplines", "Use case", "Status", "Rev (changed)", "Suspect links", "Derived from (expression)", "Derivation check"]
+    widths = [9, 7, 52, 20, 36, 12, 8, 12, 7, 10, 14, 14, 8, 9, 9, 26, 26, 30]
     return groups, headers, widths, rows
 
 HAZ_TYPES = [("electrical", ("shock", "insulation", "live", "earth", "leakage", "hipot", "mains", "creepage", "current")), ("thermal", ("burn", "overheat", "fire", "temperature", "hot", "heat", "dry boil", "ignit", "scald")),

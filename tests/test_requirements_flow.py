@@ -33,3 +33,11 @@ def test_workbook_assessment():
     b = io.BytesIO(); wb.save(b); a = SA.assess(b.getvalue(), "w.xlsx")
     s = a["sheets"][0]; assert s["form"] == "dfmea" and s["formulas"] == 1
     assert {m["column"]: m["launch_field"] for m in s["mapped"]}["Current Detection Controls"] == "tests"
+
+def test_derived_requirement_checked_against_source():
+    from sethread import derivation as DV
+    m = {"requirements": {"P": {"attr": "t_s <= 360"}, "C": {"attr": "flow >= 5.0", "derive": {"expr": "UC-1.v / (P - 60)"}}},
+         "use_cases": {"UC-1": {"params": {"v": 1500}}}}
+    assert DV.check(m)[0]["ok"]                      # 1500 / 300 = 5.0
+    m["requirements"]["P"]["attr"] = "t_s <= 300"     # parent tightened, child not updated
+    r = DV.check(m)[0]; assert not r["ok"] and abs(r["derived"] - 6.25) < 1e-9

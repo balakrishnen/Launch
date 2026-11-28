@@ -153,6 +153,13 @@ use_cases:
     needs:
     - N-01
     - N-02
+    params:
+      volume_ml: 1500
+      heat_up_s: 55
+      drip_tail_s: 15
+      brew_temp_c: 92
+      inlet_temp_c: 22
+      heater_eff: 0.95
   UC-02:
     name: Schedule tomorrow morning
     actors:
@@ -464,6 +471,8 @@ requirements:
     uc:
     - UC-01
     attr: brew_temp_c >= 92
+    attrs:
+      rationale: SCA Golden Cup extraction needs 92 to 96 °C at the bed (N-01); below 92 °C the brew is under-extracted
   R-02:
     type: PERF
     text: A 10-cup (1,500 ml) brew shall complete in ≤ 360 s from start to drip-stop at 230 V and 120 V.
@@ -476,6 +485,8 @@ requirements:
     uc:
     - UC-01
     attr: brew_time_s <= 360
+    attrs:
+      rationale: 'Competitive benchmark: leading 10-cup brewers finish in 5 to 6 minutes (N-02)'
   R-03:
     type: SAFE
     text: The heater shall be de-energised within 5 s of the water system detecting an empty reservoir or no flow, independently by software (class B) and by the TCO.
@@ -493,6 +504,8 @@ requirements:
     uc:
     - UC-01
     attr: dry_boil_cutoff_s <= 5
+    attrs:
+      rationale: Dry boil can heat the block past 230 °C within about 15 s (SIM-01); 5 s keeps it below the plastics' relative thermal index
   R-04:
     type: SAFE
     text: Accessible surfaces shall not exceed the 60335-1 limits (metal 60 K rise, plastic 75 K rise) during and after brew.
@@ -506,6 +519,8 @@ requirements:
     uc:
     - UC-01
     attr: surface_rise_K <= 60
+    attrs:
+      rationale: UL 1082 and IEC 60335-1 cl. 11 limit accessible metal to 60 K rise
   R-05:
     type: REGU
     text: The product shall obtain UL 1082 (US) and EN 60335-1/-2-15 (EU) certification before PVT.
@@ -520,6 +535,8 @@ requirements:
     uc:
     - UC-01
     attr: certification = granted
+    attrs:
+      rationale: Listing is a condition of retail sale in the US and the CE mark in the EU (N-06)
   R-06:
     type: FUNC
     text: The user shall be able to schedule a brew from the app and from the dial; the machine shall notify ready state on the display, by tone and by push within 30 s.
@@ -532,6 +549,8 @@ requirements:
     uc:
     - UC-02
     attr: notify_latency_s <= 30
+    attrs:
+      rationale: Users stop trusting a ready notification that arrives after they walk to the kitchen (N-03 interviews)
   R-07:
     type: FUNC
     text: The controller shall estimate scale build-up from water hardness and volume and prompt descaling within ±10 % of the 60 L (15 °dH) reference.
@@ -544,6 +563,8 @@ requirements:
     uc:
     - UC-04
     attr: descale_error_pct <= 10
+    attrs:
+      rationale: Scale is the main cause of temperature loss over life (MOE-01); a prompt within 10 % avoids both early and late descales
   R-08:
     type: PERF
     text: Networked standby power shall be ≤ 0.5 W; the display shall power down after 5 min idle.
@@ -557,6 +578,8 @@ requirements:
     uc:
     - UC-02
     attr: standby_W <= 0.5
+    attrs:
+      rationale: EU ecodesign 2023/826 networked standby limit for products with a network connection
   R-09:
     type: REGU
     text: All water- and coffee-contact materials shall have FDA and EU 10/2011 declarations of compliance.
@@ -570,6 +593,8 @@ requirements:
     uc:
     - UC-01
     attr: food_contact_doc = complete
+    attrs:
+      rationale: 21 CFR 177 and EU 10/2011 require declarations for every food-contact material
   R-10:
     type: REGU
     text: Radiated/conducted emissions shall meet FCC 15B class B and EN 55014-1; harmonics IEC 61000-3-2 class A with the 1,400 W heater.
@@ -584,6 +609,8 @@ requirements:
     uc:
     - UC-01
     attr: emc = pass
+    attrs:
+      rationale: FCC Part 15B and EU EMC Directive are market-access requirements
   R-11:
     type: MAINT
     text: The main board shall be replaceable in ≤ 15 min with a Torx T20 and no soldering; the HMI shall display a fault code for every detected failure.
@@ -596,6 +623,8 @@ requirements:
     uc:
     - UC-05
     attr: board_swap_min <= 15
+    attrs:
+      rationale: Service cost model assumes one 15-minute board swap per repair (N-07)
   R-12:
     type: MFG
     text: Every unit shall pass an end-of-line test (hipot, ground bond, brew cycle with water, Wi-Fi provisioning) in ≤ 240 s.
@@ -608,6 +637,8 @@ requirements:
     uc:
     - UC-06
     attr: eol_s <= 240
+    attrs:
+      rationale: Line rate of 60 UPH with three fixtures needs ≤ 240 s per unit (N-08)
   R-13:
     type: IFACE
     text: Controller, radio module, HMI and app shall interface through the platform ICD so the same parts serve the kettle and grinder.
@@ -620,6 +651,8 @@ requirements:
     uc:
     - UC-05
     attr: platform_icd = conformant
+    attrs:
+      rationale: Shared HMI and radio across kettle and grinder only pays back if the ICD is identical (N-09)
   R-14:
     type: PERF
     text: The keep-warm plate shall hold carafe contents at 80–85 °C for 120 min then shut off.
@@ -633,6 +666,8 @@ requirements:
     uc:
     - UC-03
     attr: keepwarm_c >= 80
+    attrs:
+      rationale: Coffee below 80 °C is judged cold by most users; above 85 °C it scorches (N-11)
   R-15:
     type: FUNC
     text: All brew, schedule and alert functions shall work with no network; cloud adds remote start and telemetry only.
@@ -646,6 +681,8 @@ requirements:
     uc:
     - UC-07
     attr: offline = true
+    attrs:
+      rationale: Machine must work when the router or cloud is down (N-12)
   R-16:
     type: SEC
     text: Firmware updates shall be signed; no default passwords; Wi-Fi credentials stored encrypted (EN 18031).
@@ -660,6 +697,8 @@ requirements:
     uc:
     - UC-02
     attr: security = EN18031
+    attrs:
+      rationale: EU RED delegated act cybersecurity (EN 18031) applies from August 2025
   R-17:
     type: PERF
     text: Shower head shall wet ≥ 90 % of the coffee bed within the first 60 s (extraction uniformity).
@@ -672,6 +711,8 @@ requirements:
     uc:
     - UC-01
     attr: bed_wetting_pct >= 90
+    attrs:
+      rationale: Uneven wetting channels water and under-extracts; 90 % at 60 s matched the best-tasting brews in the clinic
   R-18:
     type: SAFE
     text: The carafe-present switch shall stop drip within 2 s of carafe removal and resume on return.
@@ -685,6 +726,8 @@ requirements:
     uc:
     - UC-01
     attr: dripstop_s <= 2
+    attrs:
+      rationale: Drips on the plate after the carafe is removed are a top-3 complaint in competitor reviews
   R-19:
     type: PERF
     text: The packaged product shall pass ISTA 3A with no functional damage and no cosmetic defect on class-A surfaces.
@@ -697,6 +740,8 @@ requirements:
     attr: ista_3a == pass
     uc:
     - UC-01
+    attrs:
+      rationale: ISTA 3A is the retailer requirement for parcel shipment (Amazon, Target)
   R-20:
     type: PERF
     text: The product shall complete 3,650 brew cycles (10 years at one pot per day) with brew time ≤ 400 s and no safety-relevant failure.
@@ -710,6 +755,8 @@ requirements:
     attr: brew_cycles >= 3650
     uc:
     - UC-01
+    attrs:
+      rationale: 10 years at one pot a day is the expected life in the warranty cost model
   R-21:
     type: SAFE
     text: The carafe shall withstand a thermal shock of 96 °C contents into 0 °C water bath (ΔT ≥ 96 K) and a 120 K oven shock without fracture.
@@ -723,6 +770,8 @@ requirements:
     attr: thermal_shock_K >= 120
     uc:
     - UC-03
+    attrs:
+      rationale: Borosilicate carafes crack under thermal shock when rinsed cold; 120 K covers dishwasher and freezer cases
   R-22:
     type: PERF
     text: The HMI dial shall survive 50,000 detent rotations and 20,000 presses with no missed or double counts.
@@ -735,6 +784,8 @@ requirements:
     attr: dial_cycles >= 50000
     uc:
     - UC-02
+    attrs:
+      rationale: Dial is used about 10 times a day for 10 years plus margin
   R-23:
     type: SAFE
     text: Spilling 0.5 L of water on the top cover and overfilling the reservoir by 20 % shall not reduce insulation below 60335-1 cl. 15 limits.
@@ -749,6 +800,8 @@ requirements:
     attr: insulation_after_spill_Mohm >= 2
     uc:
     - UC-01
+    attrs:
+      rationale: IEC 60335-1 cl. 15.2 spillage test for appliances with water reservoirs
   R-24:
     type: FUNC
     text: The descale prompt shall appear on the HMI and in the app with a step-by-step guided cycle; 7 of 8 untrained users shall complete descaling without help.
@@ -761,6 +814,8 @@ requirements:
     attr: descale_task_success >= 0.875
     uc:
     - UC-04
+    attrs:
+      rationale: Descale is the most-skipped maintenance task; a guided flow raises completion (N-04)
   R-25:
     type: REGU
     text: All homogeneous materials shall meet RoHS (EU 2011/65 + 2015/863) and REACH SVHC < 0.1 % w/w; Proposition 65 warning assessment documented for US.
@@ -775,6 +830,77 @@ requirements:
     attr: rohs_declarations == 100%
     uc:
     - UC-01
+    attrs:
+      rationale: EU RoHS and REACH apply to all EEE; California Prop 65 needs an assessment for US sale
+  R-26:
+    verify: test
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-01
+    attrs: {}
+    type: PERF
+    text: The water path shall deliver at least 5.2 ml/s to the shower head at nominal mains.
+    attr: flow_ml_s >= 5.2
+    parent: R-02
+    tests:
+    - TST-02
+    derive:
+      expr: UC-01.volume_ml / (R-02 - UC-01.heat_up_s - UC-01.drip_tail_s)
+      basis: Brew-time budget R-02 less heat-up and drip tail, over the 10-cup volume
+  R-27:
+    verify: test
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-01
+    attrs: {}
+    type: PERF
+    text: The thermoblock shall supply at least 1,400 W to the water at nominal mains.
+    attr: heater_power_W >= 1400
+    parent: R-26
+    tests:
+    - TST-01
+    derive:
+      expr: R-26 * 4.186 * (UC-01.brew_temp_c - UC-01.inlet_temp_c) / UC-01.heater_eff
+      basis: 'Steady-state energy balance on the flowing water: P = flow × c × ΔT / η'
+  R-28:
+    verify: test
+    from_:
+    - N-02
+    - N-05
+    regs: []
+    uc:
+    - UC-01
+    attrs: {}
+    type: PERF
+    text: The pump shall complete 4,380 brew cycles without loss of flow.
+    attr: pump_cycles >= 4380
+    parent: R-20
+    tests:
+    - TST-20
+    derive:
+      expr: R-20 * 1.2
+      basis: Product life R-20 apportioned to the pump with 20 % margin for its B10 life
+  R-29:
+    verify: test
+    from_:
+    - N-10
+    regs: []
+    uc:
+    - UC-01
+    attrs: {}
+    type: PERF
+    text: The radio module shall draw no more than 0.25 W in networked standby.
+    attr: radio_standby_W <= 0.25
+    parent: R-08
+    tests:
+    - TST-09
+    derive:
+      expr: R-08 - P-PSU.standby_W - P-MCU.standby_W - P-HMI.standby_W
+      basis: Standby budget R-08 less the PSU, MCU and HMI allocations
 functions:
   F-01:
     name: Heat brew water to setpoint
@@ -789,6 +915,7 @@ functions:
     - R-03
     - R-04
     - R-20
+    - R-27
     perf: ''
     safety_decision: safety-critical (60730 class B)
   F-02:
@@ -801,6 +928,8 @@ functions:
     reqs:
     - R-02
     - R-17
+    - R-26
+    - R-28
     perf: ''
     safety_decision: ''
   F-03:
@@ -918,6 +1047,7 @@ functions:
     - P-FW
     reqs:
     - R-08
+    - R-29
     perf: ''
     safety_decision: ''
   F-13:
@@ -1361,6 +1491,7 @@ parts:
       lifecycle: active
       process: purchased
       service_level: factory
+      standby_W: 0.03
     discipline: electrical
     context: false
     make_buy: buy
@@ -1380,6 +1511,7 @@ parts:
       rev: A
       process: purchased module
       service_level: factory
+      standby_W: 0.12
     discipline: electrical
     context: false
     make_buy: buy
@@ -1450,6 +1582,7 @@ parts:
       rev: B
       process: SMT PCBA + display bond
       service_level: field
+      standby_W: 0.05
     discipline: electrical
     context: false
     make_buy: make

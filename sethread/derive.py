@@ -170,7 +170,7 @@ def suspect_links(m):
             if nch and ok(r) < nch: out.append((n, rid, f"need {n} changed {nch}: review {rid}"))
     return out
 
-REVIEW_KEYS = ("use_cases_without_off_nominal", "severe_failure_modes_without_exception_scenario")   # review prompts shown in the report; they do not make the trace unclean
+REVIEW_KEYS = ("requirements_without_rationale", "use_cases_without_off_nominal", "severe_failure_modes_without_exception_scenario")   # review prompts shown in the report; they do not make the trace unclean
 
 def coverage_report(m):
     fm = fmea(m); rep = {}
@@ -181,6 +181,9 @@ def coverage_report(m):
     # or a need changed after the requirements derived from it were last reviewed. Clears when the test re-runs or the
     # requirement is reviewed (requirements.reviewed = date) or changed itself.
     rep["suspect_links"] = suspect_links(m)
+    from . import derivation as DV
+    rep["derived_requirements_inconsistent"] = [f"{r['req']}: {r['why']}" for r in DV.check(m) if not r["ok"]]
+    rep["requirements_without_rationale"] = DV.without_rationale(m)
     reqs = m["requirements"]
     rep["requirements_parent_cycle"] = [r for r in reqs if _cycle(reqs, r)]
     # off-nominal coverage (OOSEM/ISO 29148: use cases must cover alternate and exception flows, not only the sunny day).
