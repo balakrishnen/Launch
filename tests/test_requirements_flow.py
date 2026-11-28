@@ -36,8 +36,8 @@ def test_workbook_assessment():
 
 def test_derived_requirement_checked_against_source():
     from sethread import derivation as DV
-    m = {"requirements": {"P": {"attr": "t_s <= 360"}, "C": {"attr": "flow >= 5.0", "derive": {"expr": "UC-1.v / (P - 60)"}}},
+    m = {"requirements": {"R-1": {"attr": "t_s <= 360"}, "R-2": {"attr": "flow >= 5.0", "derive": {"expr": "UC-1.v / (R-1 - 60)"}}},
          "use_cases": {"UC-1": {"params": {"v": 1500}}}}
     assert DV.check(m)[0]["ok"]                      # 1500 / 300 = 5.0
-    m["requirements"]["P"]["attr"] = "t_s <= 300"     # parent tightened, child not updated
+    m["requirements"]["R-1"]["attr"] = "t_s <= 300"     # parent tightened, child not updated
     r = DV.check(m)[0]; assert not r["ok"] and abs(r["derived"] - 6.25) < 1e-9
