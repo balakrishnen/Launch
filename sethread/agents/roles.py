@@ -213,3 +213,8 @@ diagnostics, requirements that are not testable as written, screened FMEA candid
 }
 
 ORDER = ["needs", "requirements", "logical", "physical", "analysis", "risk", "verification", "manufacturing", "sourcing", "program", "field_quality", "dfx", "marketing", "sales", "finance", "people", "facilities", "legal", "procurement", "design_quality", "supplier_quality", "launch_quality", "field_quality", "industrialization", "logistics", "service", "reviewer"]
+
+# the agent organisation (function leads and their subagents) joins the runnable roles
+BASE_ROLES = dict(ROLES)
+from .org import register as _register
+_register(ROLES, ORDER)

@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from claude_agent_sdk import (ClaudeSDKClient, ClaudeAgentOptions, AssistantMessage, ResultMessage, UserMessage,
                               TextBlock, ToolUseBlock, ToolResultBlock, PermissionResultAllow, PermissionResultDeny)
 from ..store import Store
+from ..agents import factory as FAC
 from .. import derive, schema, tables, testdata, memory, pdp, dfx as DFX, diagrams as DG, cadbrief, cad as CAD, eda as EDA, org as ORG, policy as harness, trades as TRADES, ops as OPS, indicators as IND, analytics as AN, skills as SK, roadmap as RM, landscape as LS, sysml, views, docs, forms, quality, oslc, oslc_oauth, lifecycle, comments as C
 from ..store import Patch, Op
 from ..agents.tools import make_server
@@ -111,7 +112,7 @@ class Session:
         if thread is None: thread = self.new_thread(text[:60], user)
         tid = thread["id"]
         if thread["busy"]: raise HTTPException(409, "this conversation is busy")
-        thread["busy"] = True; self.busy = True; staged0 = {p.id for p in self.store.list_patches("staged")}
+        thread["busy"] = True; self.busy = True; staged0 = {p.id for p in self.store.list_patches("staged")}; returned = []
         self.emit("user", text=text, user=user, thread=tid, context=context or {})
         try:
             client = await self.ensure_client(thread)
@@ -140,11 +141,20 @@ class Session:
                 elif isinstance(msg, ResultMessage):
                     self.emit("result", turns=msg.num_turns, seconds=round(msg.duration_ms / 1000), cost=msg.total_cost_usd, thread=tid)
             new = [p.id for p in self.store.list_patches("staged") if p.id not in staged0]
+            pol = getattr(self, "policy", None) or harness.load_policy(self.root); in_factory = bool((context or {}).get("factory"))
             for pid in new:
-                if self.auto or harness.auto_approves(getattr(self, "policy", None) or harness.load_policy(self.root), self.store.get_patch(pid)):
-                    self.store.approve(pid, approver="auto" if self.auto else "policy"); self.emit("patch_applied", id=pid, thread=tid)
+                verdict = None
+                if not self.auto:
+                    try: verdict = FAC.verify(self.store.load(), self.store.get_patch(pid), role if role in R.ROLES else None)
+                    except Exception as e: self.emit("tool_error", text=f"checks: {e}", thread=tid)
+                if verdict and in_factory and verdict["verdict"] == "return":
+                    self.store.reject(pid); returned.append(verdict); self.emit("patch_returned", id=pid, lines=verdict["lines"], thread=tid); continue
+                ok_checks = bool(verdict) and verdict["verdict"] == "accept" and (in_factory or pol.get("accept") == "checks")
+                ok_policy = (not verdict or verdict["verdict"] == "accept") and harness.auto_approves(pol, self.store.get_patch(pid))
+                if self.auto or ok_checks or ok_policy:
+                    self.store.approve(pid, approver="auto" if self.auto else ("factory checks" if verdict and verdict["verdict"] == "accept" else "policy")); self.emit("patch_applied", id=pid, thread=tid, closed=(verdict or {}).get("closed", []))
                 else:
-                    self.emit("patch_staged", id=pid, patch=patch_summary(self.store, pid), thread=tid)
+                    self.emit("patch_staged", id=pid, patch=patch_summary(self.store, pid), thread=tid, checks=verdict)
                     try:
                         p = self.store.get_patch(pid)
                         for op in p.ops:
@@ -157,6 +167,9 @@ class Session:
             self.emit("error", text=f"{type(e).__name__}: {e}", thread=tid)
         finally:
             thread["busy"] = False; self.busy = any(t["busy"] for t in self.threads.values()); self.emit("idle", thread=tid)
+        if returned and (context or {}).get("factory") and int((context or {}).get("retry") or 0) < 1:
+            fb = "Your patch was returned by the checks. Fix exactly these lines and propose again:\n" + "\n".join(l for v in returned for l in v["lines"])
+            await self.turn(fb, role, user, tid, {**(context or {}), "retry": int((context or {}).get("retry") or 0) + 1})
 
 def triage(S: "Session", before: dict | None):
     """Watcher: after a model change, emit what changed in the scorecard and the top new gaps with one-click agent actions."""
@@ -1177,6 +1190,42 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
                 blob = (i + " " + json.dumps(v, ensure_ascii=False)).lower()
                 if q in blob: hits.append({"kind": k, "id": i, "name": v.get("name") or v.get("text", "")[:80] or v.get("title", "")})
         return hits[:60]
+
+    @app.get("/api/p/{pid}/factory")
+    def factory_view(pid: str, user: str = U):
+        """The agent organisation (function leads and subagents), the ticket queue the model raises, and recently closed tickets."""
+        S = W.get(pid); m = S.store.load(); snap = FAC.snapshot(S.store, S.root)
+        staged = []
+        for p in S.store.list_patches("staged"):
+            try: v = FAC.verify(m, p)
+            except Exception as e: v = {"verdict": "error", "lines": [str(e)], "decisions": []}
+            staged.append({"id": p.id, "author": p.author, "rationale": p.rationale, "ops": len(p.ops), **{k: v.get(k) for k in ("verdict", "lines", "decisions", "closed")}})
+        st = FAC.load_state(S.root)
+        return {"org": FAC.org_chart(m), "queue": snap["queue"], "closed": snap["closed"], "staged": staged, "runs": [{"at": r["at"], "agents": r["agents"]} for r in st.get("runs", [])][-10:],
+                "threads": {t.get("factory_agent"): t["id"] for t in S.threads.values() if t.get("factory_agent")}}
+    @app.get("/api/p/{pid}/patches/{patch_id}/checks")
+    def patch_checks(pid: str, patch_id: str, user: str = U):
+        S = W.get(pid); return FAC.verify(S.store.load(), S.store.get_patch(patch_id))
+    @app.post("/api/p/{pid}/factory/run")
+    async def factory_run(pid: str, body: dict, user: str = U):
+        """Wake agents on their tickets: one conversation per agent, run side by side (at most `parallel` at once). Every patch goes through
+        the check ladder: accepted ones apply, returned ones go back to the agent once with the failing lines, decisions wait for a person."""
+        S = W.get(pid); want = set(body.get("agents") or []); fn = body.get("function"); par = int(body.get("parallel") or 4)
+        by = {}
+        for t in FAC.queue(S.store.load()):
+            if (want and t["agent"] not in want) or (fn and t["function"] != fn): continue
+            by.setdefault(t["agent"], []).append(t)
+        if not by: return {"ok": True, "agents": []}
+        sem = asyncio.Semaphore(par); started = []
+        for aid, ts in by.items():
+            if aid not in R.ROLES: continue
+            t = next((x for x in S.threads.values() if x.get("factory_agent") == aid and not x["busy"]), None) or S.new_thread(f"Factory · {R.ROLES[aid]['title'][:48]}", user)
+            t["factory_agent"] = aid; started.append({"agent": aid, "thread": t["id"], "tickets": [x["id"] for x in ts]})
+            goal = FAC.goal_for(ts)
+            async def go(aid=aid, tid=t["id"], goal=goal):
+                async with sem: await S.turn(goal, aid, user, tid, {"factory": True, "tickets": [x["id"] for x in by[aid]]})
+            asyncio.create_task(go())
+        return {"ok": True, "agents": started}
 
     @app.get("/api/p/{pid}/patches")
     def patches(pid: str, status: str | None = None, user: str = U):

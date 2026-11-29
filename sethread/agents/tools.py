@@ -30,6 +30,18 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
         m = store.load(); rep = derive.coverage_report(m)
         return _txt({"meta": m["meta"], "counts": {k: len(m[k]) for k in schema.KINDS}, "coverage": {k: (len(v) if hasattr(v, '__len__') and not isinstance(v, dict) else v) for k, v in rep.items() if k != "counts"}})
 
+    @tool("factory_queue", "Open tickets the model raises (engineering, business, quality, people), each routed to the owning agent, with the check that closes it. Pass function (e.g. marketing) or agent to filter.", {"function": str, "agent": str})
+    async def factory_queue(args):
+        from . import factory as FAC
+        q = FAC.queue(store.load())
+        q = [t for t in q if (not args.get("function") or t["function"] == args["function"]) and (not args.get("agent") or t["agent"] == args["agent"])]
+        return _txt(q[:60])
+
+    @tool("check_patch", "Run the factory check ladder (scope, schema, coverage, derivations, evidence, decisions) on a staged patch before asking anyone to look at it.", {"patch_id": str})
+    async def check_patch(args):
+        from . import factory as FAC
+        return _txt(FAC.verify(store.load(), store.get_patch(args["patch_id"]), author.split(":", 1)[1] if ":" in author else None))
+
     @tool("list_gaps", "Ordered list of trace gaps to close (highest leverage first). Each item names the gap type and the element.", {"limit": int})
     async def list_gaps(args):
         return _txt(derive.gaps_as_tasks(store.load())[: args.get("limit") or 50])
@@ -41,11 +53,15 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
             out.append({**u, "reqs": derive.element_reqs(m, u["kind"], u["element"]), "parts": derive.element_parts(m, u["kind"], u["element"])})
         return _txt(out)
 
-    @tool("derived_view", "A derived artifact: fmea | verification_matrix | certification_plan | discipline_matrix | trace | screened", {"name": str})
+    @tool("derived_view", "A derived artifact: fmea | verification_matrix | certification_plan | discipline_matrix | trace | screened, or any standard form by name (unit_economics, business_case, business_sensitivity, sop_capacity, org_design, business_functions, claims, markets, cost, procurement, dfmea, pfmea, control_plan, dvpr, fracas, capa, risk_register, ...)", {"name": str})
     async def derived_view(args):
         m = store.load(); fn = {"fmea": derive.fmea, "verification_matrix": derive.verification_matrix, "certification_plan": derive.certification_plan,
                                 "discipline_matrix": derive.discipline_matrix, "trace": derive.trace, "screened": derive.screened}.get(args["name"])
-        return _txt(fn(m) if fn else {"error": "unknown view"})
+        if fn: return _txt(fn(m))
+        from .. import forms as F
+        if args["name"] in F.FORMS:   # every standard form (unit_economics, business_case, sop_capacity, dfmea, pfmea, control_plan, ...)
+            g, h, w, rows = F.FORMS[args["name"]][2](m); return _txt({"title": F.FORMS[args["name"]][0], "headers": h, "rows": rows[:200]})
+        return _txt({"error": "unknown view", "forms": sorted(F.FORMS)})
 
     @tool("impact", "Impact analysis: everything downstream/dependent on an element (requirements, functions, parts, failure modes, architecture decisions) and the tests that must be re-run if it changes. Call before proposing a change to an existing element.", {"id": str})
     async def impact(args):
@@ -232,7 +248,7 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
         res = adapters.FmuAdapter().evaluate(store.load(), fmu=args["fmu"], stop_time=args.get("stop_time") or 10.0, inputs=args.get("inputs") or {}, checks=args.get("checks") or {})
         return _txt(res)
 
-    tools = [model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
+    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
     server = create_sdk_mcp_server(name="sethread", version="0.1.0", tools=tools)
     names = [f"mcp__sethread__{t.name}" for t in tools]
     return server, names

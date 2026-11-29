@@ -122,12 +122,14 @@ SEED = [
     dict(id='RM-54', title='Portfolio and platform view: shared parts and modules across products, portfolio NPV', area='go-to-market', horizon='later', status='idea', priority=2,
          notes="Org-level view across projects: reuse of parts and modules, shared tools, and a combined business case."),
 
-    dict(id='RM-55', title='Agent factory: the model says "done", not the agent. Check ladder on every agent patch, bounce with the failing line', area='agents & skills', horizon='now', status='planned', priority=1,
+    dict(id='RM-55', title='Agent factory: the model says "done", not the agent. Check ladder on every agent patch, bounce with the failing line', area='agents & skills', horizon='now', status='in progress', priority=1,
          notes="Builds on RM-33. Every agent patch runs: schema, scope (only elements its team owns), coverage report must not regress, derivation and constraint checks, standards conformance of affected forms, then evidence (linked test runs, simulations, measurements) for any status it claims. Fail returns the failing line to the agent; pass lands the patch. Humans read one evidence report per gate, not every patch.", source='Verification engineering posts (Arcos, Osmani), Nov 2026'),
     dict(id='RM-56', title='Agent scopes from team ownership: each specialist agent may edit only its team\'s parts, requirements and interfaces', area='agents & skills', horizon='next', status='idea', priority=1,
          notes="The org-design ownership map (teams.parts, interface owners) becomes the write scope of each role agent; cross-team changes go through RM-24 work requests, so interfaces get both owners' agreement."),
     dict(id='RM-57', title='Physical evidence closes "done": a verification item counts only with a linked test run from TestRUNS or a recorded simulation', area='integrations', horizon='next', status='idea', priority=1,
          notes="Hardware has no browser to click: the proof is a measurement. Agents can draft the DVP&R, procedures and analysis, but pass/fail comes from instrument data with traceability to the unit, fixture and calibration."),
+    dict(id='RM-58', title='Agent organisation: a lead agent per business function with specialist subagents (marketing, sales, finance, supply chain, quality, service, people, legal, program, engineering, manufacturing)', area='agents & skills', horizon='now', status='in progress', priority=1,
+         notes="Shipped: 11 function leads and 43 subagents (17 new business specialists), each with write scope, triggers, done check and decisions kept for people; the factory queue routes model events to them; patches run the check ladder; returned patches go back once with the failing lines. Next: detectors for the pending triggers, live runs with credentials, and a gate evidence report per function."),
 ]
 
 def path(data_root): return os.path.join(data_root, ".org", "roadmap.yaml")

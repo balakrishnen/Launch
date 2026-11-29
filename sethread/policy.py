@@ -9,6 +9,7 @@ from .agents import roles as R
 from .schema import KINDS, LIFECYCLE
 
 DEFAULT_POLICY = {
+    "accept": "factory",      # factory: agent patches in factory runs apply when the check ladder accepts them; checks: every agent patch; review: never
     "auto_apply": {           # agent patches that apply without a human when ALL ops are in these kinds and under the size limit
         "kinds": ["fm_assessments", "work_items", "notes", "tables"], "max_ops": 25, "min_score": 85},
     "require_review": {       # kinds whose changes always need a named reviewer team (by owner_team / team of the element, else fallback)
