@@ -24,6 +24,57 @@ meta:
     units_in_field: 40
     plant: Line 1, Haiphong (CM)
     engineering_location: Fremont, CA
+    case:
+      channels:
+        Amazon:
+          mix: 0.5
+          margin: 0.38
+        Target:
+          mix: 0.3
+          margin: 0.4
+        D2C:
+          mix: 0.2
+          margin: 0.0
+          fulfillment_usd: 14.0
+          payment_pct: 0.03
+      ramp:
+      - 60000
+      - 150000
+      - 165000
+      - 150000
+      - 110000
+      price_erosion_pct: 0.04
+      cost_down_pct: 0.03
+      returns_pct: 0.05
+      labor_rate_usd_h: 4.5
+      overhead_pct: 1.2
+      packaging_usd: 3.8
+      logistics_usd: 9.5
+      warranty_rate: 0.025
+      warranty_cost_usd: 45.0
+      marketing_pct: 0.1
+      launch_marketing_usd: 1500000
+      sustaining_usd: 250000
+      sga_pct: 0.06
+      tax_pct: 0.21
+      discount_rate: 0.12
+      loaded_cost_usd: 190000
+      program_months: 20
+      kickoff: '2026-01-05'
+      cert_fees_usd: 85000
+      test_equipment_usd: 160000
+      rework_cost_frac: 0.3
+      shifts: 1
+      hours_per_shift: 7.5
+      days_per_year: 250
+      oee: 0.75
+      basis:
+        channels: Amazon 1P and Target front margins typical for small kitchen appliances; D2C pays fulfilment and card fees (planning assumptions, confirm with retailer terms)
+        ramp: launch 2027-09 (partial year 1), peak year 3 at 165k, decline as the follow-on model ships
+        logistics_usd: ocean FCA Haiphong to US DC, drayage and import duty; tariff rate on Vietnam-origin goods is a scenario input, verify current rate
+        warranty_rate: 2.5 % claims in warranty, $45 per claim (replace + reverse logistics); replace with FRACAS and reliability data after PVT
+        loaded_cost_usd: fully loaded engineering cost per FTE, Fremont
+        shifts: CM Line 1 quoted at one shift; second shift available with 6 weeks notice
   company: BrewMaster Inc. (fictional)
 stakeholders:
   STK-CONSUMER:
@@ -7846,6 +7897,7 @@ process_steps:
       reaction: Re-test; antenna check
       sc: ''
     type: inspection
+    parallel: 4
   PS-06:
     name: ICT and firmware flash (main + HMI)
     station: EMS test
@@ -7878,6 +7930,7 @@ process_steps:
       reaction: Stop; quarantine boards since last good; security lead sign-off
       sc: SC
     type: operation+inspection
+    parallel: 2
   PS-07:
     name: 'Thermoblock sub-assembly: TCO, NTC, wiring'
     station: Line 1 st. 1-2

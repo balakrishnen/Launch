@@ -105,6 +105,23 @@ SEED = [
     dict(id='RM-46', title='Evaluate constraint formulas (parametrics) so derivations can use computed results', area='engineering', horizon='next', status='idea', priority=2,
          notes="Constraints carry formulas (C-01 heat-up, C-02 brew time) but Launch does not evaluate them yet; derivations can only read their inputs. Evaluate them safely, show results and margins, and let requirements and CDAs read the outputs (SysML v2 constraint/calc semantics).", source='Brian Moberley, SysML v2 at a Glance spread 53 (derived requirements), LinkedIn 2026-11-28'),
 
+    dict(id='RM-47', title='Business functions as model views: accounting, finance, marketing, sales, supply chain, people, service, legal, economy', area='go-to-market', horizon='now', status='in progress', priority=1,
+         notes="Shipped: business functions map, unit economics, business case (NPV/IRR/payback with sunk-cost decision view), tornado sensitivity, S&OP rough-cut capacity, Conway org-design check, all derived from the model. Gaps per function are listed live in the map.", source='MBA core curricula (Chicago Booth, Stanford GSB) as the function taxonomy'),
+    dict(id='RM-48', title='Monthly S&OP: demand plan, inventory targets, safety stock, capacity by month, shift plan', area='supply chain', horizon='next', status='idea', priority=1,
+         notes="Extends the yearly rough-cut check to monthly buckets with sell-in vs sell-through, retailer set dates and lead times from procurement; recommends shifts and second tools."),
+    dict(id='RM-49', title='Go-to-market launch plan tied to gates: segments, SKU ladder, retailer line reviews, PR and set dates', area='go-to-market', horizon='next', status='idea', priority=1,
+         notes="Marketing and sales objects in the model (segments → needs, SKUs as variants, channel terms) so a slipped gate moves the retail set date and the year-1 volume in the business case."),
+    dict(id='RM-50', title='Landed cost and tariff/FX scenarios per lane and country of origin', area='supply chain', horizon='next', status='idea', priority=2,
+         notes="Incoterm, freight, duty and tariff rate per lane replace the single logistics assumption; scenarios show margin under each tariff rate."),
+    dict(id='RM-51', title='Accounting views: standard cost, PPV from received POs, capex register and depreciation, inventory valuation', area='program', horizon='later', status='idea', priority=2,
+         notes="Reads purchase orders, receipts, tools and work orders; exports to the ERP or accounting system rather than replacing it."),
+    dict(id='RM-52', title='Service operations: service BOM, spare parts, RMA flow, warranty forecast from reliability', area='quality', horizon='next', status='idea', priority=2,
+         notes="Field-replaceable units flagged on parts; warranty rate in the business case comes from FTA and test reliability instead of an assumption."),
+    dict(id='RM-53', title='People plan: hiring by gate, skills matrix vs architecture disciplines, load per person', area='program', horizon='later', status='idea', priority=2,
+         notes="Teams carry FTE and roles; gates carry needed roles; the gap is the hiring plan. Feeds NRE in the business case."),
+    dict(id='RM-54', title='Portfolio and platform view: shared parts and modules across products, portfolio NPV', area='go-to-market', horizon='later', status='idea', priority=2,
+         notes="Org-level view across projects: reuse of parts and modules, shared tools, and a combined business case."),
+
 ]
 
 def path(data_root): return os.path.join(data_root, ".org", "roadmap.yaml")

@@ -774,3 +774,96 @@ FORMS.update({
     "test_log": ("Test report log", "Every test run with unit, station, measured values, limits and result (ISO/IEC/IEEE 29119-3)", test_log),
     "reviews": ("Design reviews", "Gate reviews with attendees, decisions and findings (IEEE 15288.2)", reviews),
 })
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Business case derived from the model (bizcase.py): unit economics, 5-year P&L with DCF, NPV sensitivity
+
+def _usd(x, d=0): return "" if x is None else (f"-${abs(x):,.{d}f}" if round(x, d) < 0 else f"${abs(x) if round(x, d) == 0 else x:,.{d}f}")
+
+def unit_economics(m):
+    from . import bizcase as BC
+    r = BC.compute(m); u = r["unit"]; I = r["inputs"]; rows = []
+    for ch in u["rows"]:
+        rows.append([ch["channel"], f"{ch['mix']:.0%}", _usd(ch["msrp"], 2), f"{ch['retailer_margin']:.0%}", _usd(ch["net_price"], 2), _usd(-ch["returns"], 2), _usd(ch["net_revenue"], 2),
+                     _usd(-ch["cogs"], 2), _usd(ch["contribution"], 2), f"{ch['cm_pct']:.1%}"])
+    rows.append(["Blended", "100%", _usd(I["price"], 2), "", "", "", _usd(u["net_revenue"], 2), _usd(-u["cogs_total"], 2), _usd(u["contribution"], 2), f"{u['cm_pct']:.1%}"])
+    rows.append(["", "", "", "", "", "", "", "", "", ""])
+    for k, v in u["cogs"].items():
+        src = {"BOM (material)": I["src"]["bom"], "Conversion (labour + overhead)": I["src"]["conversion"], "Yield loss (rework)": I["src"]["yield"], "Warranty reserve": I["src"]["warranty"]}.get(k, "assumption (meta.business.case)")
+        rows.append([f"COGS: {k}", "", "", "", "", "", "", _usd(-v, 2), "", src])
+    headers = ["Channel / line", "Mix", "MSRP", "Retailer margin", "Net price", "Returns", "Net revenue", "COGS", "Contribution / unit", "Contribution % or source"]
+    return [("UNIT ECONOMICS (price waterfall, derived from the model)", len(headers))], headers, [26, 6, 9, 9, 9, 8, 10, 10, 11, 46], rows
+
+def business_case(m):
+    from . import bizcase as BC
+    r = BC.compute(m); I = r["inputs"]; rows = []
+    for k, v in r["invest"].items():
+        rows.append([f"Investment: {k}", _usd(-v), "", "", "", "", "", {"NRE (engineering and program)": I["src"]["nre"], "Tooling": I["src"]["tooling"]}.get(k, "assumption")])
+    rows.append(["Year 0 cash", _usd(-r["investment"]), "", "", "", "", "", ""])
+    keys = [("Units", "units", 0), ("Net revenue", "revenue", 0), ("COGS", "cogs", 0), ("Gross margin", "gross_margin", 0), ("Gross margin %", "gm_pct", None), ("Marketing", "marketing", 0),
+            ("SG&A", "sga", 0), ("Sustaining engineering", "sustaining", 0), ("EBIT", "ebit", 0), ("Tax", "tax", 0), ("Cash flow", "cash", 0), ("Cumulative cash", "cumulative", 0)]
+    for label, key, d in keys:
+        vals = [(f"{y[key]:.1%}" if d is None else (f"{y[key]:,.0f}" if key == "units" else _usd(-y[key] if key in ("cogs", "marketing", "sga", "sustaining", "tax") else y[key]))) for y in r["years"]]
+        rows.append([label, ""] + vals + [""] * (5 - len(vals)) + [""])
+    pb = f"{r['payback_years']:.1f} years after launch" if r["payback_years"] is not None else "not within 5 years"
+    rows.append(["NPV", _usd(r["npv"]), "", "", "", "", "", f"at {r['discount_rate']:.0%} discount rate, 5 years"])
+    rows.append(["IRR", f"{r['irr']:.1%}" if r["irr"] is not None else "n/a", "", "", "", "", "", ""])
+    if r.get("sunk"):
+        rows.append([f"Spent to date ({r['status_date']})", _usd(r["sunk"]), "", "", "", "", "", "NRE pro rata from kickoff, plus tools already kicked off: sunk for a go/no-go decision"])
+        rows.append(["NPV of remaining decision", _usd(r["npv_forward"]), "", "", "", "", "", "what the gate decides: money still to spend vs cash still to earn"])
+        rows.append(["IRR of remaining decision", f"{r['irr_forward']:.0%}" if r["irr_forward"] is not None else "n/a", "", "", "", "", "", ""])
+    rows.append(["Payback", pb, "", "", "", "", "", ""])
+    rows.append(["Break-even units", f"{r['breakeven_units']:,.0f}" if r["breakeven_units"] else "not reached", "", "", "", "", "", f"of {r['lifetime_units']:,.0f} lifetime units"])
+    headers = ["Line", "Year 0", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Source / note"]
+    return [("BUSINESS CASE: investment, 5-year P&L and discounted cash flow (stage-gate business case)", len(headers))], headers, [28, 13, 13, 13, 13, 13, 13, 46], rows
+
+def business_sensitivity(m):
+    from . import bizcase as BC
+    rows = [[s["driver"], _usd(s["low"]), _usd(s["base"]), _usd(s["high"]), _usd(s["swing"])] for s in BC.sensitivity(m)]
+    headers = ["Driver", "NPV (unfavourable)", "NPV (base)", "NPV (favourable)", "Swing"]
+    return [("NPV SENSITIVITY (tornado, largest swing first)", len(headers))], headers, [26, 16, 16, 16, 14], rows
+
+FORMS.update({
+    "unit_economics": ("Unit economics", "Price waterfall per channel: MSRP, retailer margin, net revenue, COGS from the model, contribution", unit_economics),
+    "business_case": ("Business case", "Investment from teams and tools, 5-year P&L, NPV, IRR, payback and break-even, derived from the model", business_case),
+    "business_sensitivity": ("Business sensitivity", "NPV swing for price, volume, BOM, retailer margin, warranty and conversion cost", business_sensitivity),
+})
+
+
+def sop_capacity(m):
+    from . import bizops as BO
+    r = BO.sop(m); rows = []
+    for y in r["years"]:
+        rows.append([f"Year {y['year']}", f"{y['demand']:,.0f}", f"{y['line_capacity']:,.0f}" if y["line_capacity"] else "", f"{y['tool_capacity']:,.0f}" if y["tool_capacity"] else "",
+                     f"{y['utilisation']:.0%}" if y["utilisation"] is not None else "", f"{y['short']:,.0f}" if y["short"] else "0", y["constraint"] or "none"])
+    rows.append(["", "", "", "", "", "", ""])
+    for l in r["line"][:4]: rows.append([f"Line: {l['step']} {l['name']}", "", f"{l['capacity']:,.0f}", "", "", "", f"{l['cycle_s']} s / {l['parallel']} station(s) = {l['takt_s']:.0f} s"])
+    for t in r["tools"][:4]: rows.append([f"Tool: {t['tool']} ({t['part']})", "", "", f"{t['capacity']:,.0f}", "", "", t["status"]])
+    rows.append(["Basis", "", "", "", "", "", r["basis"]])
+    headers = ["Period / resource", "Demand", "Line capacity / yr", "Tool capacity / yr", "Utilisation", "Shortfall", "Constraint / note"]
+    return [("S&OP ROUGH-CUT CAPACITY (demand vs line and tool capacity)", len(headers))], headers, [30, 11, 14, 14, 10, 10, 40], rows
+
+def org_design(m):
+    from . import bizops as BO
+    r = BO.org_design(m); rows = []
+    for p in r["pairs"]:
+        rows.append([f"{p['teams'][0]} {p['names'][0]}", f"{p['teams'][1]} {p['names'][1]}", len(p["interfaces"]), ", ".join(p["interfaces"]), ", ".join(p["joint_reviews"]) or "none",
+                     "many interfaces, no joint review" if p["flag"] else ""])
+    for o in r["orphan_parts"]: rows.append(["(no team)", o, "", "", "", "part on an interface with no owning team"])
+    headers = ["Team A", "Team B", "Interfaces", "Interface ids", "Joint reviews", "Flag"]
+    return [("ORG DESIGN: cross-team interfaces (Conway check)", len(headers))], headers, [26, 26, 10, 40, 20, 30], rows
+
+def business_functions(m):
+    from . import bizops as BO
+    rows = []
+    for f in BO.coverage(m):
+        rows.append([f["function"], f["area"], f"{len(f['data_present'])}/{len(f['data'])}: " + ", ".join(f["data_present"]), ", ".join(f["artifacts"]) or "none", "; ".join(f["gaps"])])
+    headers = ["Function", "MBA core area", "Model data present", "Launch artifacts", "Open gaps"]
+    return [("BUSINESS FUNCTIONS: what the model supplies to each function", len(headers))], headers, [16, 26, 40, 30, 70], rows
+
+FORMS.update({
+    "sop_capacity": ("S&OP capacity", "Demand by year vs line bottleneck and tool capacity; names the binding constraint", sop_capacity),
+    "org_design": ("Org design (Conway)", "Interfaces that cross team boundaries, joint reviews, parts with no owning team", org_design),
+    "business_functions": ("Business functions map", "Every business function: model data it draws on, artifacts that serve it, open gaps", business_functions),
+})

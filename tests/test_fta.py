@@ -29,3 +29,16 @@ def test_every_form_names_its_standard():
     from sethread.standards import S
     missing = [f for f in FORMS if f not in S]
     assert not missing, missing
+
+
+def test_business_case_traces_to_model():
+    from sethread.store import Store
+    from sethread import bizcase as BC, bizops as BO, forms as F
+    m = Store("examples/brewmaster").load()
+    r = BC.compute(m)
+    assert r["unit"]["cogs"]["BOM (material)"] > 0 and r["investment"] > 0
+    m["parts"][next(p for p, v in m["parts"].items() if (v.get("attrs") or {}).get("cost_usd"))]["attrs"]["cost_usd"] += 10
+    assert BC.compute(m)["npv"] < r["npv"]          # an engineering cost change moves NPV
+    s = BO.sop(m); assert s["years"] and s["line"]
+    for n in ("unit_economics", "business_case", "business_sensitivity", "sop_capacity", "org_design", "business_functions"):
+        g, h, w, rows = F.FORMS[n][2](m); assert rows
