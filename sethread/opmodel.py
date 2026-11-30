@@ -30,7 +30,7 @@ HEAD_TITLE = {"engineering": "Chief engineer", "marketing": "Head of marketing",
               "manufacturing": "Head of manufacturing", "quality": "Head of quality", "service": "Head of service", "people": "Head of people", "legal": "General counsel",
               "program": "Program manager"}
 # which team leads a function when several teams belong to it
-HEAD_TEAM_FOCUS = {"engineering": "systems", "supply_chain": "sourcing", "manufacturing": "manufacturing", "quality": "quality", "legal": "legal"}
+HEAD_TEAM_FOCUS = {"engineering": "systems", "supply_chain": "sourcing", "manufacturing": "manufacturing", "quality": "quality", "legal": "legal", "finance": "finance", "people": "hr"}
 
 # decision types in hardware product development; `match` ties a decision to model changes so agent patches route to it
 DECISIONS = {
@@ -138,28 +138,24 @@ def _resolve(tid):
 
 def _team_function(m):
     from .agents import org as O
-    out = {}
-    for tk, t in m.get("teams", {}).items():
-        f = next((fid for fid, F in O.FUNCTIONS.items() if t.get("focus") in F.get("team_focus", [])), None)
-        out[tk] = f or "engineering"
-    return out
+    return O.team_function(m)
 
 def _modules(m):
-    """Architecture modules for IPTs: engineering teams that own parts (design teams), by part count."""
-    return [k for k, t in m.get("teams", {}).items() if t.get("parts") and not t.get("focus")]
+    """Architecture modules for IPTs: the project's subsystem teams (teams.kind = subsystem), which already own a slice of the architecture."""
+    return [k for k, t in m.get("teams", {}).items() if t.get("kind") == "subsystem"]
 
 def adopt(m, tid: str) -> dict:
     """Build an operating model from the project's teams under a template. Keeps existing holders and agent seats."""
     t = _resolve(tid); tf = _team_function(m); teams = m.get("teams", {}); company = (m.get("meta") or {}).get("company", "")
     from .agents import org as O
-    roles = {CEO: dict(title="CEO / general manager", unit="executive", reports_to=None, holder=((m.get("meta") or {}).get("ceo") or "CEO"), seat="human", agents=[], teams=[])}
+    roles = {CEO: dict(title="CEO / general manager", unit="executive", department="Executive", reports_to=None, holder=((m.get("meta") or {}).get("ceo") or "CEO"), seat="human", agents=[], teams=[])}
     heads = {}
     for fid in FUNCTION_NAMES:
         cands = [k for k, f in tf.items() if f == fid]
         if not cands: continue
         pref = HEAD_TEAM_FOCUS.get(fid); lead_team = next((k for k in cands if teams[k].get("focus") == pref), cands[0])
         heads[fid] = H(fid)
-        roles[H(fid)] = dict(title=HEAD_TITLE[fid], unit=fid, reports_to=CEO, holder=teams[lead_team].get("lead", ""), seat="human+agent", agents=[f"{fid}/lead"], teams=[lead_team])
+        roles[H(fid)] = dict(title=HEAD_TITLE[fid], unit=fid, department=_dept(fid), reports_to=CEO, holder=teams[lead_team].get("lead", ""), seat="human+agent", agents=[f"{fid}/lead"], teams=[lead_team])
     agents = O.agents()
     SEAT_FOCUS = {"risk": "reliability", "verification": "test", "supply_chain/planning": "procurement", "supply_chain/trade": "logistics", "sales/retail": "sales",
                   "sales/d2c": "sales", "sales/forecast": "sales", "finance/fpa": "finance", "finance/accounting": "finance", "service/warranty": "service", "service/support": "service",
@@ -178,7 +174,7 @@ def adopt(m, tid: str) -> dict:
         elif t["reporting"] == "ipt" and tk in _modules(m): rep = H("engineering")
         else: rep = head or CEO
         subs = [a for a, t_ in seat_of.items() if t_ == tk]
-        roles[rid] = dict(title=f"{tm.get('name', tk)} lead" + (" (IPT)" if t["reporting"] == "ipt" and tk in _modules(m) else ""), unit=fid, reports_to=rep,
+        roles[rid] = dict(title=f"{tm.get('name', tk)} lead" + (" (IPT)" if t["reporting"] == "ipt" and tk in _modules(m) else ""), unit=fid, department=_dept(fid), reports_to=rep,
                           holder=tm.get("lead", ""), seat="human+agent" if subs else "human", agents=subs, teams=[tk],
                           core_team=(t["reporting"] in ("function+core", "ipt") and fid != "engineering") or tk in _modules(m))
     if t["reporting"] == "program":
@@ -199,8 +195,22 @@ def adopt(m, tid: str) -> dict:
         if rid in om["roles"]: om["roles"][rid].update({k: r[k] for k in ("holder", "seat") if r.get(k)})
     return om
 
-def get(m) -> dict:
-    return (m.get("meta") or {}).get("operating_model") or adopt(m, "heavyweight")
+def get(m, default_template: str = "heavyweight") -> dict:
+    """The project's operating model. Seat holders are not stored separately: a seat that leads a team shows that team's lead,
+    so the Teams page and the operating model never disagree. Without a saved model, the organisation's default template applies."""
+    om = (m.get("meta") or {}).get("operating_model")
+    if not om: return adopt(m, default_template)
+    om = deepcopy(om); teams = m.get("teams", {})
+    for r in om["roles"].values():
+        tk = (r.get("teams") or [None])[0]
+        if tk in teams: r["holder"] = teams[tk].get("lead", "") or r.get("holder", "")
+        r.setdefault("department", _dept(r.get("unit")))
+    if "ceo" in om["roles"]: om["roles"]["ceo"]["holder"] = (m.get("meta") or {}).get("ceo") or om["roles"]["ceo"].get("holder", "")
+    return om
+
+def _dept(unit):
+    from .agents import org as O
+    return O.FUNCTION_DEPARTMENT.get(unit, "Executive" if unit == "executive" else "")
 
 # --- routing --------------------------------------------------------------------------------------------------------
 

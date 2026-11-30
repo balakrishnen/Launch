@@ -39,3 +39,11 @@ def test_forms_render():
     for n in ("operating_model", "decision_rights", "cadence", "decision_dynamics", "teaming_fit"):
         g, h, w, rows = F.FORMS[n][2](m); assert rows
     assert OM.svg(OM.get(m)).startswith("<svg")
+
+def test_one_org_taxonomy_and_holders_come_from_teams():
+    from sethread import schema as S
+    m = _m()
+    for dept, foci in S.DEPARTMENTS.items():                 # every team focus lands in a function of the schema's department
+        for f in foci: assert O.FUNCTION_DEPARTMENT[O.function_of_focus(f)] == dept, (f, dept)
+    m["teams"]["TM-SC"]["lead"] = "New Person"; m["meta"]["operating_model"] = OM.adopt(_m(), "heavyweight")
+    assert OM.get(m)["roles"]["head:supply_chain"]["holder"] == "New Person"   # no second copy of who leads a team

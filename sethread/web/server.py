@@ -436,7 +436,7 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def set_org(body: dict, user: str = U):
         o = ORG.load(org_root(), W.tenant)
         if ORG.role_of(o, user) not in ("admin", "program_manager"): raise HTTPException(403, "admins and program managers edit the organization")
-        for k in ("name", "process", "processes", "default_process", "structure", "teams", "members", "tools", "policy"):
+        for k in ("name", "process", "processes", "default_process", "structure", "teams", "members", "tools", "policy", "operating_model_template"):
             if k in body: o[k] = body[k]
         if "structure" in body: o["structure"] = ORG.enforce_fixed(o["structure"])
         # structure hygiene: ids unique, parents exist, no cycles
@@ -966,7 +966,7 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def opmodel_view(pid: str, user: str = U):
         """Operating model (seats, decision rights, cadence, KPIs), decision dynamics, and every teaming template scored for this project."""
         from .. import opmodel as OM
-        m = W.get(pid).store.load(); om = OM.get(m)
+        m = W.get(pid).store.load(); om = OM.get(m, ORG.load(org_root(), W.tenant).get("operating_model_template") or "heavyweight")
         return {"om": om, "saved": bool((m.get("meta") or {}).get("operating_model")), "dynamics": OM.dynamics(m, om), "fit": OM.fit(m), "compare": OM.compare(m),
                 "characteristics": OM.characteristics(m), "decision_types": {k: v["name"] for k, v in OM.DECISIONS.items()},
                 "templates": {k: {"name": t["name"], "when": t["when"], "tradeoffs": t["tradeoffs"], "source": t["source"]} for k, t in OM.TEMPLATES.items()}}
@@ -982,11 +982,23 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     @app.post("/api/p/{pid}/opmodel/role/{rid}")
     def opmodel_role(pid: str, rid: str, body: dict, user: str = U):
         from .. import opmodel as OM
-        S = W.get(pid); om = OM.get(S.store.load())
+        S = W.get(pid); m = S.store.load(); om = OM.get(m)
         if rid not in om["roles"]: raise HTTPException(404, "no such seat")
+        tk = (om["roles"][rid].get("teams") or [None])[0]
+        if "holder" in body and tk in m.get("teams", {}):
+            # a seat that leads a team: the team's lead is the single source, changed as a reviewed-and-applied patch like any team edit
+            from ..store import Patch, Op
+            t = m["teams"][tk]; members = list(t.get("members") or [])
+            if body["holder"] and body["holder"] not in members: members.insert(0, body["holder"])
+            p = Patch(ops=[Op("update", "teams", tk, {"lead": body["holder"], "members": members})], author=f"user:{user}", rationale=f"{om['roles'][rid]['title']}: holder set on the operating model")
+            S.store.stage(p); S.store.approve(p.id, approver=user); S.emit("patch_applied", id=p.id, user=user)
+            m = S.store.load(); om = OM.get(m)
+        if "holder" in body and rid == "ceo":
+            m["meta"]["ceo"] = body["holder"]
         for k in ("holder", "seat", "reports_to", "title"):
             if k in body: om["roles"][rid][k] = body[k]
-        return _save_om(S, om)
+        m["meta"]["operating_model"] = om; S.store.save(m); S.emit("model_changed")
+        return {"ok": True}
     @app.post("/api/p/{pid}/opmodel/decision/{did}")
     def opmodel_decision(pid: str, did: str, body: dict, user: str = U):
         from .. import opmodel as OM

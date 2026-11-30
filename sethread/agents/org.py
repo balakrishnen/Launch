@@ -31,11 +31,11 @@ def _sub(title, prompt, kinds, reads=(), triggers=(), done="", decides=()):
 # function id → lead spec + subagents. Subagent ids are "function/name"; ids without a slash reuse a role from roles.py.
 FUNCTIONS: dict[str, dict] = {
     "engineering": dict(
-        name="Engineering", team_focus=["systems", "reliability", "test", "safety", "compliance"], lead_title="Chief engineer",
+        name="Engineering", lead_title="Chief engineer",
         reads=["coverage", "derivations", "req_spec", "dfmea", "dvpr"], decides=["architecture choices from trade studies", "requirement relaxations", "design freeze"],
         subs=["needs", "requirements", "logical", "physical", "analysis", "risk", "verification", "dfx", "reviewer"]),
     "marketing": dict(
-        name="Marketing", team_focus=["marketing"], lead_title="Head of marketing", reads=["claims", "markets", "unit_economics", "business_case"],
+        name="Marketing", lead_title="Head of marketing", reads=["claims", "markets", "unit_economics", "business_case"],
         decides=["list price", "product name and positioning", "launch date announcement"],
         subs={
             "marketing/research": _sub("Market research: segments, personas, competitors",
@@ -69,7 +69,7 @@ and regulation ids. Flag any hazard with residual risk and no warning.""",
                 "every residual-risk hazard has a warning note", []),
         }),
     "sales": dict(
-        name="Sales", team_focus=["sales"], lead_title="Head of sales", reads=["markets", "unit_economics", "sop_capacity"],
+        name="Sales", lead_title="Head of sales", reads=["markets", "unit_economics", "sop_capacity"],
         decides=["retailer terms", "channel mix commitments", "sell-in quantities"],
         subs={
             "sales": "sales",
@@ -90,10 +90,10 @@ when demand exceeds capacity, raise a handoff to supply chain planning with the 
                 "the forecast note is newer than the last business case change", ["sell-in quantities"]),
         }),
     "finance": dict(
-        name="Finance", team_focus=["finance"], lead_title="CFO", reads=["business_case", "business_sensitivity", "unit_economics", "cost"],
+        name="Finance", lead_title="CFO", reads=["business_case", "business_sensitivity", "unit_economics", "cost"],
         decides=["funding the next gate", "capital spend over the approval limit"],
         subs={
-            "finance": "finance",
+            "finance": "finance", "facilities": "facilities",
             "finance/fpa": _sub("FP&A: business case, NPV, gate funding",
                 """Keep the business case current: before each gate, refresh it from the model, explain what moved NPV since the last gate (BOM, volume,
 price, NRE, tooling) with element ids, and write the gate funding recommendation (note kind business_case). Raise a program risk when NPV of the
@@ -107,10 +107,10 @@ purchase price variance per part (receipt cost vs standard cost), and inventory 
                 "every tool with a cost appears in the capex note", []),
         }),
     "supply_chain": dict(
-        name="Supply chain", team_focus=["sourcing", "procurement", "logistics"], lead_title="Head of supply chain",
+        name="Supply chain", lead_title="Head of supply chain",
         reads=["procurement", "avl", "sop_capacity", "ppm"], decides=["supplier award", "purchase orders", "second shift or second tool"],
         subs={
-            "sourcing": "sourcing", "procurement": "procurement", "logistics": "logistics",
+            "sourcing": "sourcing", "procurement": "procurement", "logistics": "logistics", "industrialization": "industrialization",
             "supply_chain/planning": _sub("S&OP planning: demand vs line and tool capacity",
                 """Run sop_capacity. For every year or month where demand exceeds capacity, name the constraint (line step or tool) and propose the
 cheapest fix with its cost: second shift, parallel station, second cavity or tool. Raise a program risk and a decision work item; hand the line fix to
@@ -124,14 +124,14 @@ landed cost under the current tariff rate and the scenarios finance asks for (no
                 "every buy part has hts and coo with a source", []),
         }),
     "manufacturing": dict(
-        name="Manufacturing", team_focus=["manufacturing", "facilities", "industrialization"], lead_title="Head of manufacturing", reads=["pfd", "pfmea", "control_plan", "work_orders"],
-        decides=["line layout changes", "production release"], subs=["manufacturing", "industrialization", "facilities"]),
+        name="Manufacturing", lead_title="Head of manufacturing", reads=["pfd", "pfmea", "control_plan", "work_orders"],
+        decides=["line layout changes", "production release"], subs=["manufacturing"]),
     "quality": dict(
-        name="Quality", team_focus=["quality", "design_quality", "supplier_quality", "launch_quality", "field_quality"], lead_title="Head of quality",
+        name="Quality", lead_title="Head of quality",
         reads=["capa", "ppm", "findings", "fracas"], decides=["deviation approval", "ship hold or release", "CAPA closure on safety items"],
         subs=["design_quality", "supplier_quality", "launch_quality", "field_quality"]),
     "service": dict(
-        name="Service", team_focus=["service"], lead_title="Head of service", reads=["fracas", "fault_trees", "capa"],
+        name="Service", lead_title="Head of service", reads=["fracas", "fault_trees", "capa"],
         decides=["warranty policy", "recall or field action"],
         subs={
             "service": "service",
@@ -147,7 +147,7 @@ and the RMA flow (who ships what, refurbish or scrap). Every High-AP failure mod
                 "every user-noticeable High-AP mode has a troubleshooting entry", []),
         }),
     "people": dict(
-        name="People", team_focus=["hr", "people"], lead_title="Head of people", reads=["staffing", "org_design"],
+        name="People", lead_title="Head of people", reads=["staffing", "org_design"],
         decides=["hires and offers", "team changes"],
         subs={
             "people": "people",
@@ -163,7 +163,7 @@ work items. A role is needed when a team owes a deliverable and has no member wi
                 "every owed deliverable has a team with the discipline", ["hires and offers"]),
         }),
     "legal": dict(
-        name="Legal and compliance", team_focus=["legal"], lead_title="General counsel", reads=["claims", "markets", "regulations"],
+        name="Legal and compliance", lead_title="General counsel", reads=["claims", "markets", "regulations"],
         decides=["claim approval", "contract signature", "regulatory filings and reports"],
         subs={
             "legal": "legal",
@@ -178,9 +178,28 @@ EU GPSR) as a note (kind safety_report) with the facts from the model, and raise
                 "every severe field event has a safety_report note", ["regulatory filings and reports", "recall or field action"]),
         }),
     "program": dict(
-        name="Program", team_focus=["program"], lead_title="Program manager", reads=["gates", "risks", "board"],
+        name="Program", lead_title="Program manager", reads=["gates", "risks", "board"],
         decides=["gate pass or hold", "scope and schedule changes"], subs=["program"]),
 }
+
+# Departments and team focus come from schema.DEPARTMENTS (the platform's single org taxonomy). An agent function is that
+# department, or a split of it where one department holds several functions (Go-to-market, Corporate).
+from .. import schema as _S
+FUNCTION_DEPARTMENT = {"engineering": "Engineering", "quality": "Quality", "supply_chain": "Supply chain", "manufacturing": "Manufacturing", "program": "Program",
+                       "service": "Service", "marketing": "Go-to-market", "sales": "Go-to-market", "finance": "Corporate", "people": "Corporate", "legal": "Corporate"}
+_SPLIT = {"marketing": "marketing", "sales": "sales", "finance": "finance", "facilities": "finance", "hr": "people", "legal": "legal"}
+
+def function_of_focus(focus: str | None) -> str:
+    """Team focus → agent function, through the department the schema puts that focus in. Teams without a focus are engineering."""
+    if not focus: return "engineering"
+    for dept, foci in _S.DEPARTMENTS.items():
+        if focus in foci:
+            fns = [f for f, d in FUNCTION_DEPARTMENT.items() if d == dept]
+            return fns[0] if len(fns) == 1 else _SPLIT.get(focus, fns[0])
+    return "engineering"
+
+def team_function(m) -> dict:
+    return {tk: function_of_focus(t.get("focus") or t.get("discipline")) for tk, t in m.get("teams", {}).items()}
 
 def agents() -> dict[str, dict]:
     """Flat map of every agent id → spec, leads included (id = function id + '/lead')."""

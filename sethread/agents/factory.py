@@ -172,11 +172,7 @@ def queue(m) -> list[dict]:
 # the check ladder
 
 def _team_function(m):
-    tf = {}
-    for fid, f in O.FUNCTIONS.items():
-        for tk, t in m.get("teams", {}).items():
-            if t.get("focus") in f.get("team_focus", []): tf[tk] = fid
-    return tf
+    return O.team_function(m)
 
 def _counts(rep):
     return {k: len(v) for k, v in rep.items() if isinstance(v, list)}

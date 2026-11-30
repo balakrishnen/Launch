@@ -23,7 +23,7 @@ export function OperatingModel() {
   const headIds = Object.keys(roles).filter(r => r.startsWith('head:') || r === 'ceo')
   return <div>
     <div className="row between" style={{ marginBottom: 10, alignItems: 'flex-start' }}>
-      <div><h2>Operating model</h2><div className="muted small" style={{ maxWidth: 860 }}>How people and agents are organised and how decisions get made: seats and reporting lines, who decides what (with spend limits), the meeting rhythm, and how long decisions take. Agents sit in seats and answer to the person who holds the seat; their decisions route by these rights.</div></div>
+      <div><h2>Operating model</h2><div className="muted small" style={{ maxWidth: 860 }}>How people and agents are organised and how decisions get made: seats and reporting lines, who decides what (with spend limits), the meeting rhythm, and how long decisions take. Agents sit in seats and answer to the person who holds the seat; their decisions route by these rights. Seats are built from your teams: a seat's holder is its team's lead, so changing it here changes the team.</div></div>
       <div className="card" style={{ minWidth: 280 }}><div className="muted small">Current teaming model</div><div style={{ fontWeight: 600 }}>{om.template_name}</div>
         {!d.saved && <div className="small" style={{ color: 'var(--warn, #b26b00)' }}>Default, not yet adopted</div>}
         {best && best.template !== om.template && <div className="small" style={{ marginTop: 6 }}>Best fit for this project: <b>{best.name}</b> ({best.score} vs {current?.score}) <button className="chip" onClick={() => setTab('templates')}>compare</button></div>}</div>

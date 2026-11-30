@@ -86,6 +86,7 @@ meta:
       ceo:
         title: CEO / general manager
         unit: executive
+        department: Executive
         reports_to: null
         holder: Alex Morgan
         seat: human
@@ -94,6 +95,7 @@ meta:
       head:engineering:
         title: Chief engineer
         unit: engineering
+        department: Engineering
         reports_to: ceo
         holder: Priya Raman
         seat: human+agent
@@ -111,6 +113,7 @@ meta:
       head:marketing:
         title: Head of marketing
         unit: marketing
+        department: Go-to-market
         reports_to: ceo
         holder: Julia Park
         seat: human+agent
@@ -126,6 +129,7 @@ meta:
       head:sales:
         title: Head of sales
         unit: sales
+        department: Go-to-market
         reports_to: ceo
         holder: Sam Reed
         seat: human+agent
@@ -140,6 +144,7 @@ meta:
       head:finance:
         title: CFO
         unit: finance
+        department: Corporate
         reports_to: ceo
         holder: Olivia Grant
         seat: human+agent
@@ -153,6 +158,7 @@ meta:
       head:supply_chain:
         title: Head of supply chain
         unit: supply_chain
+        department: Supply chain
         reports_to: ceo
         holder: Grace Liu
         seat: human+agent
@@ -164,6 +170,7 @@ meta:
       head:manufacturing:
         title: Head of manufacturing
         unit: manufacturing
+        department: Manufacturing
         reports_to: ceo
         holder: Pham Thi Lan
         seat: human+agent
@@ -175,6 +182,7 @@ meta:
       head:quality:
         title: Head of quality
         unit: quality
+        department: Quality
         reports_to: ceo
         holder: Victor Osei
         seat: human+agent
@@ -185,6 +193,7 @@ meta:
       head:service:
         title: Head of service
         unit: service
+        department: Service
         reports_to: ceo
         holder: Erin Walsh
         seat: human+agent
@@ -198,6 +207,7 @@ meta:
       head:people:
         title: Head of people
         unit: people
+        department: Corporate
         reports_to: ceo
         holder: Nora Diaz
         seat: human+agent
@@ -211,6 +221,7 @@ meta:
       head:legal:
         title: General counsel
         unit: legal
+        department: Corporate
         reports_to: ceo
         holder: Daniel Frost
         seat: human+agent
@@ -223,6 +234,7 @@ meta:
       head:program:
         title: Program manager
         unit: program
+        department: Program
         reports_to: ceo
         holder: Maya Torres
         seat: human+agent
@@ -234,6 +246,7 @@ meta:
       lead:TM-BREW:
         title: Brew performance lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Marco Bellini
         seat: human
@@ -244,6 +257,7 @@ meta:
       lead:TM-THERM:
         title: Thermal & water lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Dev Patel
         seat: human
@@ -254,6 +268,7 @@ meta:
       lead:TM-CTRL:
         title: Controls & connectivity lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Sara Okafor
         seat: human
@@ -264,6 +279,7 @@ meta:
       lead:TM-ID:
         title: Design studio & enclosure lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Jonas Berg
         seat: human
@@ -274,6 +290,7 @@ meta:
       lead:TM-REL:
         title: Reliability & safety lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Rachel Kim
         seat: human+agent
@@ -285,6 +302,7 @@ meta:
       lead:TM-COMP:
         title: Regulatory compliance lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Ahmed Saleh
         seat: human
@@ -295,6 +313,7 @@ meta:
       lead:TM-TEST:
         title: Test lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Luis Ortega
         seat: human+agent
@@ -306,6 +325,7 @@ meta:
       lead:TM-SAFE:
         title: Product safety lead
         unit: engineering
+        department: Engineering
         reports_to: head:engineering
         holder: Tom Becker
         seat: human+agent
@@ -316,8 +336,9 @@ meta:
         core_team: false
       lead:TM-FAC:
         title: Facilities lead
-        unit: manufacturing
-        reports_to: head:manufacturing
+        unit: finance
+        department: Corporate
+        reports_to: head:finance
         holder: Le Van Minh
         seat: human+agent
         agents:
@@ -328,6 +349,7 @@ meta:
       lead:TM-PROC:
         title: Procurement lead
         unit: supply_chain
+        department: Supply chain
         reports_to: head:supply_chain
         holder: Ivan Petrov
         seat: human+agent
@@ -340,6 +362,7 @@ meta:
       lead:TM-DQ:
         title: Design quality lead
         unit: quality
+        department: Quality
         reports_to: head:quality
         holder: Aisha Bello
         seat: human+agent
@@ -351,6 +374,7 @@ meta:
       lead:TM-SQ:
         title: Supplier quality lead
         unit: quality
+        department: Quality
         reports_to: head:quality
         holder: Nguyen Van Hai
         seat: human+agent
@@ -362,6 +386,7 @@ meta:
       lead:TM-LQ:
         title: Launch quality lead
         unit: quality
+        department: Quality
         reports_to: head:quality
         holder: Carlos Mendes
         seat: human+agent
@@ -373,6 +398,7 @@ meta:
       lead:TM-FQ:
         title: Field quality lead
         unit: quality
+        department: Quality
         reports_to: head:quality
         holder: Ben Carter
         seat: human+agent
@@ -383,8 +409,9 @@ meta:
         core_team: true
       lead:TM-IND:
         title: Industrialization lead
-        unit: manufacturing
-        reports_to: head:manufacturing
+        unit: supply_chain
+        department: Supply chain
+        reports_to: head:supply_chain
         holder: Hoang Duc
         seat: human+agent
         agents:
@@ -395,6 +422,7 @@ meta:
       lead:TM-LOG:
         title: Logistics lead
         unit: supply_chain
+        department: Supply chain
         reports_to: head:supply_chain
         holder: Mai Tran
         seat: human+agent
