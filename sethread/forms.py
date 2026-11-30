@@ -260,6 +260,7 @@ def form(m, name):
     if name in ("dfmea", "pfmea"): out["doc_header"] = fmea_header(m, "D" if name == "dfmea" else "P")
     if name == "dvpr": out["doc_header"] = dvpr_header(m)
     if name == "pfd": out["figures"] = [{"title": "Process flow diagram", "url": "/pfd.svg"}]
+    if name == "operating_model": out["figures"] = [{"title": "Org chart", "url": "/opmodel.svg"}]
     if name in ("fta", "fta_cutsets"):
         out["figures"] = [{"title": f"{k} {t['name']}", "url": f"/fta/{k}.svg"} for k, t in fault_trees(m).items()]
     if name == "reqspec":
@@ -866,4 +867,78 @@ FORMS.update({
     "sop_capacity": ("S&OP capacity", "Demand by year vs line bottleneck and tool capacity; names the binding constraint", sop_capacity),
     "org_design": ("Org design (Conway)", "Interfaces that cross team boundaries, joint reviews, parts with no owning team", org_design),
     "business_functions": ("Business functions map", "Every business function: model data it draws on, artifacts that serve it, open gaps", business_functions),
+})
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Operating model (opmodel.py): org structure with agent seats, decision rights, cadence, decision dynamics, teaming fit
+
+def operating_model(m):
+    from . import opmodel as OM
+    om = OM.get(m); roles = om["roles"]; rows = []
+    reports = {}
+    for rid, r in roles.items():
+        if r.get("reports_to"): reports.setdefault(r["reports_to"], []).append(rid)
+    order = []
+    def walk(r, d):
+        order.append((r, d)); [walk(k, d + 1) for k in sorted(reports.get(r, []), key=lambda x: roles[x]["title"])]
+    walk(next(r for r, v in roles.items() if not v.get("reports_to")), 0)
+    for rid, d in order:
+        r = roles[rid]
+        rows.append(["  " * d + r["title"], r.get("holder") or "vacant", OM.FUNCTION_NAMES.get(r.get("unit"), r.get("unit", "")), roles.get(r.get("reports_to") or "", {}).get("title", ""),
+                     r.get("seat", ""), ", ".join(r.get("agents") or []), ", ".join(r.get("teams") or []), len(reports.get(rid, [])), "yes" if r.get("core_team") else ""])
+    headers = ["Seat", "Holder", "Function", "Reports to", "Seat type", "Agents in the seat", "Teams", "Direct reports", "Core team"]
+    return [(f"OPERATING MODEL: {om.get('template_name', '')} (adopted {om.get('adopted', '')})", len(headers))], headers, [34, 18, 16, 22, 12, 46, 14, 8, 8], rows
+
+def decision_rights(m):
+    from . import opmodel as OM
+    om = OM.get(m); roles = om["roles"]; rows = []
+    t = lambda ref: "all function heads" if ref == "all_heads" else ("each team lead" if ref == "lead" else ("the function head" if ref == "head" else roles.get(ref, {}).get("title", ref or "")))
+    for did, d in om["decisions"].items():
+        lim = "; ".join(("above" if l is None else f"≤ ${l:,.0f}") + f": {t(w)}" for l, w in d.get("limits") or [])
+        rows.append([did, OM.DECISIONS.get(did, {}).get("name", did), t(d.get("R")), t(d.get("A")), ", ".join(t(c) for c in d.get("C") or []), ", ".join(t(i) for i in d.get("I") or []),
+                     lim, om["cadence"].get(d.get("forum") or "", {}).get("name", ""), d.get("note", "")])
+    headers = ["Id", "Decision", "R (does the work)", "A (decides)", "C (consulted)", "I (informed)", "Delegation of authority (spend)", "Forum", "Note"]
+    return [("DECISION RIGHTS: RACI with delegation of authority", len(headers))], headers, [8, 30, 18, 20, 34, 14, 44, 22, 30], rows
+
+def cadence(m):
+    from . import opmodel as OM
+    om = OM.get(m); roles = om["roles"]; rows = []
+    for k, c in om["cadence"].items():
+        every = c.get("every_days"); freq = {1: "daily", 7: "weekly", 14: "every 2 weeks", 30: "monthly", 90: "quarterly"}.get(every, "at each gate" if every is None else f"every {every} days")
+        owner = c.get("owner"); o = roles.get(owner, {}).get("title", "each team lead" if owner == "lead" else ("each function head" if owner == "head" else owner))
+        rows.append([c["name"], freq, o, ", ".join(c.get("inputs") or []), ", ".join(c.get("decides") or []), "agents prepare the inputs and the decision list before the meeting"])
+    headers = ["Forum", "Frequency", "Owner", "Inputs (Launch views)", "Decisions taken here", "Agents"]
+    return [("OPERATING CADENCE", len(headers))], headers, [26, 14, 24, 40, 30, 40], rows
+
+def decision_dynamics(m):
+    from . import opmodel as OM
+    d = OM.dynamics(m); rows = []
+    for r in d["rows"]:
+        rows.append([r["decision"], r.get("name", ""), r.get("title") or "nobody", r.get("holder", ""), r.get("hops", ""), r.get("forum", ""), f"{r['wait_days']:.0f}" if r.get("wait_days") is not None else "",
+                     f"{r['est_days']:.0f}" if r.get("est_days") is not None else "", f"{r['measured_days']:.0f} (n={r['measured_n']})" if r.get("measured_days") is not None else "", r.get("volume", "")])
+    rows.append(["", "", "", "", "", "", "", "", "", ""])
+    for f in d["findings"]: rows.append(["Finding", f, "", "", "", "", "", "", "", ""])
+    s = d["structure"]; rows.append(["Structure", f"{s['roles']} seats, {s['people']} people, {s['agents']} agent seats, depth {s['depth']}, widest span {s['max_span']}", "", "", "", "", "", "", "", ""])
+    headers = ["Id", "Decision", "Decided by", "Holder", "Hops from R", "Forum", "Wait for forum (days)", "Cycle time by design (days)", "Measured (days)", "Volume this program"]
+    return [(f"DECISION DYNAMICS under {d['template']}", len(headers))], headers, [8, 34, 22, 16, 8, 24, 10, 10, 12, 10], rows
+
+def teaming_fit(m):
+    from . import opmodel as OM
+    cur = OM.get(m).get("template"); rows = []
+    for f in OM.fit(m):
+        rows.append([f["name"] + (" (current)" if f["template"] == cur else ""), f["score"], f"{f['mean_decision_days']:.1f}" if f["mean_decision_days"] else "", f["findings"], "; ".join(f["reasons"]), f["when"], f["tradeoffs"], f["source"]])
+    c = OM.compare(m); rows.append(["", "", "", "", "", "", "", ""])
+    rows.append(["Cycle time by design (days)", "", "", "", " | ".join(OM.TEMPLATES[t]["name"].split(" ")[0] for t in c["templates"]), "", "", ""])
+    for r in c["rows"]:
+        rows.append([f"{r['decision']} {r['name']}", "", "", "", " | ".join(f"{r[t]['est_days']:.0f}" if r[t].get("est_days") is not None else "-" for t in c["templates"]), "", "", ""])
+    headers = ["Teaming model", "Fit score", "Mean decision cycle (days)", "Structural findings", "Why (project characteristics)", "When it fits", "Trade-offs", "Source"]
+    return [("TEAMING MODEL FIT: templates scored against this project", len(headers))], headers, [34, 8, 10, 8, 60, 50, 50, 36], rows
+
+FORMS.update({
+    "operating_model": ("Operating model", "Seats, holders, reporting lines and the agents working in each seat", operating_model),
+    "decision_rights": ("Decision rights (RACI)", "Who does, decides, is consulted and informed, with spend limits and the forum", decision_rights),
+    "cadence": ("Operating cadence", "Forums, frequency, owners, inputs and the decisions taken in each", cadence),
+    "decision_dynamics": ("Decision dynamics", "Decider, hops, forum wait, cycle time by design and measured, load, bottlenecks", decision_dynamics),
+    "teaming_fit": ("Teaming model fit", "Every teaming template scored against this project, with decision cycle times", teaming_fit),
 })

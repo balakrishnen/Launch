@@ -76,6 +76,589 @@ meta:
         loaded_cost_usd: fully loaded engineering cost per FTE, Fremont
         shifts: CM Line 1 quoted at one shift; second shift available with 6 weeks notice
   company: BrewMaster Inc. (fictional)
+  ceo: Alex Morgan
+  operating_model:
+    template: heavyweight
+    template_name: Heavyweight core team (matrix)
+    company: BrewMaster Inc. (fictional)
+    adopted: '2026-11-30'
+    roles:
+      ceo:
+        title: CEO / general manager
+        unit: executive
+        reports_to: null
+        holder: Alex Morgan
+        seat: human
+        agents: []
+        teams: []
+      head:engineering:
+        title: Chief engineer
+        unit: engineering
+        reports_to: ceo
+        holder: Priya Raman
+        seat: human+agent
+        agents:
+        - engineering/lead
+        - needs
+        - requirements
+        - logical
+        - physical
+        - analysis
+        - dfx
+        - reviewer
+        teams:
+        - TM-SE
+      head:marketing:
+        title: Head of marketing
+        unit: marketing
+        reports_to: ceo
+        holder: Julia Park
+        seat: human+agent
+        agents:
+        - marketing/lead
+        - marketing/research
+        - marketing/pricing
+        - marketing/claims
+        - marketing/launch
+        - marketing/content
+        teams:
+        - TM-MKT
+      head:sales:
+        title: Head of sales
+        unit: sales
+        reports_to: ceo
+        holder: Sam Reed
+        seat: human+agent
+        agents:
+        - sales/lead
+        - sales
+        - sales/retail
+        - sales/d2c
+        - sales/forecast
+        teams:
+        - TM-SALES
+      head:finance:
+        title: CFO
+        unit: finance
+        reports_to: ceo
+        holder: Olivia Grant
+        seat: human+agent
+        agents:
+        - finance/lead
+        - finance
+        - finance/fpa
+        - finance/accounting
+        teams:
+        - TM-FIN
+      head:supply_chain:
+        title: Head of supply chain
+        unit: supply_chain
+        reports_to: ceo
+        holder: Grace Liu
+        seat: human+agent
+        agents:
+        - supply_chain/lead
+        - sourcing
+        teams:
+        - TM-SC
+      head:manufacturing:
+        title: Head of manufacturing
+        unit: manufacturing
+        reports_to: ceo
+        holder: Pham Thi Lan
+        seat: human+agent
+        agents:
+        - manufacturing/lead
+        - manufacturing
+        teams:
+        - TM-MFG
+      head:quality:
+        title: Head of quality
+        unit: quality
+        reports_to: ceo
+        holder: Victor Osei
+        seat: human+agent
+        agents:
+        - quality/lead
+        teams:
+        - TM-QA
+      head:service:
+        title: Head of service
+        unit: service
+        reports_to: ceo
+        holder: Erin Walsh
+        seat: human+agent
+        agents:
+        - service/lead
+        - service
+        - service/warranty
+        - service/support
+        teams:
+        - TM-SVC
+      head:people:
+        title: Head of people
+        unit: people
+        reports_to: ceo
+        holder: Nora Diaz
+        seat: human+agent
+        agents:
+        - people/lead
+        - people
+        - people/org
+        - people/recruiting
+        teams:
+        - TM-HR
+      head:legal:
+        title: General counsel
+        unit: legal
+        reports_to: ceo
+        holder: Daniel Frost
+        seat: human+agent
+        agents:
+        - legal/lead
+        - legal
+        - legal/ip
+        teams:
+        - TM-LEGAL
+      head:program:
+        title: Program manager
+        unit: program
+        reports_to: ceo
+        holder: Maya Torres
+        seat: human+agent
+        agents:
+        - program/lead
+        - program
+        teams:
+        - TM-PM
+      lead:TM-BREW:
+        title: Brew performance lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Marco Bellini
+        seat: human
+        agents: []
+        teams:
+        - TM-BREW
+        core_team: true
+      lead:TM-THERM:
+        title: Thermal & water lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Dev Patel
+        seat: human
+        agents: []
+        teams:
+        - TM-THERM
+        core_team: true
+      lead:TM-CTRL:
+        title: Controls & connectivity lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Sara Okafor
+        seat: human
+        agents: []
+        teams:
+        - TM-CTRL
+        core_team: true
+      lead:TM-ID:
+        title: Design studio & enclosure lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Jonas Berg
+        seat: human
+        agents: []
+        teams:
+        - TM-ID
+        core_team: true
+      lead:TM-REL:
+        title: Reliability & safety lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Rachel Kim
+        seat: human+agent
+        agents:
+        - risk
+        teams:
+        - TM-REL
+        core_team: false
+      lead:TM-COMP:
+        title: Regulatory compliance lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Ahmed Saleh
+        seat: human
+        agents: []
+        teams:
+        - TM-COMP
+        core_team: false
+      lead:TM-TEST:
+        title: Test lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Luis Ortega
+        seat: human+agent
+        agents:
+        - verification
+        teams:
+        - TM-TEST
+        core_team: false
+      lead:TM-SAFE:
+        title: Product safety lead
+        unit: engineering
+        reports_to: head:engineering
+        holder: Tom Becker
+        seat: human+agent
+        agents:
+        - legal/product_safety
+        teams:
+        - TM-SAFE
+        core_team: false
+      lead:TM-FAC:
+        title: Facilities lead
+        unit: manufacturing
+        reports_to: head:manufacturing
+        holder: Le Van Minh
+        seat: human+agent
+        agents:
+        - facilities
+        teams:
+        - TM-FAC
+        core_team: true
+      lead:TM-PROC:
+        title: Procurement lead
+        unit: supply_chain
+        reports_to: head:supply_chain
+        holder: Ivan Petrov
+        seat: human+agent
+        agents:
+        - procurement
+        - supply_chain/planning
+        teams:
+        - TM-PROC
+        core_team: true
+      lead:TM-DQ:
+        title: Design quality lead
+        unit: quality
+        reports_to: head:quality
+        holder: Aisha Bello
+        seat: human+agent
+        agents:
+        - design_quality
+        teams:
+        - TM-DQ
+        core_team: true
+      lead:TM-SQ:
+        title: Supplier quality lead
+        unit: quality
+        reports_to: head:quality
+        holder: Nguyen Van Hai
+        seat: human+agent
+        agents:
+        - supplier_quality
+        teams:
+        - TM-SQ
+        core_team: true
+      lead:TM-LQ:
+        title: Launch quality lead
+        unit: quality
+        reports_to: head:quality
+        holder: Carlos Mendes
+        seat: human+agent
+        agents:
+        - launch_quality
+        teams:
+        - TM-LQ
+        core_team: true
+      lead:TM-FQ:
+        title: Field quality lead
+        unit: quality
+        reports_to: head:quality
+        holder: Ben Carter
+        seat: human+agent
+        agents:
+        - field_quality
+        teams:
+        - TM-FQ
+        core_team: true
+      lead:TM-IND:
+        title: Industrialization lead
+        unit: manufacturing
+        reports_to: head:manufacturing
+        holder: Hoang Duc
+        seat: human+agent
+        agents:
+        - industrialization
+        teams:
+        - TM-IND
+        core_team: true
+      lead:TM-LOG:
+        title: Logistics lead
+        unit: supply_chain
+        reports_to: head:supply_chain
+        holder: Mai Tran
+        seat: human+agent
+        agents:
+        - logistics
+        - supply_chain/trade
+        teams:
+        - TM-LOG
+        core_team: true
+    decisions:
+      D-REQ:
+        A: head:program
+        R: head:engineering
+        C:
+        - head:marketing
+        I: []
+        limits: []
+        forum: core_team
+        note: ''
+      D-ARCH:
+        A: head:engineering
+        R: lead
+        C:
+        - head:program
+        I: []
+        limits: []
+        forum: core_team
+        note: ''
+      D-ECO:
+        A: head:program
+        R: lead
+        C:
+        - head:engineering
+        - head:manufacturing
+        - head:quality
+        I: []
+        limits: []
+        forum: ccb
+        note: ''
+      D-PO:
+        A: head:program
+        R: lead
+        C: []
+        I: []
+        limits:
+        - - 10000
+          - lead
+        - - 150000
+          - head:program
+        - - 500000
+          - head:finance
+        - - null
+          - ceo
+        forum: core_team
+        note: ''
+      D-TOOL:
+        A: head:program
+        R: head:manufacturing
+        C:
+        - head:finance
+        I: []
+        limits:
+        - - 150000
+          - head:program
+        - - 500000
+          - head:finance
+        - - null
+          - ceo
+        forum: core_team
+        note: ''
+      D-SUPP:
+        A: head:supply_chain
+        R: lead
+        C:
+        - head:quality
+        - head:program
+        I: []
+        limits: []
+        forum: core_team
+        note: ''
+      D-PRICE:
+        A: ceo
+        R: head:marketing
+        C:
+        - head:program
+        - head:finance
+        - head:sales
+        I: []
+        limits: []
+        forum: business_review
+        note: ''
+      D-CLAIM:
+        A: head:legal
+        R: head:marketing
+        C:
+        - head:engineering
+        I: []
+        limits: []
+        forum: core_team
+        note: ''
+      D-GATE:
+        A: ceo
+        R: head:program
+        C:
+        - all_heads
+        I: []
+        limits: []
+        forum: gate_review
+        note: ''
+      D-DEV:
+        A: head:quality
+        R: lead
+        C:
+        - head:program
+        I: []
+        limits: []
+        forum: core_team
+        note: ''
+      D-CAPA:
+        A: head:quality
+        R: lead
+        C: []
+        I: []
+        limits: []
+        forum: core_team
+        note: ''
+      D-HIRE:
+        A: head
+        R: head:people
+        C:
+        - head:program
+        I: []
+        limits: []
+        forum: function_review
+        note: ''
+      D-LAUNCH:
+        A: ceo
+        R: head:program
+        C:
+        - all_heads
+        I: []
+        limits: []
+        forum: gate_review
+        note: ''
+    cadence:
+      standup:
+        name: Team stand-up
+        every_days: 1
+        owner: lead
+        inputs:
+        - board
+        decides: []
+      core_team:
+        name: Core team meeting
+        every_days: 7
+        owner: head:program
+        inputs:
+        - board
+        - risk_register
+        - business_case
+        - coverage
+        decides:
+        - D-REQ
+        - D-ARCH
+        - D-PO
+        - D-TOOL
+        - D-SUPP
+        - D-CLAIM
+        - D-DEV
+        - D-CAPA
+      ccb:
+        name: Change control board
+        every_days: 7
+        owner: head:engineering
+        inputs:
+        - change_orders
+        - suspect_links
+        decides:
+        - D-ECO
+      function_review:
+        name: Function review
+        every_days: 30
+        owner: head
+        inputs:
+        - staffing
+        - risk_register
+        decides:
+        - D-HIRE
+      sop:
+        name: Monthly S&OP
+        every_days: 30
+        owner: head:supply_chain
+        inputs:
+        - sop_capacity
+        - procurement
+        decides: []
+      business_review:
+        name: Quarterly business review
+        every_days: 90
+        owner: ceo
+        inputs:
+        - business_case
+        - business_sensitivity
+        - unit_economics
+        decides:
+        - D-PRICE
+      gate_review:
+        name: Gate review
+        every_days: null
+        owner: ceo
+        inputs:
+        - gates
+        - business_case
+        - risk_register
+        decides:
+        - D-GATE
+        - D-LAUNCH
+    kpis:
+      engineering:
+      - name: Open coverage gaps
+        view: coverage
+      - name: Failing derivations
+        view: req_spec
+      marketing:
+      - name: Claims with passing evidence
+        view: claims
+      - name: Contribution margin
+        view: unit_economics
+      sales:
+      - name: Channels with terms agreed
+        view: unit_economics
+      finance:
+      - name: NPV of remaining decision
+        view: business_case
+      - name: BOM vs target
+        view: cost
+      supply_chain:
+      - name: Capacity vs demand
+        view: sop_capacity
+      - name: Parts on time
+        view: procurement
+      manufacturing:
+      - name: First-pass yield
+        view: work_orders
+      quality:
+      - name: Supplier PPM vs target
+        view: ppm
+      - name: Open CAPA
+        view: capa
+      service:
+      - name: Field claim rate
+        view: fracas
+      people:
+      - name: Seats filled
+        view: staffing
+      legal:
+      - name: Claims approved
+        view: claims
+      program:
+      - name: Gate on time
+        view: gates
+      - name: Open high risks
+        view: risk_register
+    notes: ''
 stakeholders:
   STK-CONSUMER:
     name: Household consumer

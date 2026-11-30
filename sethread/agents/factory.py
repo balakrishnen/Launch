@@ -30,7 +30,7 @@ NOTE_DELIVERABLES = {"marketing/research": "segment", "marketing/pricing": "pric
                      "sales/retail": "channel_terms", "sales/d2c": "d2c", "sales/forecast": "forecast", "finance/fpa": "business_case", "finance/accounting": "capex",
                      "supply_chain/trade": "landed_cost", "service/warranty": "warranty", "service/support": "troubleshooting", "people/org": "raci",
                      "people/recruiting": "hiring_plan", "legal/ip": "ip"}
-# ops that always wait for a named person, whatever the checks say
+# (kept for reference; decision routing now comes from the operating model, opmodel.DECISIONS)
 DECISION_FIELDS = {"gates": ["status", "date"], "purchase_orders": None, "tooling": ["status", "cost_usd", "kickoff"], "claims": ["approved"], "trades": ["decision"],
                    "change_orders": ["status"], "teams": ["members", "lead"]}
 EVIDENCE_STATUS = {"claims": ("status", ("approved", "substantiated")), "capa": ("status", ("closed",)), "work_items": None}
@@ -228,16 +228,22 @@ def verify(m: dict, patch, agent: str | None = None) -> dict:
             ok = t and any(r.get("test") == t and r.get("result") == "pass" for r in m2.get("test_runs", {}).values())
             if not ok: lines.append(f"evidence: capa {o.id} closed without a passing verification test")
     checks.append("evidence")
-    # 6 decisions reserved for people
+    # 6 decisions reserved for people, routed by the operating model's decision rights and spend limits
+    from .. import opmodel as OM
+    om = OM.get(m); seat = seat_of(om, agent) if agent else None; routes = []
     for o in patch.ops:
-        f = DECISION_FIELDS.get(o.kind, "x")
-        if f == "x": continue
-        if f is None or (o.op == "add" and o.kind in ("purchase_orders",)) or any(k in (o.value or {}) for k in f or []):
-            decisions.append(f"{o.kind}.{o.id}: {', '.join(k for k in (o.value or {}) if f is None or k in f) or o.op}")
+        did = OM.decision_for_op(o)
+        if not did: continue
+        r = OM.route(m, did, OM.op_spend(m, o), seat, om)
+        if seat and r["role"] == seat and r.get("why", "").startswith("spend"): continue      # within the seat's own delegated limit
+        routes.append(r); decisions.append(f"{did} {r['name']}: {o.kind}.{o.id} → {r['title']} ({r['holder'] or 'vacant'}), {r['why']}, at the {r['forum'] or 'next forum'}")
     checks.append("decisions")
     q1 = {t["id"] for t in queue(m)}; q2 = {t["id"]: t for t in queue(m2)}
     verdict = "return" if lines else ("decision" if decisions else "accept")
-    return {"verdict": verdict, "lines": lines, "decisions": decisions, "checks": checks, "closed": sorted(q1 - set(q2)), "opened": sorted(set(q2) - q1)}
+    return {"verdict": verdict, "lines": lines, "decisions": decisions, "routes": routes, "checks": checks, "closed": sorted(q1 - set(q2)), "opened": sorted(set(q2) - q1)}
+
+def seat_of(om, agent):
+    return next((rid for rid, r in om["roles"].items() if agent in (r.get("agents") or [])), None)
 
 # ---------------------------------------------------------------------------------------------------------------------
 # running the floor
@@ -260,15 +266,17 @@ def snapshot(store, root: str | None = None) -> dict:
     return {"queue": q, "closed_now": closed, "closed": (st.get("closed") or [])[-50:]}
 
 def org_chart(m=None) -> list[dict]:
-    A = O.agents(); q = queue(m) if m is not None else []
+    from .. import opmodel as OM
+    A = O.agents(); q = queue(m) if m is not None else []; om = OM.get(m) if m is not None else None
+    boss = lambda a: (lambda r: {"seat": r, "title": om["roles"][r]["title"], "holder": om["roles"][r].get("holder", "")} if r else None)(seat_of(om, a)) if om else None
     n = {}
     for t in q: n[t["agent"]] = n.get(t["agent"], 0) + 1
     out = []
     for fid, f in O.FUNCTIONS.items():
         lead = A[f"{fid}/lead"]
-        out.append({"id": fid, "name": f["name"], "lead": {"id": f"{fid}/lead", "title": lead["title"], "decides": lead["decides"], "tickets": n.get(f"{fid}/lead", 0)},
+        out.append({"id": fid, "name": f["name"], "lead": {"id": f"{fid}/lead", "title": lead["title"], "decides": lead["decides"], "tickets": n.get(f"{fid}/lead", 0), "reports_to": boss(f"{fid}/lead")},
                     "subs": [{"id": s, "title": A[s]["title"], "kinds": A[s]["kinds"], "triggers": A[s].get("triggers", []), "done": A[s].get("done", ""), "decides": A[s].get("decides", []),
-                              "existing": A[s].get("existing", False), "tickets": n.get(s, 0)} for s in lead["subs"]],
+                              "existing": A[s].get("existing", False), "tickets": n.get(s, 0), "reports_to": boss(s)} for s in lead["subs"]],
                     "tickets": sum(n.get(a, 0) for a in [f"{fid}/lead", *lead["subs"]])})
     return out
 

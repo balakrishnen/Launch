@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, Building2, Users, Home, Library, GitBranch, Inbox, Plug, Sparkles, Search, Sun, Moon, ChevronDown, X, Hammer, PanelLeft, HelpCircle, FolderOpen, Bell, Wand2, Factory as FactoryIcon } from 'lucide-react'
+import { BarChart3, Building2, Users, Home, Library, GitBranch, Inbox, Plug, Sparkles, Search, Sun, Moon, ChevronDown, X, Hammer, PanelLeft, HelpCircle, FolderOpen, Bell, Wand2, Factory as FactoryIcon, Network } from 'lucide-react'
 import { useProject } from '../state'
 import { FORMS, KIND_LABEL, STAGE_COLOR, stageColor, LIFECYCLE } from '../api'
 import { AgentDrawer } from './Agent'
@@ -121,6 +121,7 @@ function Tree() {
       {(EXTRA[p.name] || []).map(([to, label, nk]) => <Item key={to} to={`/p/${pid}/${to}`} label={label} n={nk ? project.counts[nk] : undefined} pill={to === 'inbox' && staged ? String(staged) : undefined} />)}
     </Group>)}
     <div className="sep" />
+    <Item to={`/p/${pid}/opmodel`} label="Operating model" icon={<Network size={17} />} />
     <Item to={`/p/${pid}/factory`} label="Agent factory" icon={<FactoryIcon size={17} />} />
     <Item to={`/p/${pid}/harness`} label="Agent harness" icon={<Hammer size={17} />} />
     <Item to={`/p/${pid}/documents`} label="Source documents" icon={<FolderOpen size={17} />} />

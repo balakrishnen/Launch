@@ -958,6 +958,43 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         S = W.get(pid); trees = F.fault_trees(S.store.load())
         if tid not in trees: raise HTTPException(404, "no such fault tree")
         return Response(FT.svg(trees[tid], None, trees), media_type="image/svg+xml")
+    @app.get("/api/p/{pid}/opmodel.svg")
+    def opmodel_svg(pid: str, user: str = U):
+        from .. import opmodel as OM
+        return Response(OM.svg(OM.get(W.get(pid).store.load())), media_type="image/svg+xml")
+    @app.get("/api/p/{pid}/opmodel")
+    def opmodel_view(pid: str, user: str = U):
+        """Operating model (seats, decision rights, cadence, KPIs), decision dynamics, and every teaming template scored for this project."""
+        from .. import opmodel as OM
+        m = W.get(pid).store.load(); om = OM.get(m)
+        return {"om": om, "saved": bool((m.get("meta") or {}).get("operating_model")), "dynamics": OM.dynamics(m, om), "fit": OM.fit(m), "compare": OM.compare(m),
+                "characteristics": OM.characteristics(m), "decision_types": {k: v["name"] for k, v in OM.DECISIONS.items()},
+                "templates": {k: {"name": t["name"], "when": t["when"], "tradeoffs": t["tradeoffs"], "source": t["source"]} for k, t in OM.TEMPLATES.items()}}
+    def _save_om(S, om):
+        m = S.store.load(); m["meta"]["operating_model"] = om; S.store.save(m); S.emit("model_changed")
+        return {"ok": True}
+    @app.post("/api/p/{pid}/opmodel/adopt")
+    def opmodel_adopt(pid: str, body: dict, user: str = U):
+        from .. import opmodel as OM
+        S = W.get(pid); tid = body.get("template")
+        if tid not in OM.TEMPLATES: raise HTTPException(400, "unknown template")
+        return _save_om(S, OM.adopt(S.store.load(), tid))
+    @app.post("/api/p/{pid}/opmodel/role/{rid}")
+    def opmodel_role(pid: str, rid: str, body: dict, user: str = U):
+        from .. import opmodel as OM
+        S = W.get(pid); om = OM.get(S.store.load())
+        if rid not in om["roles"]: raise HTTPException(404, "no such seat")
+        for k in ("holder", "seat", "reports_to", "title"):
+            if k in body: om["roles"][rid][k] = body[k]
+        return _save_om(S, om)
+    @app.post("/api/p/{pid}/opmodel/decision/{did}")
+    def opmodel_decision(pid: str, did: str, body: dict, user: str = U):
+        from .. import opmodel as OM
+        S = W.get(pid); om = OM.get(S.store.load())
+        if did not in om["decisions"]: raise HTTPException(404, "no such decision")
+        for k in ("A", "R", "C", "I", "limits", "forum", "note"):
+            if k in body: om["decisions"][did][k] = body[k]
+        return _save_om(S, om)
     @app.get("/api/p/{pid}/pfd.svg")
     def pfd_svg(pid: str, user: str = U):
         """Process flow diagram drawn with the AIAG APQP flow symbols."""

@@ -107,7 +107,7 @@ purchase price variance per part (receipt cost vs standard cost), and inventory 
                 "every tool with a cost appears in the capex note", []),
         }),
     "supply_chain": dict(
-        name="Supply chain", team_focus=["sourcing", "procurement", "industrialization", "logistics"], lead_title="Head of supply chain",
+        name="Supply chain", team_focus=["sourcing", "procurement", "logistics"], lead_title="Head of supply chain",
         reads=["procurement", "avl", "sop_capacity", "ppm"], decides=["supplier award", "purchase orders", "second shift or second tool"],
         subs={
             "sourcing": "sourcing", "procurement": "procurement", "logistics": "logistics",
@@ -124,7 +124,7 @@ landed cost under the current tariff rate and the scenarios finance asks for (no
                 "every buy part has hts and coo with a source", []),
         }),
     "manufacturing": dict(
-        name="Manufacturing", team_focus=["manufacturing", "facilities"], lead_title="Head of manufacturing", reads=["pfd", "pfmea", "control_plan", "work_orders"],
+        name="Manufacturing", team_focus=["manufacturing", "facilities", "industrialization"], lead_title="Head of manufacturing", reads=["pfd", "pfmea", "control_plan", "work_orders"],
         decides=["line layout changes", "production release"], subs=["manufacturing", "industrialization", "facilities"]),
     "quality": dict(
         name="Quality", team_focus=["quality", "design_quality", "supplier_quality", "launch_quality", "field_quality"], lead_title="Head of quality",
