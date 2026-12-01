@@ -44,6 +44,7 @@ export const FORMS: { id: string; title: string; std: string; stage: string; gro
   { id: 'unit_economics', title: 'Unit economics', std: 'Price waterfall', stage: 'Business or mission analysis', group: 'Business' },
   { id: 'business_case', title: 'Business case (NPV, IRR, payback)', std: 'Stage-gate business case, DCF', stage: 'Business or mission analysis', group: 'Business' },
   { id: 'business_sensitivity', title: 'Business sensitivity (tornado)', std: 'DCF sensitivity', stage: 'Business or mission analysis', group: 'Business' },
+  { id: 'clear_to_build', title: 'Clear to build', std: 'Build readiness; PPAP status', stage: 'Transition', group: 'Supply chain' },
   { id: 'sop_capacity', title: 'S&OP rough-cut capacity', std: 'ASCM S&OP / RCCP', stage: 'Transition', group: 'Business' },
   { id: 'org_design', title: 'Org design (Conway check)', std: 'DSM team-interface view', stage: 'Project planning', group: 'Business' },
   { id: 'fta_cutsets', title: 'FTA minimal cut sets', std: 'IEC 61025 §7', stage: 'System analysis', group: 'Risk' },

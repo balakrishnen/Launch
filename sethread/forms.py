@@ -955,3 +955,15 @@ def tool_classification(m):
     return [("AI TOOL CLASSIFICATION per agent workflow (ISO 26262-8 clause 11, Table 3; IEC 61508-3 7.4.4)", len(headers))], headers, [20, 30, 34, 5, 8, 9, 8, 9, 7, 22, 50, 50, 22, 40], rows
 
 FORMS.update({"tool_classification": ("AI tool classification", "TI, TD and TCL for every agent workflow, autonomous and with approval, with what the checks do not catch", tool_classification)})
+
+
+def clear_to_build(m):
+    from . import business as B
+    r = B.clear_to_build(m); rows = []
+    for x in r["rows"]:
+        rows.append([x["part"], x["name"], x["supplier"], f"{x['need']:,.0f}", f"{x['ordered']:,.0f}", f"{x['received']:,.0f}", x["status"].upper(), "; ".join(x["blockers"]), "; ".join(x["risks"]), "; ".join(x["evidence"]), x["owner_team"]])
+    s = r["summary"]; title = f"CLEAR TO BUILD: {r['build']} × {r['qty']} starting {r['start']} ({r['days_to_start']} days)  ·  clear {s.get('clear', 0)}, at risk {s.get('at risk', 0)}, blocked {s.get('blocked', 0)}"
+    headers = ["Part", "Name", "Supplier", "Need", "On order (net)", "Received (net)", "Status", "Blocked by", "At risk because", "Evidence", "Owner"]
+    return [(title, len(headers))], headers, [10, 30, 9, 8, 10, 10, 9, 40, 44, 44, 9], rows
+
+FORMS.update({"clear_to_build": ("Clear to build", "Next build: every bought or tooled part with supplier, PPAP, tool, stock, incoming quality, open changes and DFMEA actions", clear_to_build)})

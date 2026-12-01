@@ -18,7 +18,7 @@ const EXTRA: Record<string, [string, string, string?][]> = {
   'Implementation': [['form/purchase_orders', 'Purchase orders', 'purchase_orders'], ['form/tooling', 'Tooling & PPAP', 'tooling'], ['form/procurement', 'Procurement plan', 'quotes'], ['form/avl', 'AVL / sourcing'], ['form/cost', 'Product cost roll-up']],
   'Integration': [['form/icd', 'Interface control'], ['matrix/logical_components/parts', 'Integration map']],
   'Verification': [['runs', 'Test results', 'test_runs'], ['form/dvpr', 'DVP&R'], ['form/test_log', 'Test report log', 'test_runs'], ['form/vcrm', 'VCRM / RTM'], ['matrix/requirements/tests', 'Requirements × tests']],
-  'Transition': [['form/work_orders', 'Work orders & yield', 'work_orders'], ['form/sop_capacity', 'S&OP capacity'], ['form/pfd', 'Process flow'], ['form/pfmea', 'PFMEA'], ['form/control_plan', 'Control plan'], ['form/special_chars', 'Special characteristics'], ['form/ppap', 'PPAP status'], ['form/ppm', 'Supplier PPM', 'inspections']],
+  'Transition': [['form/work_orders', 'Work orders & yield', 'work_orders'], ['form/clear_to_build', 'Clear to build'], ['form/sop_capacity', 'S&OP capacity'], ['form/pfd', 'Process flow'], ['form/pfmea', 'PFMEA'], ['form/control_plan', 'Control plan'], ['form/special_chars', 'Special characteristics'], ['form/ppap', 'PPAP status'], ['form/ppm', 'Supplier PPM', 'inspections']],
   'Validation': [['matrix/needs/requirements', 'Needs validated'], ['collection/moes', 'Measures of effectiveness'], ['form/claims', 'Claims substantiation', 'claims'], ['form/markets', 'Market readiness']],
   'Operation': [['form/fracas', 'FRACAS']],
   'Maintenance': [['form/fracas', 'FRACAS'], ['collection/field_events', 'Field events']],

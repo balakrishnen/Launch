@@ -51,6 +51,7 @@ S = {
     "teaming_fit": ("Wheelwright & Clark team structures (1992); DoD IPPD integrated product teams; Team Topologies", "practice", [], ""),
     "tool_classification": ("ISO 26262-8:2018 clause 11 (software tool confidence, Table 3) and IEC 61508-3:2010 7.4.4 (tool classes T1/T2/T3)", "partial",
                             ["use-case descriptions per workflow", "validation evidence from the benchmark (RM-60)", "assessor review"], "Guidance for the customer's safety case, not a certificate"),
+    "clear_to_build": ("Clear-to-build review (NPI build readiness practice; PPAP status per AIAG PPAP 4th ed.)", "practice", [], ""),
     "cost": ("Company practice (should-cost BOM roll-up)", "practice", [], ""),
     "markets": ("Company practice (regulatory market-access matrix)", "practice", [], ""),
     "staffing": ("Company practice (resource plan)", "practice", [], ""),

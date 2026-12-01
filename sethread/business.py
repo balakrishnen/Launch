@@ -466,3 +466,73 @@ def quality_supply_check(m, typ, c):
         fe = m.get("field_events", {}); unl = [f for f, v in fe.items() if not v.get("fm")]; op = [x for x in capa_rows(m) if x["source"] == "field" and x["status"] != "closed"]
         return {"status": "done" if not unl and not op else "partial", "measured": f"{len(fe)} events · {len(unl)} without failure mode · {len(op)} CAPA open", "link": "/form/fracas"}
     return None
+
+
+def clear_to_build(m, build: str | None = None) -> dict:
+    """Clear-to-build for the next unbuilt build (or `build`): every purchased or tooled part with the evidence that it can be
+    built with: supplier awarded, PPAP status for the build, tool status, stock on order and received against the build quantity
+    (after earlier builds consumed theirs), order-by date, incoming quality against the PPM target, open change orders, open
+    DFMEA actions. Status per part: clear, at risk (will clear if dates hold) or blocked."""
+    import datetime as _d
+    b = (m.get("meta") or {}).get("business") or {}; builds = b.get("builds") or {}; gates = m.get("gates", {})
+    order = [k for k in builds]
+    if not build:
+        build = next((k for k in order if gates.get(k, {}).get("status") not in ("passed", "waived")), order[-1] if order else None)
+    if not build: return {"build": None, "rows": [], "summary": {}}
+    qty = int(builds.get(build) or 0); idx = order.index(build) if build in order else len(order)
+    used_per_part = sum(int(builds[k] or 0) for k in order[:idx])
+    today = ((m.get("program") or {}).get("status_date") or _d.date.today().isoformat())[:10]
+    proc = {r["part"]: r for r in procurement(m)}; tools = {t.get("part"): (k, t) for k, t in m.get("tooling", {}).items()}
+    open_eco = {}
+    for k, c in m.get("change_orders", {}).items():
+        if c.get("status") not in ("released", "closed", "rejected", "cancelled"):
+            for a in c.get("affected") or []: open_eco.setdefault(a, []).append(k)
+    ordered, received = {}, {}
+    for po in m.get("purchase_orders", {}).values():
+        for l in po.get("lines") or []: ordered[l["part"]] = ordered.get(l["part"], 0) + int(l.get("qty") or 0)
+        for r in po.get("receipts") or []: received[r["part"]] = received.get(r["part"], 0) + int(r.get("qty") or 0)
+    insp = {}
+    for i in m.get("inspections", {}).values():
+        if i.get("stage") == "incoming": insp.setdefault(i["part"], []).append(i)
+    actions = {}
+    for k, a in m.get("fm_assessments", {}).items():
+        open_a = [x for x in a.get("actions") or [] if str(x.get("status", "")).lower() not in ("completed", "closed", "done")]
+        if open_a: actions.setdefault(a.get("element"), []).append(k)
+    target = b.get("ppm_target"); needs_ppap = build in ("PVT", "MP", "LRIP", "SOP")
+    rows = []
+    for pk, p in m.get("parts", {}).items():
+        if p.get("make_buy") != "buy" and pk not in tools and not p.get("supplier") and not open_eco.get(pk): continue
+        if p.get("context") or p.get("discipline") == "system" and pk not in tools: continue
+        per = float((p.get("attrs") or {}).get("qty") or 1); need = qty * per; avail_o = ordered.get(pk, 0) - used_per_part * per; avail_r = received.get(pk, 0) - used_per_part * per
+        pr = proc.get(pk, {}); block, risk, ok = [], [], []
+        if p.get("make_buy") == "buy":
+            (ok if pr.get("quote_status") == "awarded" else block).append(f"supplier {pr.get('supplier') or 'none'} {pr.get('quote_status') or 'not quoted'}")
+        psw = (p.get("ppap") or {}).get("psw", ""); opn = [e for e, v in ((p.get("ppap") or {}).get("elements") or {}).items() if str(v).startswith("open")]
+        if needs_ppap:
+            if str(psw).startswith("approved") and not opn: ok.append("PPAP approved")
+            elif p.get("ppap"): (block if not psw else risk).append(f"PPAP {'approved, open elements ' + ', '.join(opn) if psw else 'not approved'}" + (f" (open: {', '.join(opn)})" if opn and not psw else ""))
+            else: risk.append("no PPAP record")
+        if pk in tools:
+            tk, t = tools[pk]; st = str(t.get("status", ""))
+            (ok if st == "approved" else (risk if "approved" in st else block)).append(f"tool {tk} {st or 'no status'}")
+        if avail_r >= need: ok.append(f"{avail_r:,.0f} received for {need:,.0f}")
+        elif avail_o >= need:
+            late = pr.get("need_by") and pr.get("need_by") < today
+            (block if late else risk).append(f"{avail_o:,.0f} on order, {max(0, avail_r):,.0f} received for {need:,.0f}")
+        else:
+            short = need - max(0, avail_o)
+            (block if pr.get("late") or (pr.get("order_by") and pr["order_by"] < today) else risk).append(f"short {short:,.0f}: order by {pr.get('order_by') or '?'} (lead time {pr.get('lead_time_d') or '?'} d)")
+        if insp.get(pk):
+            dq = sum(int(i.get("defects") or 0) for i in insp[pk]); n = sum(int(i.get("qty") or 0) for i in insp[pk]) or 1; ppm = dq / n * 1e6
+            (risk if target and ppm > target else ok).append(f"incoming {ppm:,.0f} PPM" + (f" vs {target}" if target else ""))
+        if open_eco.get(pk): block.append(f"open change {', '.join(open_eco[pk])}")
+        if actions.get(pk): risk.append(f"open DFMEA actions {', '.join(actions[pk][:3])}")
+        status = "blocked" if block else ("at risk" if risk else "clear")
+        rows.append({"part": pk, "name": p.get("name", ""), "supplier": pr.get("supplier") or p.get("supplier") or "", "need": need, "ordered": max(0, avail_o), "received": max(0, avail_r),
+                     "status": status, "blockers": block, "risks": risk, "evidence": ok, "owner_team": p.get("owner_team", "")})
+    rows.sort(key=lambda r: ({"blocked": 0, "at risk": 1, "clear": 2}[r["status"]], r["part"]))
+    g = gates.get(build, {}); wo = next((w for w in m.get("work_orders", {}).values() if w.get("build") == build), {})
+    start = wo.get("start") or g.get("date")
+    days = (_d.date.fromisoformat(start[:10]) - _d.date.fromisoformat(today)).days if start else None
+    n = {s: sum(1 for r in rows if r["status"] == s) for s in ("clear", "at risk", "blocked")}
+    return {"build": build, "qty": qty, "start": start, "days_to_start": days, "rows": rows, "summary": n}
