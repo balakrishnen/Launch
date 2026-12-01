@@ -34,6 +34,7 @@ export const FORMS: { id: string; title: string; std: string; stage: string; gro
   { id: 'icd_pins', title: 'ICD connector pin-out', std: 'NASA SE Handbook App. L', stage: 'System architecture definition', group: 'Architecture' },
   { id: 'ppap', title: 'PPAP status', std: 'AIAG PPAP 4th ed.', stage: 'Transition', group: 'Manufacturing' },
   { id: 'fta', title: 'Fault trees', std: 'IEC 61025:2006 symbols + event table', stage: 'System analysis', group: 'Risk' },
+  { id: 'tool_classification', title: 'AI tool classification (TCL)', std: 'ISO 26262-8 cl. 11, IEC 61508-3', stage: 'Quality assurance', group: 'Safety' },
   { id: 'operating_model', title: 'Operating model (seats and agents)', std: 'Org chart, Galbraith Star Model', stage: 'Project planning', group: 'Organisation' },
   { id: 'decision_rights', title: 'Decision rights (RACI)', std: 'RACI + delegation of authority', stage: 'Project planning', group: 'Organisation' },
   { id: 'cadence', title: 'Operating cadence', std: 'Stage-gate, CCB, S&OP rhythm', stage: 'Project planning', group: 'Organisation' },

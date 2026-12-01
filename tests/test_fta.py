@@ -42,3 +42,11 @@ def test_business_case_traces_to_model():
     s = BO.sop(m); assert s["years"] and s["line"]
     for n in ("unit_economics", "business_case", "business_sensitivity", "sop_capacity", "org_design", "business_functions"):
         g, h, w, rows = F.FORMS[n][2](m); assert rows
+
+
+def test_tool_classification_follows_iso26262_table3():
+    from sethread import toolqual as TQ
+    rows = {r["agent"]: r for r in TQ.classify(None)}
+    assert rows["marketing/pricing"]["TCL_auto"] == 1                      # writes nothing safety-relevant: TI1
+    assert rows["risk"]["TI"] == 2 and rows["risk"]["TCL_auto"] == 3 and rows["risk"]["TCL_approval"] == 2   # under-rated severity is not detected by checks
+    for r in rows.values(): assert r["TCL_auto"] >= r["TCL_approval"]

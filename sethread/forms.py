@@ -942,3 +942,16 @@ FORMS.update({
     "decision_dynamics": ("Decision dynamics", "Decider, hops, forum wait, cycle time by design and measured, load, bottlenecks", decision_dynamics),
     "teaming_fit": ("Teaming model fit", "Every teaming template scored against this project, with decision cycle times", teaming_fit),
 })
+
+
+def tool_classification(m):
+    from . import toolqual as TQ
+    rows = []
+    for r in TQ.classify(m):
+        rows.append([r["agent"], r["title"], ", ".join(r["safety_kinds"]) or "none", f"TI{r['TI']}", f"TD{r['TD_auto']}", f"TCL{r['TCL_auto']}", f"TD{r['TD_approval']}", f"TCL{r['TCL_approval']}",
+                     r["iec61508"], ", ".join(r["limiting"]), r["not_detected"], r["methods"] if r["TCL_approval"] > 1 else "none required (TCL1)", r["seat"], r["finding"]])
+    headers = ["Agent workflow", "Title", "Safety-relevant writes", "TI", "TD (checks only)", "TCL (autonomous)", "TD (with approval)", "TCL (with approval)", "IEC 61508-3 class",
+               "Limiting kinds", "Errors the checks do not catch", "Qualification needed", "Seat", "Finding"]
+    return [("AI TOOL CLASSIFICATION per agent workflow (ISO 26262-8 clause 11, Table 3; IEC 61508-3 7.4.4)", len(headers))], headers, [20, 30, 34, 5, 8, 9, 8, 9, 7, 22, 50, 50, 22, 40], rows
+
+FORMS.update({"tool_classification": ("AI tool classification", "TI, TD and TCL for every agent workflow, autonomous and with approval, with what the checks do not catch", tool_classification)})

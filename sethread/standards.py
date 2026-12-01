@@ -49,6 +49,8 @@ S = {
     "cadence": ("Operating rhythm: stage-gate reviews (Cooper), CCB (EIA-649C), S&OP (ASCM)", "practice", [], ""),
     "decision_dynamics": ("Decision cycle time and load analysis on the RACI (practice)", "practice", ["hop delay is a planning assumption"], ""),
     "teaming_fit": ("Wheelwright & Clark team structures (1992); DoD IPPD integrated product teams; Team Topologies", "practice", [], ""),
+    "tool_classification": ("ISO 26262-8:2018 clause 11 (software tool confidence, Table 3) and IEC 61508-3:2010 7.4.4 (tool classes T1/T2/T3)", "partial",
+                            ["use-case descriptions per workflow", "validation evidence from the benchmark (RM-60)", "assessor review"], "Guidance for the customer's safety case, not a certificate"),
     "cost": ("Company practice (should-cost BOM roll-up)", "practice", [], ""),
     "markets": ("Company practice (regulatory market-access matrix)", "practice", [], ""),
     "staffing": ("Company practice (resource plan)", "practice", [], ""),

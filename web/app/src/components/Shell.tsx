@@ -31,7 +31,7 @@ const EXTRA: Record<string, [string, string, string?][]> = {
   'Configuration management': [['form/eco', 'Change orders (ECO)', 'change_orders'], ['history', 'History & baselines']],
   'Information management': [['tables', 'Tables (spreadsheets)', 'tables'], ['notes', 'Notes & specs', 'notes'], ['import', 'Import spreadsheet'], ['documents', 'Source documents'], ['docs', 'Design documentation'], ['sysml', 'SysML v2 text'], ['artifacts', 'Artifact library']],
   'Measurement': [['scorecard', 'Scorecard'], ['gaps', 'Open gaps']],
-  'Quality assurance': [['form/capa', 'CAPA / 8D log', 'capa'], ['form/findings', 'Findings log'], ['inbox', 'Review inbox']],
+  'Quality assurance': [['form/capa', 'CAPA / 8D log', 'capa'], ['form/findings', 'Findings log'], ['form/tool_classification', 'AI tool classification'], ['inbox', 'Review inbox']],
 }
 
 export function Shell() {
