@@ -77,11 +77,75 @@ meta:
         shifts: CM Line 1 quoted at one shift; second shift available with 6 weeks notice
   company: BrewMaster Inc. (fictional)
   ceo: Alex Morgan
+  uncertainty:
+    P-TB.power_W:
+      dist: triangular
+      lo_pct: -10
+      mode_pct: 0
+      hi_pct: 5
+      basis: 'IEC 60335-1 cl. 10.1: heating appliances may deviate +5 % / -10 % from rated power input'
+    UC-01.mains_v:
+      dist: normal
+      sd: 3.0
+      basis: ANSI C84.1 Range A 114-126 V at service entrance taken as ±2 sigma
+    UC-01.inlet_temp_c:
+      dist: uniform
+      lo: 10
+      hi: 25
+      basis: US tap water across seasons and regions
+    UC-01.heater_eff:
+      dist: triangular
+      lo: 0.92
+      mode: 0.95
+      hi: 0.97
+      basis: Thermoblock losses with scale build-up over life
+    UC-01.volume_ml:
+      dist: normal
+      sd_pct: 1.5
+      basis: User fills to the 10-cup line, ±1.5 %
+    UC-01.heat_up_s:
+      dist: normal
+      sd: 6
+      basis: EVT/DVT heat-up spread
+    P-PSU.standby_W:
+      dist: normal
+      sd_pct: 12
+      basis: Datasheet typical with unit spread
+    P-MCU.standby_W:
+      dist: normal
+      sd_pct: 15
+      basis: Sleep current spread
+    P-HMI.standby_W:
+      dist: normal
+      sd_pct: 15
+      basis: Display controller in power-down, unit spread
+    P-RADIO.standby_W:
+      dist: triangular
+      lo_pct: -15
+      mode_pct: 0
+      hi_pct: 40
+      basis: 'Wi-Fi keep-alive depends on router DTIM interval: skewed high'
+  scenarios:
+    'Option 1: 10 cups = 1.25 L':
+      set:
+        UC-01.volume_ml: 1250
+        R-26: 4.32
+      note: Redefine the 10-cup brew as 1,250 ml (US 4 fl oz cup convention closer to the carafe line); keeps the 1,400 W heater
+    'Option 2: 1,600 W heater':
+      set:
+        P-TB.power_W: 1600
+        R-27: 1610
+        P-TB.cost_usd: 11.3
+      note: Keep 1.5 L, raise the thermoblock to 1,600 W (cord, triac and IF-02 current re-check; BOM +$0.90 estimated)
+    Low mains 108 V:
+      set:
+        UC-01.mains_v: 108
+      note: Worst-case US mains (ANSI C84.1 Range B low) as nominal
   operating_model:
     template: heavyweight
     template_name: Heavyweight core team (matrix)
     company: BrewMaster Inc. (fictional)
-    adopted: '2026-11-30'
+    adopted: '2026-12-02'
     roles:
       ceo:
         title: CEO / general manager
@@ -822,6 +886,7 @@ use_cases:
       brew_temp_c: 92
       inlet_temp_c: 22
       heater_eff: 0.95
+      mains_v: 120
   UC-02:
     name: Schedule tomorrow morning
     actors:
@@ -1149,6 +1214,9 @@ requirements:
     attr: brew_time_s <= 360
     attrs:
       rationale: 'Competitive benchmark: leading 10-cup brewers finish in 5 to 6 minutes (N-02)'
+    predict:
+      expr: UC-01.heat_up_s + UC-01.drip_tail_s + UC-01.volume_ml * 4.186 * (UC-01.brew_temp_c - UC-01.inlet_temp_c) / (P-TB.power_W * (UC-01.mains_v / 120) ** 2 * UC-01.heater_eff)
+      basis: Heat-up and drip tail plus the time to heat the brew volume at the heater's power, which scales with mains voltage squared
   R-03:
     type: SAFE
     text: The heater shall be de-energised within 5 s of the water system detecting an empty reservoir or no flow, independently by software (class B) and by the TCO.
@@ -1242,6 +1310,9 @@ requirements:
     attr: standby_W <= 0.5
     attrs:
       rationale: EU ecodesign 2023/826 networked standby limit for products with a network connection
+    predict:
+      expr: P-PSU.standby_W + P-MCU.standby_W + P-HMI.standby_W + P-RADIO.standby_W
+      basis: Sum of the standby loads in networked standby
   R-09:
     type: REGU
     text: All water- and coffee-contact materials shall have FDA and EU 10/2011 declarations of compliance.
@@ -2225,6 +2296,7 @@ parts:
       rev: A
       process: purchased module
       service_level: factory
+      standby_W: 0.18
     discipline: electrical
     context: false
     make_buy: buy

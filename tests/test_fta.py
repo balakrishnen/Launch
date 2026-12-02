@@ -50,3 +50,19 @@ def test_tool_classification_follows_iso26262_table3():
     assert rows["marketing/pricing"]["TCL_auto"] == 1                      # writes nothing safety-relevant: TI1
     assert rows["risk"]["TI"] == 2 and rows["risk"]["TCL_auto"] == 3 and rows["risk"]["TCL_approval"] == 2   # under-rated severity is not detected by checks
     for r in rows.values(): assert r["TCL_auto"] >= r["TCL_approval"]
+
+
+def test_monte_carlo_requirements_scenarios_business():
+    from sethread.store import Store
+    from sethread import montecarlo as MC, forms as F
+    m = Store("examples/brewmaster").load()
+    r = MC.requirements(m, 2000); rows = {(x["req"], x["mode"]): x for x in r["rows"]}
+    assert not r["errors"] and ("R-02", "predict") in rows and ("R-08", "predict") in rows
+    assert rows[("R-08", "predict")]["p_met"] > 0.95 and rows[("R-02", "predict")]["p_met"] < 0.5
+    assert abs(sum(rows[("R-02", "predict")]["shares"].values()) - 1) < 1e-6
+    assert MC.requirements(m, 2000)["rows"][0]["p_met"] == r["rows"][0]["p_met"]          # seeded: reproducible
+    sc = {s["name"]: s for s in MC.scenarios(m, 1500, 50)["scenarios"]}
+    assert sc["Option 1: 10 cups = 1.25 L"]["reqs"]["R-02·predict"]["p_met"] > sc["Baseline"]["reqs"]["R-02·predict"]["p_met"]
+    assert sc["Low mains 108 V"]["reqs"]["R-02·predict"]["mean"] > sc["Baseline"]["reqs"]["R-02·predict"]["mean"]
+    b = MC.business(m, 100); assert 0 <= b["npv_forward"]["p_positive"] <= 1
+    for n in ("monte_carlo", "monte_carlo_scenarios", "monte_carlo_business"): assert F.FORMS[n][2](m)[3]

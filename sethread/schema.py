@@ -31,7 +31,7 @@ KINDS: dict[str, dict[str, Any]] = {
                       refs={"uc": "use_cases", "steps": "functions", "concurrent": "functions", "triggers": "fm_assessments", "ends_in": "states"}),
     "regulations": dict(req=["name", "market", "trigger", "standard"], opt={}, refs={}),
     "requirements": dict(req=["type", "text", "verify", "tests"], opt={"attrs": {}, "from_": [], "regs": [], "uc": [], "attr": "", "parent": None, "related": [], "priority": "", "status": None,
-                         "owner": "", "rev": 1, "changed": "", "reviewed": "", "derive": {}},
+                         "owner": "", "rev": 1, "changed": "", "reviewed": "", "derive": {}, "predict": {}},
                          refs={"from_": "needs", "regs": "regulations", "uc": "use_cases", "tests": "tests", "parent": "requirements", "related": "requirements"}),
     "functions": dict(req=["name", "alloc", "reqs"], opt={"perf": "", "safety_decision": ""}, refs={"alloc": "parts", "reqs": "requirements"}),
     "logical_components": dict(req=["name", "role", "funcs"], opt={"quality": [], "parts": []}, refs={"funcs": "functions", "parts": "parts"}),

@@ -261,6 +261,10 @@ def form(m, name):
     if name == "dvpr": out["doc_header"] = dvpr_header(m)
     if name == "pfd": out["figures"] = [{"title": "Process flow diagram", "url": "/pfd.svg"}]
     if name == "operating_model": out["figures"] = [{"title": "Org chart", "url": "/opmodel.svg"}]
+    if name == "monte_carlo":
+        from . import montecarlo as MC
+        out["figures"] = [{"title": f"{r['req']} {r['var']} ({'predicted' if r['mode'] == 'predict' else 'derived'})", "url": f"/mc/{r['req']}.svg?mode={r['mode']}"} for r in MC.requirements(m, 2000)["rows"]][:6]
+    if name == "monte_carlo_business": out["figures"] = [{"title": "NPV of the remaining decision", "url": "/mc/npv.svg"}]
     if name in ("fta", "fta_cutsets"):
         out["figures"] = [{"title": f"{k} {t['name']}", "url": f"/fta/{k}.svg"} for k, t in fault_trees(m).items()]
     if name == "reqspec":
@@ -967,3 +971,50 @@ def clear_to_build(m):
     return [(title, len(headers))], headers, [10, 30, 9, 8, 10, 10, 9, 40, 44, 44, 9], rows
 
 FORMS.update({"clear_to_build": ("Clear to build", "Next build: every bought or tooled part with supplier, PPAP, tool, stock, incoming quality, open changes and DFMEA actions", clear_to_build)})
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Monte Carlo (montecarlo.py)
+
+def monte_carlo(m):
+    from . import montecarlo as MC
+    r = MC.requirements(m); rows = []
+    for x in r["rows"]:
+        meas = x.get("measured")
+        rows.append([x["req"], "predicted performance" if x["mode"] == "predict" else "flow-down still covers derived", f"{x['var']} {x['op']} {x['limit']:g}", f"{x['p_met']:.1%}",
+                     f"{x['mean']:.4g}", f"{x['sd']:.3g}", f"{x['p5']:.4g} / {x['p50']:.4g} / {x['p95']:.4g}", f"{x['capability']:.2f}" if x["capability"] is not None else "",
+                     "; ".join(f"{k} {v:.0%}" for k, v in list(x["shares"].items())[:4]),
+                     (f"n={meas['n']}, mean {meas['mean']:.4g} ({meas['min']:.4g} to {meas['max']:.4g}), z = {meas['z']:+.1f}" + ("" if meas["within_p5_p95"] else ": prediction disagrees with test data")) if meas else "", x["expr"]])
+    rows.append([""] * 11)
+    for k, v in r["inputs"].items():
+        sp = v["spec"] or {}
+        rows.append(["Input", k, sp.get("dist", "normal" if "tol_pct" in sp else ""), "", f"{v['mean']:.4g}", "", f"{v['p5']:.4g} / / {v['p95']:.4g}", "", "", sp.get("basis", ""), ""])
+    for e in r["errors"]: rows.append(["Error", e] + [""] * 9)
+    headers = ["Req", "What is sampled", "Requirement", "P(met)", "Mean", "SD", "P5 / P50 / P95", "Capability (Cpk-style)", "Variance drivers", "Measured (test runs)", "Prediction / derivation"]
+    return [(f"MONTE CARLO: {r['n']:,} samples per requirement, seed {r['seed']}", len(headers))], headers, [7, 22, 22, 8, 9, 8, 20, 10, 46, 50, 60], rows
+
+def monte_carlo_scenarios(m):
+    from . import montecarlo as MC
+    r = MC.scenarios(m); keys = sorted({k for s in r["scenarios"] for k in s["reqs"]}); rows = []
+    for s in r["scenarios"]:
+        rows.append([s["name"], ", ".join(f"{k} = {v}" for k, v in s["set"].items()) or "none"] + [f"{s['reqs'][k]['p_met']:.0%}" if k in s["reqs"] else "" for k in keys] +
+                    [f"{s['npv_p_positive']:.0%}" if s["npv_p_positive"] is not None else "", _usd(s["npv_p50"]) if s["npv_p50"] is not None else "", s["note"]])
+    headers = ["Scenario", "Changes"] + [f"P({k.split('·')[0]} {'met' if k.endswith('predict') else 'covers'})" for k in keys] + ["P(NPV remaining > 0)", "NPV remaining P50", "Note"]
+    return [("SCENARIOS: probability each requirement is met, and of the business case, per scenario", len(headers))], headers, [26, 36] + [12] * len(keys) + [12, 14, 60], rows
+
+def monte_carlo_business(m):
+    from . import montecarlo as MC
+    b = MC.business(m); rows = []
+    for label, k in (("Program NPV (all spend)", "npv"), ("NPV of the remaining decision", "npv_forward")):
+        x = b[k]; rows.append([label, f"{x['p_positive']:.0%}", _usd(x["p10"]), _usd(x["p50"]), _usd(x["p90"]), _usd(x["mean"])])
+    rows.append(["", "", "", "", "", ""])
+    for k, v in b["shares"].items():
+        sp = b["uncertainty"].get(k, {}); rows.append([f"Driver: {k}", f"{v:.0%} of variance", sp.get("dist", ""), ", ".join(f"{a}={sp[a]}" for a in sp if a not in ("dist", "basis")), "", sp.get("basis", "default assumption" if b["default_used"] else "")])
+    headers = ["Quantity", "P(> 0) / share", "P10", "P50", "P90", "Mean / basis"]
+    return [(f"BUSINESS CASE MONTE CARLO: {b['n']:,} samples" + (" (default uncertainty: set meta.business.case.uncertainty)" if b["default_used"] else ""), len(headers))], headers, [32, 16, 16, 16, 16, 50], rows
+
+FORMS.update({
+    "monte_carlo": ("Monte Carlo (requirements)", "Probability each requirement is met when parameters vary, variance drivers, and predicted vs measured", monte_carlo),
+    "monte_carlo_scenarios": ("Scenarios (Monte Carlo)", "The same Monte Carlo for each named scenario side by side, with the business case", monte_carlo_scenarios),
+    "monte_carlo_business": ("Business case Monte Carlo", "NPV distribution and probability of paying back, with the drivers", monte_carlo_business),
+})

@@ -142,6 +142,8 @@ SEED = [
          notes="Shipped as the clear_to_build form under Transition. Next: three-way match (PO, receipt, invoice) with accounting (RM-51), and the supply chain lead agent raising a ticket per blocked part.", source='Violet Labs docs, Build Velocity, 2026-12-01'),
     dict(id='RM-64', title='Filtered notifications to Slack / Teams / email per seat and team (gate risk, blocked parts, decisions waiting, returned agent patches)', area='platform', horizon='next', status='idea', priority=2,
          notes="Each seat subscribes to its tickets and decisions; the factory and the operating model already know who should hear what.", source='Violet Labs docs, 2026-12-01'),
+    dict(id='RM-65', title='Monte Carlo on the model: P(requirement met), variance drivers, predicted vs measured, named scenarios, business case NPV distribution', area='model', horizon='now', status='in progress', priority=1,
+         notes="Shipped: requirements.predict expressions and meta.uncertainty distributions (normal, uniform, triangular, lognormal, tolerance at 3 sigma), seeded sampling, P(met), capability, rank-correlation variance shares, comparison with test-run metrics, flow-down coverage under variation, named scenarios side by side, business NPV Monte Carlo. Next: correlated inputs, Sobol indices, calibrating input distributions from test data, Monte Carlo on fault-tree basic-event probabilities and on the gate schedule, agents proposing predict expressions for every numeric requirement.", source='LinkedIn post on Monte Carlo in CATIA Magic, Dec 2026'),
 ]
 
 def path(data_root): return os.path.join(data_root, ".org", "roadmap.yaml")

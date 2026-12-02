@@ -958,6 +958,20 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         S = W.get(pid); trees = F.fault_trees(S.store.load())
         if tid not in trees: raise HTTPException(404, "no such fault tree")
         return Response(FT.svg(trees[tid], None, trees), media_type="image/svg+xml")
+    @app.get("/api/p/{pid}/mc/npv.svg")
+    def mc_npv_svg(pid: str, user: str = U):
+        from .. import montecarlo as MC
+        b = MC.business(W.get(pid).store.load())
+        return Response(MC.histogram_svg(b["samples_forward"], 0.0, ">=", title=f"NPV of the remaining decision · P(> 0) = {b['npv_forward']['p_positive']:.0%}", unit=" USD"), media_type="image/svg+xml")
+    @app.get("/api/p/{pid}/mc/{rid}.svg")
+    def mc_req_svg(pid: str, rid: str, mode: str = "predict", user: str = U):
+        from .. import montecarlo as MC
+        m = W.get(pid).store.load(); r = MC.requirements(m)
+        x = next((x for x in r["rows"] if x["req"] == rid and x["mode"] == mode), None)
+        if not x: raise HTTPException(404, "no Monte Carlo result for that requirement")
+        meas = [float(v["metrics"][x["var"]]) for v in m.get("test_runs", {}).values() if isinstance((v.get("metrics") or {}).get(x["var"]), (int, float))] if mode == "predict" else None
+        op = x["op"] if mode == "predict" else {"<=": ">=", "<": ">", ">=": "<=", ">": "<", "==": "=="}[x["op"]]
+        return Response(MC.histogram_svg(x["samples"], x["limit"], op, meas, title=f"{rid} {x['var']} · P({'met' if mode == 'predict' else 'covered'}) = {x['p_met']:.1%}"), media_type="image/svg+xml")
     @app.get("/api/p/{pid}/opmodel.svg")
     def opmodel_svg(pid: str, user: str = U):
         from .. import opmodel as OM
