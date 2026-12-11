@@ -47,3 +47,10 @@ def test_one_org_taxonomy_and_holders_come_from_teams():
         for f in foci: assert O.FUNCTION_DEPARTMENT[O.function_of_focus(f)] == dept, (f, dept)
     m["teams"]["TM-SC"]["lead"] = "New Person"; m["meta"]["operating_model"] = OM.adopt(_m(), "heavyweight")
     assert OM.get(m)["roles"]["head:supply_chain"]["holder"] == "New Person"   # no second copy of who leads a team
+
+def test_integration_catalog_is_categorised():
+    from sethread import org as G
+    for t in G.TOOLS:
+        if t["kind"] == "integration": assert t.get("category") in G.INTEGRATION_CATEGORIES and t.get("via") in ("standard", "mcp", "native", "copilot", "builtin", "import"), t["id"]
+    cov = {c["category"]: c["status"] for c in G.integration_coverage()}
+    assert cov["Requirements Management"] == "covered" and cov["PDM + PLM"] == "planned" and cov["Space"] == "not covered"

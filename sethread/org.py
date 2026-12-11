@@ -23,18 +23,56 @@ TOOLS = [  # the tool catalog: Launch apps (built in) and integrations (drivers)
     {"id": "dfx:emc", "name": "Design for EMC & Electrical Compliance", "kind": "dfx", "default": True}, {"id": "dfx:security", "name": "Design for Security (DfSec)", "kind": "dfx", "default": True},
     {"id": "dfx:usability", "name": "Design for Usability & Ergonomics", "kind": "dfx", "default": True}, {"id": "dfx:quality", "name": "Design for Quality (DfQ)", "kind": "dfx", "default": True},
     {"id": "dfx:supply_chain", "name": "Design for Supply Chain", "kind": "dfx", "default": True}, {"id": "cad", "name": "Code-CAD generation & viewer", "kind": "app", "default": False, "status": "planned"},
-    {"id": "testruns", "name": "TestRUNS (test execution) → results intake", "kind": "integration", "default": False, "config": {"url": "", "token": ""}},
-    {"id": "kanalysis", "name": "Kanalysis (time-series analytics)", "kind": "integration", "default": False, "config": {"url": ""}},
-    {"id": "oslc_rm", "name": "IBM DOORS / Jama via OSLC", "kind": "integration", "default": False, "config": {"url": "", "auth": "basic"}},
-    {"id": "plm", "name": "PLM / PDM (Windchill, Teamcenter, Arena, Duro)", "kind": "integration", "default": False, "config": {"url": ""}, "status": "planned"},
-    # authoring copilots — discipline agents that live inside the authoring tool; Launch sends the brief, they return the artifact
-    {"id": "cad_copilot", "name": "CAD copilot (MecAgent, Zoo, Studio) ← CAD brief from the graph, native CAD/STEP back as attachment", "kind": "integration", "default": True, "config": {}},
-    {"id": "harness", "name": "Wire harness tool (HarnessHive via MCP) ← wire list from the interfaces, harness + BOM + formboard back", "kind": "integration", "default": True, "config": {"mcp_url": ""}},
-    {"id": "eda_copilot", "name": "Electronics copilot (CopperPilot, Quilter, Flux) ← board brief from the graph, schematic/BOM back", "kind": "integration", "default": True, "config": {}, "status": "planned"},
-    {"id": "git", "name": "Git (firmware / software)", "kind": "integration", "default": False, "config": {"url": ""}, "status": "planned"},
-    {"id": "jira", "name": "Jira / Asana (work sync)", "kind": "integration", "default": False, "config": {"url": ""}, "status": "planned"},
-    {"id": "sso", "name": "SSO / SCIM (identity)", "kind": "integration", "default": False, "config": {"idp": ""}, "status": "planned"},
+    # Integrations, grouped by the categories the hardware-tool market uses (the same 19 Violet Labs lists). `via` says how Launch connects:
+    #   standard  an open format or protocol that covers every tool speaking it (OSLC, ReqIF, FMI, STEP, KiCad, SysML v2, CSV)
+    #   mcp       the tool's own MCP server, called by Launch agents (or Launch's MCP server, called by the tool's agent)
+    #   native    a Launch adapter for that product's API          copilot  Launch sends a brief, the tool's agent returns the artifact
+    #   builtin   Launch does the job itself, from the model          import   one-way file import (spreadsheets, exports)
+    {"id": "testruns", "name": "TestRUNS (test execution) → results intake", "kind": "integration", "category": "Testing + Operations", "via": "native", "default": False, "config": {"url": "", "token": ""}},
+    {"id": "test_results", "name": "Test results files (CSV/JSON from LabVIEW, TestStand, pytest, any bench)", "kind": "integration", "category": "Testing + Operations", "via": "standard", "default": True},
+    {"id": "kanalysis", "name": "Kanalysis (time-series analytics)", "kind": "integration", "category": "Testing + Operations", "via": "native", "default": False, "config": {"url": ""}},
+    {"id": "oslc_rm", "name": "IBM DOORS Next / Jama / Codebeamer / Polarion via OSLC RM (Launch is also an OSLC provider)", "kind": "integration", "category": "Requirements Management", "via": "standard", "default": False, "config": {"url": "", "auth": "basic"}},
+    {"id": "reqif", "name": "ReqIF / CSV requirement exports (DOORS, Jama, Codebeamer, syseng-toolkit, spreadsheets)", "kind": "integration", "category": "Requirements Management", "via": "import", "default": True},
+    {"id": "sysml", "name": "SysML v2 textual notation out (Cameo / CATIA Magic, SysON, Capella via SysML v2)", "kind": "integration", "category": "Model-Based Systems Engineering (MBSE)", "via": "standard", "default": True},
+    {"id": "sysml_api", "name": "SysML v2 API and services (two-way with Cameo / CATIA Magic, SysON)", "kind": "integration", "category": "Model-Based Systems Engineering (MBSE)", "via": "standard", "default": False, "config": {"url": ""}, "status": "planned"},
+    {"id": "fmi", "name": "FMI 2.0/3.0 FMUs (Simulink, Modelica, Amesim exports) run against constraints; Modelica parameter push", "kind": "integration", "category": "Modeling + Simulation", "via": "standard", "default": True},
+    {"id": "simulink", "name": "Simulink / Polyspace Agentic Toolkits via MCP (RM-62)", "kind": "integration", "category": "Modeling + Simulation", "via": "mcp", "default": False, "config": {"mcp_url": ""}, "status": "planned"},
+    {"id": "cad_files", "name": "STEP assembly tree and BOM CSV from any CAD (SolidWorks, Onshape, Fusion, Creo, NX)", "kind": "integration", "category": "CAD | Mechanical", "via": "standard", "default": True},
+    {"id": "onshape", "name": "Onshape REST (BOM, mass properties, release state)", "kind": "integration", "category": "CAD | Mechanical", "via": "native", "default": False, "config": {"url": "", "token": ""}, "status": "planned"},
+    {"id": "cad_copilot", "name": "CAD copilot (MecAgent, Zoo, Studio) ← CAD brief from the graph, native CAD/STEP back as attachment", "kind": "integration", "category": "CAD | Mechanical", "via": "copilot", "default": True, "config": {}},
+    {"id": "kicad", "name": "KiCad netlist in, netlist and board brief out", "kind": "integration", "category": "CAD | Electrical", "via": "standard", "default": True},
+    {"id": "altium", "name": "Altium 365 (BOM, parameters, release)", "kind": "integration", "category": "CAD | Electrical", "via": "native", "default": False, "config": {"url": ""}, "status": "planned"},
+    {"id": "eda_copilot", "name": "Electronics copilot (CopperPilot, Quilter, Flux) ← board brief from the graph, schematic/BOM back", "kind": "integration", "category": "CAD | Electrical", "via": "copilot", "default": True, "config": {}, "status": "planned"},
+    {"id": "harness", "name": "Wire harness tool (HarnessHive via MCP) ← wire list from the interfaces, harness + BOM + formboard back", "kind": "integration", "category": "CAD | Electrical", "via": "mcp", "default": True, "config": {"mcp_url": ""}},
+    {"id": "plm", "name": "PLM / PDM read-side: parts, revisions, release state (Windchill, Teamcenter, Arena, Duro, SolidWorks PDM) (RM-31)", "kind": "integration", "category": "PDM + PLM", "via": "native", "default": False, "config": {"url": ""}, "status": "planned"},
+    {"id": "erp", "name": "ERP read-side: item master, POs, receipts, inventory (NetSuite, Acumatica, Odoo)", "kind": "integration", "category": "Enterprise Resource Planning (ERP)", "via": "native", "default": False, "config": {"url": "", "token": ""}, "status": "planned"},
+    {"id": "procurement_builtin", "name": "AVL, quotes, POs, receipts, clear to build, PPAP (built in)", "kind": "integration", "category": "Supply Chain + Inventory Management", "via": "builtin", "default": True},
+    {"id": "accounting_export", "name": "Purchasing and accounting export: standard cost, PPV, capex register (RM-51)", "kind": "integration", "category": "Purchasing + Accounting", "via": "builtin", "default": False, "status": "planned"},
+    {"id": "mes", "name": "MES / line data: work orders, yields, station results (ION, Tulip, Sight Machine, files)", "kind": "integration", "category": "Manufacturing Execution (MES)", "via": "import", "default": False, "config": {"url": ""}, "status": "planned"},
+    {"id": "qms_builtin", "name": "CAPA (8D), NCR, deviations, FRACAS, inspections, PPM (built in)", "kind": "integration", "category": "Quality Management (QMS)", "via": "builtin", "default": True},
+    {"id": "evm", "name": "Earned value from gates, work items and budget (planned value, earned value, CPI, SPI)", "kind": "integration", "category": "Earned Value Management (EVM)", "via": "builtin", "default": False, "status": "planned"},
+    {"id": "jira", "name": "Jira / Linear / Asana (work items two-way)", "kind": "integration", "category": "Project Management", "via": "native", "default": False, "config": {"url": ""}, "status": "planned"},
+    {"id": "git", "name": "Git (firmware / software): commits and releases linked to requirements and change orders", "kind": "integration", "category": "Developer Tools", "via": "native", "default": False, "config": {"url": ""}, "status": "planned"},
+    {"id": "mcp_server", "name": "Launch MCP server: any agent (Claude Code, Copilot, Cursor) reads and proposes changes to the model", "kind": "integration", "category": "Developer Tools", "via": "mcp", "default": True},
+    {"id": "notify", "name": "Slack / Teams / email notifications per seat and team (RM-64)", "kind": "integration", "category": "Team", "via": "native", "default": False, "config": {"webhook": ""}, "status": "planned"},
+    {"id": "sso", "name": "SSO / SCIM (identity)", "kind": "integration", "category": "Team", "via": "native", "default": False, "config": {"idp": ""}, "status": "planned"},
+    {"id": "office", "name": "Spreadsheets and documents in (one-way assessment and import); Word out", "kind": "integration", "category": "Work + Productivity", "via": "import", "default": True},
+    {"id": "warehouse", "name": "Data export and SQL access to the graph (Snowflake, BigQuery, Postgres) (RM-29)", "kind": "integration", "category": "Data", "via": "native", "default": False, "status": "planned"},
 ]
+INTEGRATION_CATEGORIES = ["CAD | Electrical", "CAD | Mechanical", "Data", "Developer Tools", "Earned Value Management (EVM)", "Enterprise Resource Planning (ERP)",
+    "Manufacturing Execution (MES)", "Model-Based Systems Engineering (MBSE)", "Modeling + Simulation", "PDM + PLM", "Project Management", "Purchasing + Accounting",
+    "Quality Management (QMS)", "Requirements Management", "Space", "Supply Chain + Inventory Management", "Team", "Testing + Operations", "Work + Productivity"]
+
+def integration_coverage() -> list[dict]:
+    """Per market category: what works today (and how), what is planned, what is not covered."""
+    out = []
+    for c in INTEGRATION_CATEGORIES:
+        ts = [t for t in TOOLS if t.get("category") == c]
+        live = [t for t in ts if t.get("status") != "planned"]; plan = [t for t in ts if t.get("status") == "planned"]
+        out.append({"category": c, "live": [{"id": t["id"], "name": t["name"], "via": t["via"]} for t in live], "planned": [{"id": t["id"], "name": t["name"], "via": t["via"]} for t in plan],
+                    "status": "covered" if live else ("planned" if plan else "not covered")})
+    return out
+
 ROLES = ["admin", "program_manager", "engineer", "reviewer", "viewer"]
 
 def path(data_root): return os.path.join(data_root, ".org", "org.yaml")
@@ -116,7 +154,7 @@ def load(data_root: str, tenant: str) -> dict:
     by_view = {u["view"]: u["id"] for u in d["structure"] if u.get("view")}
     for t in d.get("teams", []):
         if not t.get("unit") and t.get("focus") in by_view: t["unit"] = by_view[t["focus"]]
-    d["tool_catalog"] = TOOLS; d["roles"] = ROLES
+    d["tool_catalog"] = TOOLS; d["roles"] = ROLES; d["integration_coverage"] = integration_coverage()
     # process variants: a multi-product organization keeps several (platform, derivative, accessory…); `process` is the default one
     if not d.get("processes"): d["processes"] = [{"id": "default", **d["process"]}]
     if not any(x.get("id") == d.get("default_process", "default") for x in d["processes"]): d["default_process"] = d["processes"][0]["id"]
