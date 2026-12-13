@@ -428,14 +428,58 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         try: return {"user": current_user(request), "single": bool(W.single), "invite_required": bool(INVITE)}
         except HTTPException: return {"user": None, "single": bool(W.single), "invite_required": bool(INVITE)}
 
+    MASK = "••••••"; SECRET_KEYS = {"token", "secret_key", "password", "access_key", "api_key", "webhook"}
+
+    # ---- read-side connectors (Onshape, Arena): preview the sync, then stage it as a patch for review
+    def _connector_cfg(name):
+        o = ORG.load(org_root(), W.tenant); t = next((t for t in o.get("tools", []) if t["id"] == name), None)
+        if not t or not t.get("enabled"): raise HTTPException(400, f"enable {name} under Organization > Tools and fill in its settings first")
+        return t.get("config") or {}
+    @app.get("/api/connectors")
+    def connectors_list(user: str = U):
+        from .. import connectors as CN
+        o = ORG.load(org_root(), W.tenant); en = {t["id"]: t for t in o.get("tools", [])}
+        return [{"id": n, "name": next((t["name"] for t in ORG.TOOLS if t["id"] == n), n), "enabled": bool(en.get(n, {}).get("enabled"))} for n in CN.CONNECTORS]
+    @app.post("/api/p/{pid}/connectors/{name}/preview")
+    def connector_preview(pid: str, name: str, body: dict | None = None, user: str = U):
+        from .. import connectors as CN
+        S = W.get(pid)
+        try: out = CN.sync(S.store.load(), name, _connector_cfg(name), (body or {}).get("rules"))
+        except CN.ConnectorError as e: raise HTTPException(502, str(e))
+        return {k: v for k, v in out.items() if k != "patch"} | {"ops": len(out["patch"].ops) if out["patch"] else 0}
+    @app.post("/api/p/{pid}/connectors/{name}/apply")
+    def connector_apply(pid: str, name: str, body: dict | None = None, user: str = U):
+        """Re-run the sync (the source may have moved since the preview), stage the patch, and apply it with the requesting user as
+        approver when they asked to; otherwise it waits in Reviews. Conflicts are never applied: they stay listed for a person."""
+        from .. import connectors as CN
+        S = W.get(pid)
+        try: out = CN.sync(S.store.load(), name, _connector_cfg(name), (body or {}).get("rules"))
+        except CN.ConnectorError as e: raise HTTPException(502, str(e))
+        if not out["patch"]: return {"ok": True, "counts": out["counts"], "patch": None}
+        S.store.stage(out["patch"])
+        if (body or {}).get("approve"):
+            S.store.approve(out["patch"].id, approver=user); S.emit("patch_applied", id=out["patch"].id, user=user)
+        else: S.emit("patch_staged", id=out["patch"].id, patch=patch_summary(S.store, out["patch"].id))
+        m = S.store.load(); m["meta"].setdefault("connectors", {})[name] = {"at": time.strftime("%Y-%m-%d %H:%M"), "by": user, "counts": out["counts"], "patch": out["patch"].id}
+        S.store.save(m)
+        return {"ok": True, "counts": out["counts"], "patch": out["patch"].id, "applied": bool((body or {}).get("approve"))}
+
     # ---- organization: process, teams & members, tools, policy — defined once, inherited by every project
     def org_root(): return W.data_root or os.path.dirname(W.single or ".")
     @app.get("/api/org")
-    def get_org(user: str = U): o = ORG.load(org_root(), W.tenant); return {**o, "me": {"email": user, "role": ORG.role_of(o, user), "teams": ORG.member_teams(o, user)}}
+    def get_org(user: str = U):
+        o = ORG.load(org_root(), W.tenant)
+        tools = [{**t, "config": {k: (MASK if k in SECRET_KEYS and v else v) for k, v in (t.get("config") or {}).items()}} for t in o.get("tools", [])]   # secrets never leave the server
+        return {**o, "tools": tools, "me": {"email": user, "role": ORG.role_of(o, user), "teams": ORG.member_teams(o, user)}}
     @app.post("/api/org")
     def set_org(body: dict, user: str = U):
         o = ORG.load(org_root(), W.tenant)
         if ORG.role_of(o, user) not in ("admin", "program_manager"): raise HTTPException(403, "admins and program managers edit the organization")
+        if "tools" in body:   # a masked secret coming back means "keep the stored one"
+            old = {t["id"]: t.get("config") or {} for t in o.get("tools", [])}
+            for t in body["tools"]:
+                for k, v in (t.get("config") or {}).items():
+                    if v == MASK: t["config"][k] = old.get(t["id"], {}).get(k, "")
         for k in ("name", "process", "processes", "default_process", "structure", "teams", "members", "tools", "policy", "operating_model_template"):
             if k in body: o[k] = body[k]
         if "structure" in body: o["structure"] = ORG.enforce_fixed(o["structure"])

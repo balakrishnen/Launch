@@ -17,7 +17,7 @@ from . import org as O
 ROLE_ROUTES = {
     "derivation_failed": ["analysis"], "suspect_link": ["verification"], "procurement_late": ["procurement"], "supplier_ppm_over": ["supplier_quality"],
     "field_event_open": ["field_quality"], "cost_over_target": ["finance"], "market_blocked": ["sales"], "claim_unapproved": ["legal"],
-    "orphan_part": ["people/org"], "gate_upcoming": ["program"],
+    "orphan_part": ["people/org"], "gate_upcoming": ["program"], "part_revision_changed": ["verification", "risk"], "ppap_resubmission": ["supplier_quality"],
 }
 GAP_ROUTES = {"needs_without_requirements": "requirements", "regulations_without_requirements": "requirements", "requirements_not_realized_by_function": "logical",
               "functions_not_in_logical_component": "logical", "functions_in_multiple_logical_components": "logical", "logical_components_without_parts": "physical",
@@ -133,12 +133,24 @@ def _program(m):
 # every event type the detectors can raise (gap:* and deliverable_missing:* are families)
 DETECTED = {"derivation_failed", "claim_requirement_failing", "suspect_link", "claim_unsupported", "claim_unapproved", "npv_negative", "margin_below_target",
             "cost_over_target", "capacity_short", "procurement_late", "supplier_ppm_over", "market_blocked", "field_event_open", "severe_field_event",
-            "orphan_part", "interface_without_joint_review", "gate_upcoming", "warranty_assumed"}
+            "orphan_part", "interface_without_joint_review", "gate_upcoming", "warranty_assumed", "part_revision_changed", "ppap_resubmission"}
 # triggers agents declare whose detectors are not built yet (they wake through their other triggers until then)
 PENDING_TRIGGERS = {"needs_changed", "gate_moved", "claims_changed", "hazard_without_warning", "po_received", "tool_kicked_off", "supplier_added",
                     "incoterm_missing", "high_ap_without_troubleshooting", "team_overloaded"}
 
-DETECTORS = [_engineering, _claims, _business, _quality_service, _people, _program]
+def _plm(m):
+    """A revision released in the CAD or PLM tool sends the elements that rest on the part back for review."""
+    from .. import connectors as CN
+    out = []
+    for k, p in m.get("parts", {}).items():
+        pl = p.get("plm") or {}
+        if pl.get("rev_from") and not pl.get("reviewed"):
+            imp = CN.impact(m, k)
+            out.append(_ev("part_revision_changed", f"{k} rev {pl['rev_from']} → {pl.get('rev')} in {pl.get('source')}: review {len(imp)} dependent elements", [k, *imp], "set parts." + k + ".plm.reviewed when done", 1))
+            if p.get("ppap"): out.append(_ev("ppap_resubmission", f"{k} changed revision after PPAP: re-submit or confirm the change does not affect PPAP elements", [k], "", 1))
+    return out
+
+DETECTORS = [_plm, _engineering, _claims, _business, _quality_service, _people, _program]
 
 def events(m) -> list[dict]:
     out = []

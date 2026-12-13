@@ -102,6 +102,7 @@ export function ImportSheet() {
   const known = async (apply: boolean) => { setBusy(true); try { const r = await P(pid).post('/sheet/import-known', { file: prev.file, sheets: prev.sheets, apply }); toast(`${apply ? 'Imported' : 'Staged'} ${r.count} requirements${r.notes?.length ? ` (${r.notes.length} notes)` : ''}`); nav(`/p/${pid}/form/reqspec`) } catch (e: any) { toast(e.message) } setBusy(false) }
   const fields = kind !== 'tables' && prev?.kinds?.[kind] ? [...prev.kinds[kind].req, ...Object.keys(prev.kinds[kind].opt)] : []
   return <div>
+    <ToolSync />
     <h2>Import a spreadsheet</h2><div className="muted small" style={{ marginBottom: 12 }}>Bring the last Excel or Google Sheet in once — as elements of a collection (requirements, parts, tests, work items…) or as a table. After that it lives here.</div>
     <div className="card" style={{ marginBottom: 14 }}><label className="btn primary" style={{ display: 'inline-flex' }}><Upload size={14} />{busy ? 'Working…' : 'Choose .xlsx / .csv / .tsv'}<input type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt" style={{ display: 'none' }} onChange={e => up(e.target.files?.[0])} /></label>{prev && <span className="muted small" style={{ marginLeft: 10 }}>{prev.file} · {prev.sheets.length} sheet(s)</span>}</div>
     {asmt && <WorkbookAssessment a={asmt} />}
@@ -138,5 +139,31 @@ function WorkbookAssessment({ a }: { a: any }) {
           <div style={{ flex: 1, minWidth: 260 }}><div className="small"><b>What Launch adds</b></div><ul className="small" style={{ margin: '4px 0', paddingLeft: 18 }}>{x.launch_adds.map((t: string) => <li key={t}>{t}</li>)}</ul>
             {x.sample_formulas?.length ? <><div className="small"><b>Their formulas</b></div>{x.sample_formulas.map((f: string) => <div key={f} className="mono small muted">{f}</div>)}</> : null}</div></div></td></tr>}
       </Fragment>)}</tbody></table></div>
+  </div>
+}
+
+// Read-side sync from the tools the company already runs (Onshape, Arena): preview what would change, then stage or apply it.
+function ToolSync() {
+  const { pid, toast } = useProject()
+  const [list, setList] = useState<any[]>([]); const [res, setRes] = useState<any>(null); const [busy, setBusy] = useState(''); const [err, setErr] = useState(''); const [all, setAll] = useState(false)
+  useEffect(() => { api.get('/connectors').then(setList).catch(() => setList([])) }, [])
+  const preview = (n: string) => { setBusy(n); setErr(''); setRes(null); P(pid).post(`/connectors/${n}/preview`, { rules: { released_only: !all } }).then(r => setRes({ ...r, name: n })).catch((e: any) => setErr(String(e?.message || e))).finally(() => setBusy('')) }
+  const apply = (approve: boolean) => { setBusy('apply'); P(pid).post(`/connectors/${res.name}/apply`, { approve, rules: { released_only: !all } }).then((r: any) => { toast(r.patch ? (r.applied ? `Applied ${res.name} sync` : `Staged ${res.name} sync for review`) : 'Already in sync'); setRes(null) }).catch((e: any) => setErr(String(e?.message || e))).finally(() => setBusy('')) }
+  const color: Record<string, string> = { add: 'var(--ok, #2e7d32)', update: 'var(--accent, #2f4a64)', conflict: 'var(--bad, #c25b2a)', skipped: 'var(--muted, #7a8794)', unchanged: 'var(--muted, #7a8794)' }
+  return <div style={{ marginBottom: 22 }}>
+    <h2>Sync from your CAD and PLM</h2>
+    <div className="muted small" style={{ marginBottom: 10, maxWidth: 820 }}>Brings part numbers, revisions, release state, BOM structure and change orders into the model. The source owns those fields; Launch keeps its own engineering data, and a value that differs (material, mass, parent) is listed as a conflict instead of overwritten. Nothing is written until you stage or apply it.</div>
+    <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      {list.map(c => <button key={c.id} className="btn" disabled={!c.enabled || !!busy} title={c.enabled ? '' : 'Enable it under Organization > Tools'} onClick={() => preview(c.id)}>{busy === c.id ? 'Reading…' : `Preview ${c.id === 'onshape' ? 'Onshape' : c.id === 'arena' ? 'Arena' : c.id}`}</button>)}
+      <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />include unreleased items</label>
+      {list.length > 0 && !list.some(c => c.enabled) && <span className="muted small">Enable Onshape or Arena under Organization &gt; Tools to sync.</span>}
+    </div>
+    {err && <div className="card small" style={{ marginTop: 8, color: 'var(--bad, #c25b2a)' }}>{err}</div>}
+    {res && <div className="card" style={{ marginTop: 10, padding: 0, overflow: 'auto' }}>
+      <div className="row between" style={{ padding: '8px 10px' }}><div className="small"><b>{res.name}</b>: {Object.entries(res.counts).map(([k, v]: any) => `${v} ${k}`).join(' · ')} · {res.calls} API calls</div>
+        <div className="row" style={{ gap: 6 }}><button className="btn" disabled={!res.ops || !!busy} onClick={() => apply(false)}>Stage for review</button><button className="btn primary" disabled={!res.ops || !!busy} onClick={() => apply(true)}>Apply now</button></div></div>
+      <table className="dt"><thead><tr><th>Action</th><th>Source item</th><th>Launch element</th><th>What changes</th></tr></thead><tbody>
+        {res.rows.map((r: any, i: number) => <tr key={i}><td className="small" style={{ color: color[r.action] }}>{r.action}</td><td className="mono small">{r.ref}</td><td>{r.part ? <IdLink id={r.part} /> : ''}</td><td className="small">{r.why}</td></tr>)}
+      </tbody></table></div>}
   </div>
 }

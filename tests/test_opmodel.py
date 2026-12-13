@@ -53,4 +53,4 @@ def test_integration_catalog_is_categorised():
     for t in G.TOOLS:
         if t["kind"] == "integration": assert t.get("category") in G.INTEGRATION_CATEGORIES and t.get("via") in ("standard", "mcp", "native", "copilot", "builtin", "import"), t["id"]
     cov = {c["category"]: c["status"] for c in G.integration_coverage()}
-    assert cov["Requirements Management"] == "covered" and cov["PDM + PLM"] == "planned" and cov["Space"] == "not covered"
+    assert cov["Requirements Management"] == "covered" and cov["PDM + PLM"] == "covered" and cov["Enterprise Resource Planning (ERP)"] == "planned" and cov["Space"] == "not covered"

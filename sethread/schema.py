@@ -36,7 +36,7 @@ KINDS: dict[str, dict[str, Any]] = {
     "functions": dict(req=["name", "alloc", "reqs"], opt={"perf": "", "safety_decision": ""}, refs={"alloc": "parts", "reqs": "requirements"}),
     "logical_components": dict(req=["name", "role", "funcs"], opt={"quality": [], "parts": []}, refs={"funcs": "functions", "parts": "parts"}),
     "logical_interfaces": dict(req=["a", "b", "flow"], opt={}, refs={"a": "logical_components", "b": "logical_components"}),
-    "parts": dict(req=["name", "type"], opt={"parent": None, "attrs": {}, "discipline": "system", "context": False, "supplier": None, "lifecycle": "active", "make_buy": "", "owner_team": None, "ppap": {}}, refs={"parent": "parts", "supplier": "suppliers", "owner_team": "teams"}),
+    "parts": dict(req=["name", "type"], opt={"parent": None, "attrs": {}, "discipline": "system", "context": False, "supplier": None, "lifecycle": "active", "make_buy": "", "owner_team": None, "ppap": {}, "plm": {}}, refs={"parent": "parts", "supplier": "suppliers", "owner_team": "teams"}),
     "nodes": dict(req=["name", "parts", "lcs"], opt={}, refs={"parts": "parts", "lcs": "logical_components"}),
     "interfaces": dict(req=["name", "a", "b", "items", "kind", "funcs"], opt={"attrs": {}, "owner_a": "", "owner_b": "", "icd": {}, "pins": [], "approvals": {}}, refs={"a": "parts", "b": "parts", "funcs": "functions"}),
     "states": dict(req=["name"], opt={}, refs={}),
@@ -89,7 +89,7 @@ KINDS: dict[str, dict[str, Any]] = {
     # quality — CAPA / 8D: the closed loop from a finding, field event or inspection to a verified corrective action
     "capa": dict(req=["title", "source", "status"], opt={"source_id": "", "parts": [], "fm": "", "containment": "", "root_cause": "", "corrective": "", "preventive": "", "verification_test": None, "verified": "", "owner": "", "team": None, "due": "", "closed": "", "notes": ""}, refs={"parts": "parts", "verification_test": "tests", "team": "teams"}),
     # PLM-lite: engineering change orders
-    "change_orders": dict(req=["title", "affected"], opt={"reason": "", "description": "", "status": "draft", "approvers": [], "approvals": {}, "effectivity": "", "released": "", "released_by": "", "source": "", "owner": "", "date": ""}, refs={}),
+    "change_orders": dict(req=["title", "affected"], opt={"reason": "", "description": "", "status": "draft", "approvers": [], "approvals": {}, "effectivity": "", "released": "", "released_by": "", "source": "", "owner": "", "date": "", "plm": {}}, refs={}),
     # MES-lite: work orders and serialized units
     "work_orders": dict(req=["build", "qty"], opt={"line": "", "routing": [], "status": "planned", "start": "", "end": "", "notes": ""}, refs={}),   # build = gate id; gates arrive with the PDP, so not a hard ref
     "units": dict(req=["serial", "work_order"], opt={"components": {}, "stations": {}, "status": "in progress", "built": "", "shipped": "", "notes": ""}, refs={"work_order": "work_orders"}),

@@ -1,0 +1,224 @@
+{
+ "headers": [
+  {
+   "id": "h1",
+   "name": "Item",
+   "propertyName": "item",
+   "visible": true
+  },
+  {
+   "id": "h2",
+   "name": "Quantity",
+   "propertyName": "quantity",
+   "visible": true
+  },
+  {
+   "id": "h3",
+   "name": "Part number",
+   "propertyName": "partNumber",
+   "visible": true
+  },
+  {
+   "id": "h4",
+   "name": "Name",
+   "propertyName": "name",
+   "visible": true
+  },
+  {
+   "id": "h5",
+   "name": "Revision",
+   "propertyName": "revision",
+   "visible": true
+  },
+  {
+   "id": "h6",
+   "name": "State",
+   "propertyName": "state",
+   "visible": true
+  },
+  {
+   "id": "h7",
+   "name": "Material",
+   "propertyName": "material",
+   "visible": true
+  },
+  {
+   "id": "h8",
+   "name": "Vendor",
+   "propertyName": "vendor",
+   "visible": true
+  }
+ ],
+ "rows": [
+  {
+   "indentLevel": 0,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J0001",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1",
+    "h2": 1,
+    "h3": "BM1-0001",
+    "h4": "BrewMaster One",
+    "h5": "D",
+    "h6": "RELEASED",
+    "h7": "",
+    "h8": ""
+   }
+  },
+  {
+   "indentLevel": 1,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1010",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.1",
+    "h2": 1,
+    "h3": "BM1-1010",
+    "h4": "Housing (PP) with stainless trim",
+    "h5": "D",
+    "h6": "RELEASED",
+    "h7": {
+     "displayName": "PP 20% talc"
+    },
+    "h8": "Hanwei Plastics"
+   }
+  },
+  {
+   "indentLevel": 1,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1020",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.2",
+    "h2": 1,
+    "h3": "BM1-1020",
+    "h4": "1.6 L reservoir with level sensor",
+    "h5": "B",
+    "h6": "RELEASED",
+    "h7": {
+     "displayName": "Tritan (food contact)"
+    },
+    "h8": ""
+   }
+  },
+  {
+   "indentLevel": 2,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1021",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.2.1",
+    "h2": 1,
+    "h3": "BM1-1021",
+    "h4": "Capacitive level sensor",
+    "h5": "B",
+    "h6": "RELEASED",
+    "h7": "",
+    "h8": ""
+   }
+  },
+  {
+   "indentLevel": 1,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1030",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.3",
+    "h2": 1,
+    "h3": "BM1-1030",
+    "h4": "1400 W thermoblock heater",
+    "h5": "C",
+    "h6": "RELEASED",
+    "h7": {
+     "displayName": "aluminium + stainless tube"
+    },
+    "h8": "Thermatec"
+   }
+  },
+  {
+   "indentLevel": 1,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1040",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.4",
+    "h2": 4,
+    "h3": "BM1-1040",
+    "h4": "Foot, TPE",
+    "h5": "A",
+    "h6": "RELEASED",
+    "h7": {
+     "displayName": "TPE 60A"
+    },
+    "h8": ""
+   }
+  },
+  {
+   "indentLevel": 1,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1050",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.5",
+    "h2": 1,
+    "h3": "BM1-1050",
+    "h4": "Drip tray (concept)",
+    "h5": "-",
+    "h6": "IN_PROGRESS",
+    "h7": "",
+    "h8": ""
+   }
+  },
+  {
+   "indentLevel": 1,
+   "itemSource": {
+    "documentId": "d0c1",
+    "elementId": "e1",
+    "partId": "J1060",
+    "wvmType": "v",
+    "wvmId": "v9"
+   },
+   "headerIdToValue": {
+    "h1": "1.6",
+    "h2": 1,
+    "h3": "BM1-1060",
+    "h4": "1.5 L glass carafe",
+    "h5": "A",
+    "h6": "RELEASED",
+    "h7": {
+     "displayName": "soda-lime glass"
+    },
+    "h8": ""
+   }
+  }
+ ]
+}
