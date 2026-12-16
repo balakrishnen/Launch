@@ -36,3 +36,14 @@ def test_heater_fix_closes_derivation_and_claim_tickets():
     q = {t["id"]: t for t in F.queue(m)}
     closed = {q[i]["type"] for i in v["closed"] if i in q}
     assert {"derivation_failed", "claim_requirement_failing"} <= closed, (v, closed)
+
+def test_guidance_carries_seat_rules_and_lessons(tmp_path):
+    import json, os
+    from sethread import opmodel as OM
+    m = _m(); om = OM.adopt(m, "heavyweight"); seat = F.seat_of(om, "marketing/pricing")
+    om["roles"][seat]["rules"] = ["Never quote a price below $169 without the CFO."]; m["meta"]["operating_model"] = om
+    os.makedirs(tmp_path / ".sethread")
+    json.dump({"runs": [{"results": [{"agent": "marketing/pricing", "verdict": "return", "lines": ["scope: requirements.R-27 belongs to TM-SE (engineering); raise a handoff instead of editing it"]}] * 2}]},
+              open(tmp_path / ".sethread" / "factory.json", "w"))
+    g = F.guidance(m, str(tmp_path), "marketing/pricing")
+    assert "$169" in g and "raise a handoff" in g and "<id>" in g and "2×" in g

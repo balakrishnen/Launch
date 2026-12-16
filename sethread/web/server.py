@@ -1053,8 +1053,8 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
             m = S.store.load(); om = OM.get(m)
         if "holder" in body and rid == "ceo":
             m["meta"]["ceo"] = body["holder"]
-        for k in ("holder", "seat", "reports_to", "title"):
-            if k in body: om["roles"][rid][k] = body[k]
+        for k in ("holder", "seat", "reports_to", "title", "rules"):
+            if k in body: om["roles"][rid][k] = [x.strip() for x in body[k] if x.strip()] if k == "rules" else body[k]
         m["meta"]["operating_model"] = om; S.store.save(m); S.emit("model_changed")
         return {"ok": True}
     @app.post("/api/p/{pid}/opmodel/decision/{did}")
@@ -1328,7 +1328,7 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
             if aid not in R.ROLES: continue
             t = next((x for x in S.threads.values() if x.get("factory_agent") == aid and not x["busy"]), None) or S.new_thread(f"Factory · {R.ROLES[aid]['title'][:48]}", user)
             t["factory_agent"] = aid; started.append({"agent": aid, "thread": t["id"], "tickets": [x["id"] for x in ts]})
-            goal = FAC.goal_for(ts)
+            g = FAC.guidance(S.store.load(), S.root, aid); goal = FAC.goal_for(ts) + ("\n\n" + g if g else "")
             async def go(aid=aid, tid=t["id"], goal=goal):
                 async with sem: await S.turn(goal, aid, user, tid, {"factory": True, "tickets": [x["id"] for x in by[aid]]})
             asyncio.create_task(go())

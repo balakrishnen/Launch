@@ -192,7 +192,7 @@ def adopt(m, tid: str) -> dict:
               kpis={f: [dict(name=n, view=v) for n, v in KPIS.get(f, [])] for f in heads}, notes="")
     old = (m.get("meta") or {}).get("operating_model") or {}
     for rid, r in (old.get("roles") or {}).items():          # keep the customer's edits to holders and seats
-        if rid in om["roles"]: om["roles"][rid].update({k: r[k] for k in ("holder", "seat") if r.get(k)})
+        if rid in om["roles"]: om["roles"][rid].update({k: r[k] for k in ("holder", "seat", "rules") if r.get(k)})
     return om
 
 def get(m, default_template: str = "heavyweight") -> dict:

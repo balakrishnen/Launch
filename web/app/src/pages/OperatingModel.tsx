@@ -32,13 +32,15 @@ export function OperatingModel() {
 
     {tab === 'org' && <>
       <div className="card" style={{ overflow: 'auto', marginBottom: 12 }}><img src={`/api/p/${pid}/opmodel.svg?v=${tick}`} style={{ maxWidth: 'none', width: Math.max(900, (headIds.length - 1) * 180) }} alt="Org chart" /></div>
-      <div className="card" style={{ padding: 0, overflow: 'auto' }}><table className="dt"><thead><tr><th>Seat</th><th>Holder</th><th>Reports to</th><th>Seat type</th><th>Agents in the seat</th></tr></thead><tbody>
+      <div className="card" style={{ padding: 0, overflow: 'auto' }}><table className="dt"><thead><tr><th>Seat</th><th>Holder</th><th>Reports to</th><th>Seat type</th><th>Agents in the seat</th><th>Rules for its agents</th></tr></thead><tbody>
         {Object.entries(roles).map(([rid, r]: any) => <tr key={rid}>
           <td><b>{r.title}</b><div className="muted small mono">{rid}</div></td>
           <td><input defaultValue={r.holder || ''} placeholder="vacant" onBlur={e => e.target.value !== (r.holder || '') && putRole(rid, { holder: e.target.value })} style={{ width: 150 }} /></td>
           <td className="small">{r.reports_to ? <select value={r.reports_to} onChange={e => putRole(rid, { reports_to: e.target.value })}>{Object.keys(roles).filter(x => x !== rid).map(x => <option key={x} value={x}>{roles[x].title}</option>)}</select> : <span className="muted">top</span>}</td>
           <td><select value={r.seat} onChange={e => putRole(rid, { seat: e.target.value })}><option value="human">person</option><option value="human+agent">person with agents</option><option value="agent">agent, person approves</option></select></td>
-          <td className="small">{(r.agents || []).length ? <><Bot size={12} /> {r.agents.join(', ')}</> : <span className="muted">none</span>}</td></tr>)}
+          <td className="small">{(r.agents || []).length ? <><Bot size={12} /> {r.agents.join(', ')}</> : <span className="muted">none</span>}</td>
+          <td>{(r.agents || []).length ? <textarea rows={2} style={{ width: 260, fontSize: 12 }} placeholder="One rule per line, e.g. Never propose a supplier outside the AVL" defaultValue={(r.rules || []).join('\n')}
+            onBlur={e => e.target.value !== (r.rules || []).join('\n') && putRole(rid, { rules: e.target.value.split('\n') })} /> : null}</td></tr>)}
       </tbody></table></div></>}
 
     {tab === 'rights' && <div className="card" style={{ padding: 0, overflow: 'auto' }}><table className="dt"><thead><tr><th>Decision</th><th>R (does the work)</th><th>A (decides)</th><th>C (consulted)</th><th>Spend limits</th><th>Forum</th></tr></thead><tbody>

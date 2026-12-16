@@ -9,7 +9,7 @@
                      ones back once with the failing lines, and write the evidence report.
   report(...)        one page per batch: tickets closed, patches accepted / returned / waiting for a decision, decisions pending."""
 from __future__ import annotations
-import asyncio, copy, hashlib, json, os, time
+import asyncio, copy, hashlib, json, os, re, time
 from .. import derive as D, schema as S
 from . import org as O
 
@@ -333,3 +333,27 @@ def report(store, root: str | None, results: list[dict]) -> dict:
     if ret: md += ["## Returned to agents"] + [f"- {r['agent']} patch {r['patch']}: {' | '.join(r['lines'])}" for r in ret] + [""]
     if acc: md += ["## Accepted"] + [f"- {r['agent']} patch {r['patch']}: {r['rationale']} · closed {', '.join(r['closed']) or 'none yet'}" for r in acc] + [""]
     return {"markdown": "\n".join(md), "accepted": acc, "returned": ret, "decisions": dec, **snap}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# what an agent is told before it works: its seat's plain-English rules and the lessons from its own returned patches
+
+def lessons(root: str, agent: str, n: int = 5) -> list[str]:
+    """The check failures this agent hit most often, ids stripped so the lesson generalises ('scope: may write ... patch writes requirements')."""
+    from collections import Counter
+    c = Counter()
+    for run in load_state(root).get("runs", []):
+        for r in run.get("results", []):
+            if r.get("agent") == agent and r.get("verdict") == "return":
+                for l in r.get("lines", []): c[re.sub(r"\b[A-Z]{1,5}-[A-Z0-9][\w.-]*", "<id>", l)] += 1
+    return [f"{l} (returned {k}×)" for l, k in c.most_common(n)]
+
+def guidance(m, root: str, agent: str) -> str:
+    from .. import opmodel as OM
+    om = OM.get(m); seat = seat_of(om, agent); r = om["roles"].get(seat or "", {})
+    rules = [x for x in (r.get("rules") or []) if x.strip()]
+    les = lessons(root, agent) if root else []
+    out = []
+    if rules: out.append(f"Rules from {r.get('holder') or 'the seat holder'} ({r.get('title')}), follow them exactly:\n" + "\n".join(f"- {x}" for x in rules))
+    if les: out.append("Your patches were returned before for these reasons; do not repeat them:\n" + "\n".join(f"- {x}" for x in les))
+    return "\n\n".join(out)
