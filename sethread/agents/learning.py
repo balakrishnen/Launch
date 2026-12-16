@@ -40,8 +40,8 @@ def consolidate(root: str, m: dict, force: bool = False) -> dict:
     if not force and cur.get("at") and time.time() - cur.get("ts", 0) < 20 * 3600: return cur
     om = OM.get(m); seat = lambda a: F.seat_of(om, a) or f"agent:{a}"
     found = defaultdict(dict)
-    def add(s, text, kind, agent, when, src):
-        l = found[s].setdefault(_lid(s, text), {"text": text, "kind": kind, "count": 0, "agents": [], "first": when, "last": when, "sources": []})
+    def add(s, text, kind, agent, when, src, rule=None):
+        l = found[s].setdefault(_lid(s, text), {"text": text, "rule": rule or text, "kind": kind, "count": 0, "agents": [], "first": when, "last": when, "sources": []})
         l["count"] += 1; l["last"] = max(l["last"] or "", when or ""); l["first"] = min(l["first"] or when or "", when or "")
         if agent not in l["agents"]: l["agents"].append(agent)
         if src and src not in l["sources"]: l["sources"] = (l["sources"] + [src])[-5:]
@@ -55,7 +55,7 @@ def consolidate(root: str, m: dict, force: bool = False) -> dict:
         else:
             if not f["reason"]: continue          # plain approvals teach nothing unless the reviewer said why
             text = f"{f['reviewer']} approved a change to {', '.join(f['kinds'])}: {f['reason']}"
-        add(seat(f["agent"]), text, "human", f["agent"], f["at"], f["patch"])
+        add(seat(f["agent"]), text, "human", f["agent"], f["at"], f["patch"], rule=f["reason"] or None)
     seats = cur.get("seats", {})
     for s, ls in found.items():
         old = seats.setdefault(s, {})

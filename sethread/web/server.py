@@ -1367,7 +1367,7 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         if act == "promote":
             m = S.store.load(); om = OM.get(m)
             if seat in om["roles"]:
-                rule = body.get("rule") or l["text"]
+                rule = body.get("rule") or l.get("rule") or l["text"]
                 om["roles"][seat]["rules"] = (om["roles"][seat].get("rules") or []) + [rule]
                 m["meta"]["operating_model"] = om; S.store.save(m); S.emit("model_changed")
         return {"ok": True, "lesson": l}
