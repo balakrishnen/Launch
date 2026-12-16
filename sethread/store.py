@@ -66,8 +66,11 @@ class Store:
                 if fcntl: fcntl.flock(lk, fcntl.LOCK_UN)
 
     def _save(self, model: dict) -> None:
-        with open(self.model_path, "w") as fh:
-            yaml.safe_dump(model, fh, sort_keys=False, allow_unicode=True, width=120)
+        # write a temp file and rename over the model: readers never see a half-written file (load() takes no lock)
+        tmp = self.model_path + f".tmp{os.getpid()}"
+        with open(tmp, "w") as fh:
+            yaml.safe_dump(model, fh, sort_keys=False, allow_unicode=True, width=120); fh.flush(); os.fsync(fh.fileno())
+        os.replace(tmp, self.model_path)
 
     # ---- patches ----
     def apply_ops(self, model: dict, ops: list[Op]) -> dict:

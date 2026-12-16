@@ -1338,13 +1338,39 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def patches(pid: str, status: str | None = None, user: str = U):
         S = W.get(pid); return [patch_summary(S.store, p.id) for p in S.store.list_patches(status)]
     @app.post("/api/p/{pid}/patches/{patch_id}/approve")
-    def approve(pid: str, patch_id: str, user: str = U):
+    def approve(pid: str, patch_id: str, body: dict | None = None, user: str = U):
+        from ..agents import learning as LRN
         S = W.get(pid)
-        try: S.store.approve(patch_id, approver=user); S.emit("patch_applied", id=patch_id, user=user); S.emit("model_changed"); return {"ok": True}
+        try:
+            S.store.approve(patch_id, approver=user); S.emit("patch_applied", id=patch_id, user=user); S.emit("model_changed")
+            LRN.record_feedback(S.root, S.store.get_patch(patch_id), user, "approved", (body or {}).get("reason", "")); return {"ok": True}
         except ValueError as e: raise HTTPException(400, str(e))
     @app.post("/api/p/{pid}/patches/{patch_id}/reject")
-    def reject(pid: str, patch_id: str, user: str = U):
-        S = W.get(pid); S.store.reject(patch_id); S.emit("patch_rejected", id=patch_id, user=user); return {"ok": True}
+    def reject(pid: str, patch_id: str, body: dict | None = None, user: str = U):
+        """The reason a person gives becomes a lesson for the agent's seat (agents/learning.py)."""
+        from ..agents import learning as LRN
+        S = W.get(pid); S.store.reject(patch_id); S.emit("patch_rejected", id=patch_id, user=user)
+        LRN.record_feedback(S.root, S.store.get_patch(patch_id), user, "rejected", (body or {}).get("reason", "")); return {"ok": True}
+    @app.get("/api/p/{pid}/lessons")
+    def lessons_view(pid: str, force: bool = False, user: str = U):
+        from ..agents import learning as LRN
+        S = W.get(pid); return LRN.consolidate(S.root, S.store.load(), force)
+    @app.post("/api/p/{pid}/lessons/{seat}/{lid}")
+    def lesson_action(pid: str, seat: str, lid: str, body: dict, user: str = U):
+        """promote: the lesson becomes one of the seat's plain-English rules; dismiss: agents never see it again."""
+        from ..agents import learning as LRN
+        from .. import opmodel as OM
+        S = W.get(pid); act = body.get("action")
+        if act not in ("promote", "dismiss", "new"): raise HTTPException(400, "action is promote, dismiss or new")
+        try: l = LRN.set_status(S.root, seat, lid, {"promote": "promoted", "dismiss": "dismissed", "new": "new"}[act])
+        except KeyError: raise HTTPException(404, "no such lesson")
+        if act == "promote":
+            m = S.store.load(); om = OM.get(m)
+            if seat in om["roles"]:
+                rule = body.get("rule") or l["text"]
+                om["roles"][seat]["rules"] = (om["roles"][seat].get("rules") or []) + [rule]
+                m["meta"]["operating_model"] = om; S.store.save(m); S.emit("model_changed")
+        return {"ok": True, "lesson": l}
 
     @app.post("/api/p/{pid}/chat")
     async def chat(pid: str, c: Chat, user: str = U):

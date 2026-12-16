@@ -41,3 +41,16 @@ def test_derived_requirement_checked_against_source():
     assert DV.check(m)[0]["ok"]                      # 1500 / 300 = 5.0
     m["requirements"]["R-1"]["attr"] = "t_s <= 300"     # parent tightened, child not updated
     r = DV.check(m)[0]; assert not r["ok"] and abs(r["derived"] - 6.25) < 1e-9
+
+
+def test_model_save_is_atomic_for_concurrent_readers(tmp_path):
+    import shutil, threading
+    from sethread.store import Store
+    shutil.copytree("examples/brewmaster", tmp_path / "bm"); st = Store(str(tmp_path / "bm")); m = st.load(); errors = []
+    def reader():
+        for _ in range(30):
+            try: st.load()
+            except Exception as e: errors.append(e)
+    t = threading.Thread(target=reader); t.start()
+    for i in range(15): m["meta"]["n"] = i; st.save(m)
+    t.join(); assert not errors

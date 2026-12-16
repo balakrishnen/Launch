@@ -349,11 +349,16 @@ def lessons(root: str, agent: str, n: int = 5) -> list[str]:
     return [f"{l} (returned {k}×)" for l, k in c.most_common(n)]
 
 def guidance(m, root: str, agent: str) -> str:
+    """The seat's plain-English rules, then what the seat has learned (people's review reasons first, then check failures)."""
     from .. import opmodel as OM
+    from . import learning as L
     om = OM.get(m); seat = seat_of(om, agent); r = om["roles"].get(seat or "", {})
     rules = [x for x in (r.get("rules") or []) if x.strip()]
-    les = lessons(root, agent) if root else []
     out = []
     if rules: out.append(f"Rules from {r.get('holder') or 'the seat holder'} ({r.get('title')}), follow them exactly:\n" + "\n".join(f"- {x}" for x in rules))
-    if les: out.append("Your patches were returned before for these reasons; do not repeat them:\n" + "\n".join(f"- {x}" for x in les))
+    if root:
+        L.consolidate(root, m)
+        les = L.for_seat(root, seat or f"agent:{agent}")
+        if les: out.append("What this seat has learned; do not repeat these:\n" + "\n".join(f"- {l['text']} ({l['count']}×)" for l in les))
+        elif lessons(root, agent): out.append("Your patches were returned before for these reasons; do not repeat them:\n" + "\n".join(f"- {x}" for x in lessons(root, agent)))
     return "\n\n".join(out)

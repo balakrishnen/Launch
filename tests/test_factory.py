@@ -47,3 +47,20 @@ def test_guidance_carries_seat_rules_and_lessons(tmp_path):
               open(tmp_path / ".sethread" / "factory.json", "w"))
     g = F.guidance(m, str(tmp_path), "marketing/pricing")
     assert "$169" in g and "raise a handoff" in g and "<id>" in g and "2×" in g
+
+def test_seat_learns_from_reviews_and_checks_and_promotes_to_rules(tmp_path):
+    import json, os
+    from sethread.store import Patch, Op
+    from sethread.agents import learning as L
+    m = _m(); root = str(tmp_path); os.makedirs(tmp_path / ".sethread")
+    json.dump({"runs": [{"at": "2026-12-15 10:00", "results": [{"agent": "procurement", "patch": "p1", "verdict": "return", "lines": ["scope: requirements.R-27 belongs to TM-SE"]}]}]}, open(tmp_path / ".sethread" / "factory.json", "w"))
+    p = Patch(ops=[Op("add", "purchase_orders", "PO-9", {})], author="agent:procurement", rationale="buy")
+    L.record_feedback(root, p, "Grace Liu", "rejected", "Never split a PO to stay under an approval limit")
+    L.record_feedback(root, Patch(ops=[], author="user:bala", rationale="x"), "Grace Liu", "rejected", "ignored: not an agent")
+    cur = L.consolidate(root, m, force=True)
+    seat = F.seat_of(__import__("sethread.opmodel", fromlist=["x"]).get(m), "procurement")
+    ls = L.for_seat(root, seat)
+    assert ls[0]["kind"] == "human" and "split a PO" in ls[0]["text"] and any("<id>" in l["text"] for l in ls)
+    assert "split a PO" in F.guidance(m, root, "procurement")
+    L.set_status(root, seat, ls[0]["id"], "dismissed")
+    assert "split a PO" not in F.guidance(m, root, "procurement")
