@@ -1018,3 +1018,26 @@ FORMS.update({
     "monte_carlo_scenarios": ("Scenarios (Monte Carlo)", "The same Monte Carlo for each named scenario side by side, with the business case", monte_carlo_scenarios),
     "monte_carlo_business": ("Business case Monte Carlo", "NPV distribution and probability of paying back, with the drivers", monte_carlo_business),
 })
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Calibration (calibrate.py): physics-informed inverse problem on the lumped predictions, with identifiability
+
+def calibration(m):
+    from . import calibrate as CB
+    rows = []
+    for rid, req in m.get("requirements", {}).items():
+        if not (req.get("predict") or {}).get("expr"): continue
+        try: r = CB.calibrate(m, rid)
+        except ValueError as e: rows.append([rid, "", "", "", "", "", "", "", str(e)]); continue
+        rows.append([rid, f"{r['var']} {r['op']} {r['limit']:g}", f"{r['n_runs']} runs, {r['conditions']} condition set(s)", f"{r['measured_mean']:.4g}",
+                     f"{r['before']['mean']:.4g} (rms {r['before']['rms']:.3g})", f"{r['after']['mean']:.4g} (rms {r['after']['rms']:.3g})", f"{r['identifiable']} of {len(r['free'])}", "", "; ".join(r["verdict"])])
+        for p in r["params"]:
+            rows.append(["", p["ref"], "", "", f"prior {p['prior']:.4g} ± {p['prior_sd']:.3g}", f"calibrated {p['map']:.4g} ± {p['sd']:.3g}", f"{p['shift_sd']:+.1f} sd", f"{p['learned']:.0%}", p["basis"]])
+        for ref in r["free"]:
+            o = CB.calibrate(m, rid, free=[ref])
+            rows.append(["", f"only {ref} free", "", "", "", f"{o['params'][0]['map']:.4g} ± {o['params'][0]['sd']:.3g} (rms {o['after']['rms']:.3g})", f"{o['params'][0]['shift_sd']:+.1f} sd", "", "single-parameter explanation of the data"])
+    headers = ["Req", "Requirement / parameter", "Data", "Measured mean", "Model before (prior)", "Model after (calibrated)", "Identifiable / shift", "Learned from data", "Verdict / basis"]
+    return [("CALIBRATION: physics-informed inverse problem (data misfit + prior), with identifiability", len(headers))], headers, [7, 30, 20, 10, 22, 26, 12, 10, 90], rows
+
+FORMS.update({"calibration": ("Model calibration (inverse problem)", "Recover physical parameters from test data through the prediction formulas; says which ones the data can and cannot identify", calibration)})

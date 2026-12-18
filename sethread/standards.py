@@ -55,6 +55,8 @@ S = {
     "monte_carlo": ("Monte Carlo propagation of distributions (JCGM 101:2008, GUM Supplement 1); NASA-HDBK-7009 credibility via predicted vs measured", "partial", ["no correlation between inputs", "rank-correlation variance shares, not Sobol indices"], ""),
     "monte_carlo_scenarios": ("Scenario analysis with Monte Carlo per scenario (practice)", "practice", [], ""),
     "monte_carlo_business": ("Monte Carlo on the discounted cash flow (corporate finance practice)", "practice", [], ""),
+    "calibration": ("Bayesian (MAP) calibration with Laplace posterior; physics-informed inverse problem (Raissi et al., J. Comput. Phys. 378, 2019) on lumped models; ASME V&V 10/20 model validation", "partial",
+                    ["no model-form error term (Kennedy-O'Hagan)", "Laplace approximation, not MCMC"], ""),
     "cost": ("Company practice (should-cost BOM roll-up)", "practice", [], ""),
     "markets": ("Company practice (regulatory market-access matrix)", "practice", [], ""),
     "staffing": ("Company practice (resource plan)", "practice", [], ""),

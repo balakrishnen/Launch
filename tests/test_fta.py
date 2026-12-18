@@ -66,3 +66,23 @@ def test_monte_carlo_requirements_scenarios_business():
     assert sc["Low mains 108 V"]["reqs"]["R-02·predict"]["mean"] > sc["Baseline"]["reqs"]["R-02·predict"]["mean"]
     b = MC.business(m, 100); assert 0 <= b["npv_forward"]["p_positive"] <= 1
     for n in ("monte_carlo", "monte_carlo_scenarios", "monte_carlo_business"): assert F.FORMS[n][2](m)[3]
+
+
+def test_calibration_recovers_parameter_and_flags_unidentifiable():
+    from sethread.store import Store
+    from sethread import calibrate as CB, forms as F
+    m = Store("examples/brewmaster").load()
+    r = CB.calibrate(m, "R-02")
+    assert r["identifiable"] == 1 and r["verdict"] and r["after"]["rms"] < r["before"]["rms"] / 5   # one combination, fit fixed
+    v = CB.calibrate(m, "R-02", free=["UC-01.volume_ml"])["params"][0]
+    assert 1200 < v["map"] < 1350 and v["shift_sd"] < -5                                                  # 1.5 L assumption contradicted
+    # synthetic truth: runs at different mains voltages make heater power identifiable
+    import copy
+    mm = copy.deepcopy(m); mm["test_runs"] = {}
+    for i, v_ in enumerate([108, 114, 120, 126, 132] * 3):
+        cond = {"UC-01.mains_v": v_, "UC-01.inlet_temp_c": 22}
+        t = CB._predict(mm, mm["requirements"]["R-02"]["predict"]["expr"], {"P-TB.power_W": 1330.0, "UC-01.volume_ml": 1500, "UC-01.heater_eff": 0.95, "UC-01.heat_up_s": 55}, cond)
+        mm["test_runs"][f"RUN-{i}"] = {"test": "TST-02", "result": "pass", "metrics": {"brew_time_s": t}, "conditions": cond}
+    c = CB.calibrate(mm, "R-02", free=["P-TB.power_W", "UC-01.heat_up_s"], sigma_meas=1.0)
+    assert c["identifiable"] == 2 and abs(c["params"][0]["map"] - 1330) < 15
+    assert F.FORMS["calibration"][2](m)[3]

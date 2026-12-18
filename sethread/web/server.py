@@ -1002,6 +1002,23 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         S = W.get(pid); trees = F.fault_trees(S.store.load())
         if tid not in trees: raise HTTPException(404, "no such fault tree")
         return Response(FT.svg(trees[tid], None, trees), media_type="image/svg+xml")
+    @app.post("/api/p/{pid}/calibrate/{rid}")
+    def calibrate_req(pid: str, rid: str, body: dict | None = None, user: str = U):
+        """Calibrate one requirement's prediction to its test data. With apply: true, adopt the parameters the data actually
+        taught (nominal → calibrated value, uncertainty → posterior) as a patch approved by the caller, and record the basis."""
+        from .. import calibrate as CB
+        S = W.get(pid); m = S.store.load(); body = body or {}
+        try: r = CB.calibrate(m, rid, body.get("free"))
+        except ValueError as e: raise HTTPException(400, str(e))
+        if not body.get("apply"): return r
+        if r["identifiable"] < len(r["free"]) and not body.get("free"):
+            raise HTTPException(409, "the data cannot identify every free parameter; choose which to calibrate (free) first")
+        ops, unc = CB.apply_ops(m, r, body.get("only"))
+        if ops:
+            p = Patch(ops=ops, author=f"user:{user}", rationale=f"Calibrate {rid} to {r['n_runs']} test runs of {r['var']}", sources=[f"test_runs:{r['var']}"])
+            S.store.stage(p); S.store.approve(p.id, approver=user); S.emit("patch_applied", id=p.id, user=user)
+        m = S.store.load(); m["meta"]["uncertainty"] = unc; S.store.save(m); S.emit("model_changed")
+        return {**r, "applied": [o.id for o in ops]}
     @app.get("/api/p/{pid}/mc/npv.svg")
     def mc_npv_svg(pid: str, user: str = U):
         from .. import montecarlo as MC
