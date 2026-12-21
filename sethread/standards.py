@@ -57,6 +57,7 @@ S = {
     "monte_carlo_business": ("Monte Carlo on the discounted cash flow (corporate finance practice)", "practice", [], ""),
     "calibration": ("Bayesian (MAP) calibration with Laplace posterior; physics-informed inverse problem (Raissi et al., J. Comput. Phys. 378, 2019) on lumped models; ASME V&V 10/20 model validation", "partial",
                     ["no model-form error term (Kennedy-O'Hagan)", "Laplace approximation, not MCMC"], ""),
+    "evidence_freshness": ("Verification status against configuration baseline (EIA-649C configuration status accounting; ISO/IEC/IEEE 15288 verification process)", "practice", [], ""),
     "cost": ("Company practice (should-cost BOM roll-up)", "practice", [], ""),
     "markets": ("Company practice (regulatory market-access matrix)", "practice", [], ""),
     "staffing": ("Company practice (resource plan)", "practice", [], ""),

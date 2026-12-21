@@ -64,3 +64,14 @@ def test_seat_learns_from_reviews_and_checks_and_promotes_to_rules(tmp_path):
     assert "split a PO" in F.guidance(m, root, "procurement")
     L.set_status(root, seat, ls[0]["id"], "dismissed")
     assert "split a PO" not in F.guidance(m, root, "procurement")
+
+def test_stale_evidence_is_flagged_and_blocks_a_pass():
+    from sethread.store import Patch, Op
+    from sethread import evidence as E
+    m = _m(); r = {x["req"]: x for x in E.freshness(m)["rows"]}
+    assert r["R-04"]["status"] == "stale" and "ECO-004" in r["R-04"]["why"][0]
+    assert any(t["type"] == "stale_evidence" and t["agent"] == "verification" for t in F.queue(m))
+    v = F.verify(m, Patch(ops=[Op("update", "tests", "TST-05", {"status": "passed"})], author="agent:verification", rationale="t"))
+    assert v["verdict"] == "return" and any("predates the current design" in l for l in v["lines"])
+    m["test_runs"]["RUN-NEW"] = {"test": "TST-05", "date": "2026-12-01", "result": "pass", "metrics": {}, "rev": "PVT"}
+    assert {x["req"]: x for x in E.freshness(m)["rows"]}["R-04"]["status"] == "current"

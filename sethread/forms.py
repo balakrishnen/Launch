@@ -1041,3 +1041,16 @@ def calibration(m):
     return [("CALIBRATION: physics-informed inverse problem (data misfit + prior), with identifiability", len(headers))], headers, [7, 30, 20, 10, 22, 26, 12, 10, 90], rows
 
 FORMS.update({"calibration": ("Model calibration (inverse problem)", "Recover physical parameters from test data through the prediction formulas; says which ones the data can and cannot identify", calibration)})
+
+
+def evidence_freshness(m):
+    from . import evidence as E
+    r = E.freshness(m); rows = []
+    for x in r["rows"]:
+        rows.append([x["req"], x["status"].upper(), ", ".join(x["tests"]), ", ".join(f"{t}: {d or 'never'}" for t, d in x["latest"].items()), x["last_change"] or "none", "; ".join(x["why"]), ", ".join(x["parts"][:8])])
+    c = r["counts"]
+    title = f"EVIDENCE FRESHNESS: {c['current']} current, {c['stale']} stale, {c['failing']} failing, {c['not run']} not run" + (f"  ·  claimed verified but not current: {', '.join(r['claimed_but_not_current'])}" if r["claimed_but_not_current"] else "")
+    headers = ["Req", "Evidence", "Tests", "Latest passing run", "Latest design change", "Why", "Parts that realise it"]
+    return [(title, len(headers))], headers, [7, 9, 14, 26, 30, 70, 40], rows
+
+FORMS.update({"evidence_freshness": ("Evidence freshness", "Which verifications were run on the current design, and which predate a released change", evidence_freshness)})

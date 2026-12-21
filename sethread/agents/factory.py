@@ -17,7 +17,7 @@ from . import org as O
 ROLE_ROUTES = {
     "derivation_failed": ["analysis"], "suspect_link": ["verification"], "procurement_late": ["procurement"], "supplier_ppm_over": ["supplier_quality"],
     "field_event_open": ["field_quality"], "cost_over_target": ["finance"], "market_blocked": ["sales"], "claim_unapproved": ["legal"],
-    "orphan_part": ["people/org"], "gate_upcoming": ["program"], "part_revision_changed": ["verification", "risk"], "ppap_resubmission": ["supplier_quality"],
+    "orphan_part": ["people/org"], "gate_upcoming": ["program"], "part_revision_changed": ["verification", "risk"], "stale_evidence": ["verification"], "ppap_resubmission": ["supplier_quality"],
 }
 GAP_ROUTES = {"needs_without_requirements": "requirements", "regulations_without_requirements": "requirements", "requirements_not_realized_by_function": "logical",
               "functions_not_in_logical_component": "logical", "functions_in_multiple_logical_components": "logical", "logical_components_without_parts": "physical",
@@ -133,7 +133,7 @@ def _program(m):
 # every event type the detectors can raise (gap:* and deliverable_missing:* are families)
 DETECTED = {"derivation_failed", "claim_requirement_failing", "suspect_link", "claim_unsupported", "claim_unapproved", "npv_negative", "margin_below_target",
             "cost_over_target", "capacity_short", "procurement_late", "supplier_ppm_over", "market_blocked", "field_event_open", "severe_field_event",
-            "orphan_part", "interface_without_joint_review", "gate_upcoming", "warranty_assumed", "part_revision_changed", "ppap_resubmission"}
+            "orphan_part", "interface_without_joint_review", "gate_upcoming", "warranty_assumed", "part_revision_changed", "ppap_resubmission", "stale_evidence"}
 # triggers agents declare whose detectors are not built yet (they wake through their other triggers until then)
 PENDING_TRIGGERS = {"needs_changed", "gate_moved", "claims_changed", "hazard_without_warning", "po_received", "tool_kicked_off", "supplier_added",
                     "incoterm_missing", "high_ap_without_troubleshooting", "team_overloaded"}
@@ -150,7 +150,14 @@ def _plm(m):
             if p.get("ppap"): out.append(_ev("ppap_resubmission", f"{k} changed revision after PPAP: re-submit or confirm the change does not affect PPAP elements", [k], "", 1))
     return out
 
-DETECTORS = [_plm, _engineering, _claims, _business, _quality_service, _people, _program]
+def _evidence(m):
+    from .. import evidence as E
+    r = E.freshness(m); out = []
+    for x in r["rows"]:
+        if x["status"] == "stale": out.append(_ev("stale_evidence", f"{x['req']} verified on a superseded design: " + "; ".join(x["why"])[:220], [x["req"], *x["tests"], *x["parts"][:4]], "repeat the tests on the current build", 1))
+    return out
+
+DETECTORS = [_evidence, _plm, _engineering, _claims, _business, _quality_service, _people, _program]
 
 def events(m) -> list[dict]:
     out = []
@@ -235,6 +242,11 @@ def verify(m: dict, patch, agent: str | None = None) -> dict:
             v = {**m.get("capa", {}).get(o.id, {}), **(o.value or {})}; t = v.get("verification") or v.get("verify_test")
             ok = t and any(r.get("test") == t and r.get("result") == "pass" for r in m2.get("test_runs", {}).values())
             if not ok: lines.append(f"evidence: capa {o.id} closed without a passing verification test")
+    from .. import evidence as EV
+    for o in patch.ops:
+        if o.kind == "tests" and (o.value or {}).get("status") in ("passed", "verified"):
+            ok, why = EV.test_is_current(m2, o.id)
+            if not ok: lines.append(f"evidence: test {o.id} marked passed but its evidence predates the current design: {why}")
     checks.append("evidence")
     # 6 decisions reserved for people, routed by the operating model's decision rights and spend limits
     from .. import opmodel as OM
