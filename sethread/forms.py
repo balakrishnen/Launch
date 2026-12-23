@@ -1054,3 +1054,21 @@ def evidence_freshness(m):
     return [(title, len(headers))], headers, [7, 9, 14, 26, 30, 70, 40], rows
 
 FORMS.update({"evidence_freshness": ("Evidence freshness", "Which verifications were run on the current design, and which predate a released change", evidence_freshness)})
+
+
+def agent_oversight(m):
+    """Needs the store for patch history; form() passes the model only, so the store is found through the project registry when served."""
+    from .agents import oversight as OV
+    st = _STORE.get("store")
+    if st is None: return [("AGENT OVERSIGHT", 4)], ["Item", "Detail", "Agents", "Count"], [30, 80, 30, 8], [["(open from a project)", "", "", ""]]
+    r = OV.review(m, st, _STORE.get("root")); rows = []
+    rows.append(["Traffic", f"{r['messages']} agent messages from {r['agents']} agents", "", ""])
+    for j in r["jargon"]: rows.append(["Emerging jargon", f"'{j['term']}': define it in meta.glossary or stop using it", ", ".join(j["agents"]), j["uses"]])
+    for f in r["flagged"][:40]: rows.append(["Flagged message", f"{f['issue']}: {f['text'][:160]}", f["agent"], f.get("patch", "")])
+    for p in r["pingpong"]: rows.append(["Ping-pong", f"{' and '.join(p['teams'])} handed {', '.join(p['elements']) or 'the same work'} back and forth", "", p["handoffs"]])
+    for c in r["contact"]: rows.append(["Human contact", f"{c['reached_a_person']} of {c['messages']} messages reached a person ({c['share']:.0%})" + ("  · works only with agents" if c["agent"] in r["isolated"] else ""), c["agent"], c["messages"]])
+    headers = ["Item", "Detail", "Agents", "Count"]
+    return [("AGENT OVERSIGHT: readability, rule provenance, ping-pong and human contact of agent traffic", len(headers))], headers, [18, 110, 34, 10], rows
+
+_STORE: dict = {}
+FORMS.update({"agent_oversight": ("Agent oversight", "Agent-to-agent traffic: coined jargon, rules cited without a source, ping-pong, and how much reaches a person", agent_oversight)})

@@ -75,3 +75,17 @@ def test_stale_evidence_is_flagged_and_blocks_a_pass():
     assert v["verdict"] == "return" and any("predates the current design" in l for l in v["lines"])
     m["test_runs"]["RUN-NEW"] = {"test": "TST-05", "date": "2026-12-01", "result": "pass", "metrics": {}, "rev": "PVT"}
     assert {x["req"]: x for x in E.freshness(m)["rows"]}["R-04"]["status"] == "current"
+
+def test_oversight_flags_jargon_unsourced_rules_and_isolation(tmp_path):
+    import shutil
+    from sethread.store import Store, Patch, Op
+    from sethread.agents import oversight as OV
+    shutil.copytree("examples/brewmaster", tmp_path / "bm"); st = Store(str(tmp_path / "bm"))
+    for a in ("procurement", "supply_chain/planning"):
+        for i in range(3):
+            p = Patch(ops=[Op("add", "work_items", f"WI-X{a[:3]}{i}", {"title": "Run the QUALGATE sweep on PO_staging per FlowLock", "owner": "Grace Liu", "status": "open"})],
+                      author=f"agent:{a}", rationale="Not allowed to release without a QUALGATE pass"); st.stage(p)
+    r = OV.review(st.load(), st)
+    assert any(j["term"] == "QUALGATE" and len(j["agents"]) == 2 for j in r["jargon"])
+    assert any("no source" in f["issue"] for f in r["flagged"]) and "procurement" in r["isolated"]
+    assert "plain words" in F.guidance(_m(), "", "procurement")

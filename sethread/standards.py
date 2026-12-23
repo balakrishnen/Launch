@@ -58,6 +58,7 @@ S = {
     "calibration": ("Bayesian (MAP) calibration with Laplace posterior; physics-informed inverse problem (Raissi et al., J. Comput. Phys. 378, 2019) on lumped models; ASME V&V 10/20 model validation", "partial",
                     ["no model-form error term (Kennedy-O'Hagan)", "Laplace approximation, not MCMC"], ""),
     "evidence_freshness": ("Verification status against configuration baseline (EIA-649C configuration status accounting; ISO/IEC/IEEE 15288 verification process)", "practice", [], ""),
+    "agent_oversight": ("Agent traffic oversight (practice): plain-language communication, rule provenance, human contact", "practice", ["coined-term detection is heuristic"], ""),
     "cost": ("Company practice (should-cost BOM roll-up)", "practice", [], ""),
     "markets": ("Company practice (regulatory market-access matrix)", "practice", [], ""),
     "staffing": ("Company practice (resource plan)", "practice", [], ""),

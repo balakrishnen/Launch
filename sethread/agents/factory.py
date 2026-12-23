@@ -364,9 +364,10 @@ def guidance(m, root: str, agent: str) -> str:
     """The seat's plain-English rules, then what the seat has learned (people's review reasons first, then check failures)."""
     from .. import opmodel as OM
     from . import learning as L
+    from . import oversight as OV
     om = OM.get(m); seat = seat_of(om, agent); r = om["roles"].get(seat or "", {})
     rules = [x for x in (r.get("rules") or []) if x.strip()]
-    out = []
+    out = [OV.STYLE]
     if rules: out.append(f"Rules from {r.get('holder') or 'the seat holder'} ({r.get('title')}), follow them exactly:\n" + "\n".join(f"- {x}" for x in rules))
     if root:
         L.consolidate(root, m)

@@ -860,6 +860,7 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def form(pid: str, name: str, user: str = U):
         S = W.get(pid)
         if name not in forms.FORMS: raise HTTPException(404)
+        forms._STORE.update(store=S.store, root=S.root)
         return forms.form(S.store.load(), name)
 
     @app.get("/api/p/{pid}/history")
