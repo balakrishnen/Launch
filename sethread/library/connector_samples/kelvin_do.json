@@ -1,0 +1,285 @@
+{
+ "parts": [
+  {
+   "reference": "U1",
+   "value": "STM32G071KBU6",
+   "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm",
+   "fields": {
+    "MPN": "STM32G071KBU6",
+    "Manufacturer": "STMicroelectronics"
+   }
+  },
+  {
+   "reference": "PS1",
+   "value": "HLK-PM01",
+   "footprint": "Converter_ACDC:Converter_ACDC_HiLink_HLK-PMxx",
+   "fields": {
+    "MPN": "HLK-PM01",
+    "Manufacturer": "Hi-Link"
+   }
+  },
+  {
+   "reference": "Q1",
+   "value": "BTA16-600BW",
+   "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+   "fields": {
+    "MPN": "BTA16-600BWRG",
+    "Manufacturer": "STMicroelectronics"
+   }
+  },
+  {
+   "reference": "U4",
+   "value": "MOC3063",
+   "footprint": "Package_DIP:DIP-6_W7.62mm",
+   "fields": {
+    "MPN": "MOC3063M",
+    "Manufacturer": "onsemi"
+   }
+  },
+  {
+   "reference": "C1",
+   "value": "100nF X2",
+   "footprint": "Capacitor_THT:C_Rect_L18.0mm_W5.0mm_P15.00mm",
+   "fields": {
+    "MPN": "B32922C3104M",
+    "Manufacturer": "TDK"
+   }
+  },
+  {
+   "reference": "C2",
+   "value": "100nF X2",
+   "footprint": "Capacitor_THT:C_Rect_L18.0mm_W5.0mm_P15.00mm",
+   "fields": {
+    "MPN": "B32922C3104M",
+    "Manufacturer": "TDK"
+   }
+  },
+  {
+   "reference": "C3",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C4",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C5",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C6",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C7",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C8",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C9",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "C10",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC",
+    "Manufacturer": "Samsung"
+   }
+  },
+  {
+   "reference": "R1",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R2",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R3",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R4",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R5",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R6",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R7",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R8",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R9",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R10",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R11",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "R12",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo"
+   }
+  },
+  {
+   "reference": "RV1",
+   "value": "S10K275",
+   "footprint": "Varistor:RV_Disc_D12mm_W4.2mm_P7.5mm",
+   "fields": {
+    "MPN": "B72210S0271K101",
+    "Manufacturer": "TDK",
+    "DNP": "1"
+   }
+  },
+  {
+   "reference": "J1",
+   "value": "NTC",
+   "footprint": "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical",
+   "fields": {
+    "MPN": "B2B-XH-A",
+    "Manufacturer": "JST"
+   }
+  }
+ ],
+ "drc": {
+  "errors": 3,
+  "warnings": 5,
+  "rules": {
+   "clearance": {
+    "count": 2,
+    "severity": "error"
+   },
+   "silk_overlap": {
+    "count": 5,
+    "severity": "warning"
+   },
+   "creepage_mains": {
+    "count": 1,
+    "severity": "error"
+   }
+  }
+ },
+ "erc": {
+  "errors": 0,
+  "warnings": 1,
+  "rules": {
+   "pin_not_driven": {
+    "count": 1,
+    "severity": "warning"
+   }
+  }
+ }
+}

@@ -42,6 +42,8 @@ TOOLS = [  # the tool catalog: Launch apps (built in) and integrations (drivers)
      "config": {"url": "https://cad.onshape.com", "access_key": "", "secret_key": "", "document_id": "", "workspace_or_version": "", "element_id": ""}},
     {"id": "cad_copilot", "name": "CAD copilot (MecAgent, Zoo, Studio) ← CAD brief from the graph, native CAD/STEP back as attachment", "kind": "integration", "category": "CAD | Mechanical", "via": "copilot", "default": True, "config": {}},
     {"id": "kicad", "name": "KiCad netlist in, netlist and board brief out", "kind": "integration", "category": "CAD | Electrical", "via": "standard", "default": True},
+    {"id": "kelvin", "name": "Kelvin (open-source KiCad 10 editor) via its MCP server: electrical BOM by MPN with refdes, DRC/ERC as findings (read-side sync)", "kind": "integration", "category": "CAD | Electrical", "via": "mcp", "default": False,
+     "config": {"command": "kelvin", "project": "", "pcba_part": "P-MAIN"}},
     {"id": "altium", "name": "Altium 365 (BOM, parameters, release)", "kind": "integration", "category": "CAD | Electrical", "via": "native", "default": False, "config": {"url": ""}, "status": "planned"},
     {"id": "eda_copilot", "name": "Electronics copilot (CopperPilot, Quilter, Flux) ← board brief from the graph, schematic/BOM back", "kind": "integration", "category": "CAD | Electrical", "via": "copilot", "default": True, "config": {}, "status": "planned"},
     {"id": "harness", "name": "Wire harness tool (HarnessHive via MCP) ← wire list from the interfaces, harness + BOM + formboard back", "kind": "integration", "category": "CAD | Electrical", "via": "mcp", "default": True, "config": {"mcp_url": ""}},

@@ -166,7 +166,92 @@ def arena_fetch(cfg: dict, http: Http) -> dict:
         try: http.request("PUT", f"{base}/logout", H)
         except Exception: pass
 
-CONNECTORS = {"onshape": onshape_fetch, "arena": arena_fetch}
+# ---------------------------------------------------------------------------------------------------------------------
+# MCP over stdio (any MCP server; first used for Kelvin, the open-source KiCad 10 editor with an agent interface)
+
+class McpStdio:
+    """Minimal MCP 2025-06-18 client over stdio: one JSON-RPC message per line. `transport(method, params)` replaces the
+    process in tests and demo mode."""
+    def __init__(self, command: list[str], cwd: str | None = None, transport=None, timeout: int = 300):
+        self.transport = transport; self.id = 0; self.proc = None; self.timeout = timeout
+        if not transport:
+            import subprocess
+            self.proc = subprocess.Popen(command, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "launch", "version": "1"}})
+        self.notify("notifications/initialized")
+    def notify(self, method, params=None):
+        if self.proc: self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": method, **({"params": params} if params else {})}) + "\n"); self.proc.stdin.flush()
+    def call(self, method, params=None):
+        if self.transport: return self.transport(method, params or {})
+        self.id += 1; rid = self.id
+        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": rid, "method": method, "params": params or {}}) + "\n"); self.proc.stdin.flush()
+        t0 = time.time()
+        while time.time() - t0 < self.timeout:
+            line = self.proc.stdout.readline()
+            if not line: raise ConnectorError(f"MCP server closed during {method}")
+            msg = json.loads(line)
+            if msg.get("id") != rid: continue                       # progress notifications and the like
+            if "error" in msg: raise ConnectorError(f"{method}: {msg['error'].get('message', msg['error'])}")
+            return msg.get("result") or {}
+        raise ConnectorError(f"{method}: no reply in {self.timeout} s")
+    def tool(self, name, args):
+        r = self.call("tools/call", {"name": name, "arguments": args})
+        if r.get("isError"): raise ConnectorError(f"{name}: " + " ".join(c.get("text", "") for c in r.get("content", [])))
+        if r.get("structuredContent") is not None: return r["structuredContent"]
+        text = "\n".join(c.get("text", "") for c in r.get("content", []) if c.get("type") == "text")
+        return _json_in(text)
+    def close(self):
+        if self.proc:
+            try: self.proc.stdin.close(); self.proc.wait(timeout=5)
+            except Exception: self.proc.kill()
+
+def _json_in(text: str):
+    """A tool's reply text may carry prose around the JSON the script returned; take the first complete JSON value."""
+    dec = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch in "{[":
+            try: return dec.raw_decode(text[i:])[0]
+            except ValueError: continue
+    return {"text": text}
+
+KELVIN_SCRIPT = ("const parts = kelvin.find({kind: 'part', fields: true, limit: 5000}); "
+                 "const drc = kelvin.drc(); let erc = null; try { erc = kelvin.erc(); } catch (e) { erc = {error: String(e)}; } "
+                 "return {parts, drc: {errors: drc.errors, warnings: drc.warnings, rules: drc.rules}, erc: erc && {errors: erc.errors, warnings: erc.warnings, rules: erc.rules}};")
+
+def kelvin_fetch(cfg: dict, http=None, mcp=None) -> dict:
+    """Electrical BOM and DRC/ERC state from a KiCad 10 project through Kelvin's MCP server (`kelvin mcp`, tools open/search/do/render).
+    Parts are grouped by MPN (or value + footprint) under the PCBA part named in pcba_part; DRC and ERC rules become findings."""
+    if not cfg.get("project"): raise ConnectorError("Kelvin needs project (folder, .kicad_pro or .kicad_pcb) and command (path to the kelvin CLI), plus pcba_part (the Launch part the board is)")
+    c = mcp or McpStdio([cfg.get("command") or "kelvin", "mcp"], cwd=cfg.get("cwd"))
+    try:
+        res = c.tool("do", {"path": cfg["project"], "code": KELVIN_SCRIPT})
+    finally:
+        if not mcp: c.close()
+    parts = res.get("parts") or res.get("answer", {}).get("parts") or []
+    board = cfg.get("pcba_part") or "P-MAIN"; groups = {}
+    for p in parts:
+        f = {str(k).lower(): v for k, v in (p.get("fields") or p.get("properties") or {}).items()}
+        if str(f.get("dnp", p.get("dnp", ""))).lower() in ("1", "true", "yes", "dnp"): continue
+        mpn = f.get("mpn") or f.get("manufacturer part number") or f.get("partnumber") or ""
+        key = mpn or f"{p.get('value', '')}|{p.get('footprint', '')}"
+        g = groups.setdefault(key, {"ext_id": f"kelvin:{key}", "number": mpn, "name": f"{p.get('value', '')} {('(' + str(p.get('footprint', '')).split(':')[-1] + ')') if p.get('footprint') else ''}".strip(),
+                                    "rev": "", "state": "design", "released": True, "qty": 0.0, "refs": [], "material": "", "vendor": f.get("manufacturer", ""),
+                                    "description": f.get("description", ""), "mass_kg": None, "parent_ext": "kelvin:board", "parent_number": None, "category": "electronic component", "url": ""})
+        g["qty"] += 1; g["refs"].append(p.get("reference") or p.get("ref") or "")
+    items = [{"ext_id": "kelvin:board", "number": cfg.get("pcba_number", ""), "name": cfg.get("pcba_name", board), "rev": cfg.get("pcba_rev", ""), "state": "design", "released": True,
+              "qty": 1.0, "material": "", "vendor": "", "description": "", "mass_kg": None, "parent_ext": None, "parent_number": None, "url": "", "match_part": board}]
+    for g in groups.values(): g["refdes"] = ",".join(sorted(r for r in g["refs"] if r)); items.append(g)
+    findings = []
+    for which in ("drc", "erc"):
+        r = res.get(which) or {}
+        for rule, n in (r.get("rules") or {}).items():
+            cnt = n if isinstance(n, int) else (n.get("count") if isinstance(n, dict) else len(n) if isinstance(n, list) else 1)
+            sev = (n.get("severity") if isinstance(n, dict) else None) or "error"
+            if cnt: findings.append({"id": f"{which}:{rule}", "title": f"{which.upper()} {rule}: {cnt} on {board}", "severity": "major" if sev == "error" else "minor", "count": cnt, "element": board})
+    return {"source": "kelvin", "items": items, "changes": [], "findings": findings, "origin": f"kelvin:{cfg['project']}",
+            "summary": {"drc_errors": (res.get("drc") or {}).get("errors"), "erc_errors": (res.get("erc") or {}).get("errors"), "parts": len(parts)}}
+
+CONNECTORS = {"onshape": onshape_fetch, "arena": arena_fetch, "kelvin": kelvin_fetch}
 CHANGE_STATUS = {"OPEN": "draft", "UNSUBMITTED": "draft", "SUBMITTED": "in review", "IN_REVIEW": "in review", "APPROVED": "approved", "EFFECTIVE": "released",
                  "COMPLETED": "released", "REJECTED": "rejected", "CANCELED": "cancelled", "CANCELLED": "cancelled"}
 
@@ -177,12 +262,18 @@ def _slug(s): return re.sub(r"[^A-Za-z0-9]+", "-", s or "").strip("-").upper()[:
 
 def _match(model, rec, source):
     parts = model.get("parts", {})
+    if rec.get("match_part") in parts: return rec["match_part"]
     for k, p in parts.items():
         pl = p.get("plm") or {}
         if pl.get("source") == source and pl.get("id") == rec["ext_id"]: return k
     if rec.get("number"):
         for k, p in parts.items():
             if (p.get("plm") or {}).get("number") == rec["number"] or (p.get("attrs") or {}).get("part_number") == rec["number"]: return k
+    if rec.get("number"):          # manufacturer part number: exact, or the model holds the base number (BTA16-600BW vs BTA16-600BWRG)
+        n = rec["number"].upper()
+        for k, p in parts.items():
+            mp = str((p.get("attrs") or {}).get("mpn") or "").upper()
+            if mp and (n == mp or (len(mp) >= 6 and n.startswith(mp))): return k
     for k, p in parts.items():
         if rec.get("name") and (p.get("name") or "").strip().lower() == rec["name"].lower(): return k
     return None
@@ -215,7 +306,8 @@ def plan(model: dict, records: dict, rules: dict | None = None, author: str = "c
             pid = "P-" + (_slug(rec["number"]) or _slug(rec["name"]))
             while pid in model.get("parts", {}) or any(o.id == pid for o in ops): pid += "X"
             attrs = {k: v for k, v in (("material", rec.get("material")), ("mass_g", rec["mass_kg"] * 1000 if rec.get("mass_kg") else None), ("rev", rec["rev"]),
-                                        ("qty", rec["qty"] if rec["qty"] != 1 else None), ("description", rec.get("description"))) if v}
+                                        ("qty", rec["qty"] if rec["qty"] != 1 else None), ("description", rec.get("description")), ("refdes", rec.get("refdes")),
+                                        ("mpn", rec.get("number") if src == "kelvin" else None), ("manufacturer", rec.get("vendor") if src == "kelvin" else None)) if v}
             cat = (rec.get("category") or "").lower()
             disc = "electrical" if any(w in cat for w in ("pcb", "electr", "cable", "harness")) or rec["name"].lower().startswith(("capacitor", "resistor", "x2 ", "surge")) or " uf" in rec["name"].lower() else "mechanical"
             ops.append(Op("add", "parts", pid, {"name": rec["name"], "type": rec.get("category") or rec.get("description") or rec["name"], "attrs": attrs, "plm": plm, "make_buy": "buy" if rec.get("vendor") or src == "arena" and rec.get("category", "").lower().startswith(("purchased", "buy", "commercial")) else "make",
@@ -229,8 +321,9 @@ def plan(model: dict, records: dict, rules: dict | None = None, author: str = "c
                 if prev != "-": plm["rev_from"] = prev; plm["reviewed"] = False      # the factory raises a review ticket until someone clears it
                 imp = impact(model, pid)
                 if imp and prev != "-": why.append(f"review: {', '.join(imp[:8])}{'…' if len(imp) > 8 else ''}")
-            if old.get("state") != rec["state"]: why.append(f"state {old.get('state') or '-'} → {rec['state']}")
+            if old.get("state") != rec["state"] and src != "kelvin": why.append(f"state {old.get('state') or '-'} → {rec['state']}")
             if rec["qty"] != 1 and attrs.get("qty") != rec["qty"]: attrs["qty"] = rec["qty"]; why.append(f"qty {rec['qty']:g}")
+            if rec.get("refdes") and attrs.get("refdes") != rec["refdes"]: attrs["refdes"] = rec["refdes"]; why.append(f"refdes {rec['refdes'][:40]}")
             for f, v in (("material", rec.get("material")), ("mass_g", rec["mass_kg"] * 1000 if rec.get("mass_kg") else None)):
                 if not v: continue
                 if attrs.get(f) in (None, ""): attrs[f] = v; why.append(f"{f} from {src}")
@@ -269,6 +362,17 @@ def plan(model: dict, records: dict, rules: dict | None = None, author: str = "c
             if cur.get("status") != st or sorted(cur.get("affected") or []) != sorted(set((cur.get("affected") or []) + affected)):
                 ops.append(Op("update", "change_orders", cid, {"status": st, "affected": sorted(set((cur.get("affected") or []) + affected)), "plm": plm}))
                 rows.append({"action": "update", "ref": c["number"], "part": cid, "why": f"status {cur.get('status')} → {st}"})
+    # check results from the design tool (DRC/ERC) become findings; a rule that no longer fires closes its finding
+    if "findings" in records:
+        seen = set()
+        for f in records["findings"]:
+            fid = "FD-" + _slug(f"{src}-{f['id']}")[:28]; seen.add(fid); cur = model.get("findings", {}).get(fid)
+            val = {"title": f["title"], "severity": f["severity"], "status": "open", "element": f.get("element", ""), "source": src, "owner": "", "action": "", "due": "", "closed": ""}
+            if not cur: ops.append(Op("add", "findings", fid, val)); rows.append({"action": "add", "ref": f["id"], "part": fid, "why": f["title"]})
+            elif cur.get("title") != f["title"] or cur.get("status") != "open": ops.append(Op("update", "findings", fid, {"title": f["title"], "status": "open", "closed": ""})); rows.append({"action": "update", "ref": f["id"], "part": fid, "why": f["title"]})
+        for fid, cur in model.get("findings", {}).items():
+            if cur.get("source") == src and fid not in seen and cur.get("status") != "closed":
+                ops.append(Op("update", "findings", fid, {"status": "closed", "closed": now[:10], "action": f"no longer reported by {src}"})); rows.append({"action": "update", "ref": fid, "part": fid, "why": f"closed: {src} no longer reports it"})
     counts = {a: sum(1 for r in rows if r["action"] == a) for a in ("add", "update", "unchanged", "conflict", "skipped")}
     patch = Patch(ops=ops, author=author, rationale=f"Sync from {src}: {counts['add']} new, {counts['update']} updated, {counts['conflict']} conflicts left for review",
                   sources=[records.get("origin", src)]) if ops else None
@@ -282,6 +386,13 @@ def _sample(name):
     return json.load(open(os.path.join(os.path.dirname(__file__), "library", "connector_samples", name)))
 
 def demo_transport(name: str):
+    if name == "kelvin":
+        K = _sample("kelvin_do.json")
+        def t(method, params):
+            if method == "initialize": return {"protocolVersion": "2025-06-18", "serverInfo": {"name": "kelvin", "version": "0.2.2"}}
+            if method == "tools/call" and params.get("name") == "do": return {"content": [{"type": "text", "text": "answer:\n" + json.dumps(K)}]}
+            return {}
+        return t
     if name == "onshape":
         return lambda method, url, headers, body: _sample("onshape_bom.json")
     A = _sample("arena.json")
@@ -300,13 +411,17 @@ def demo_transport(name: str):
     return t
 
 DEMO_CONFIG = {"onshape": {"url": "demo:", "access_key": "demo", "secret_key": "demo", "document_id": "d0c1", "workspace_or_version": "v/v9", "element_id": "e1"},
+               "kelvin": {"project": "demo:main_board.kicad_pro", "pcba_part": "P-MAIN"},
                "arena": {"url": "demo:", "email": "demo", "password": "demo", "workspace_id": "898989", "top_item_number": "BM1-0001"}}
 
 def sync(model, name: str, cfg: dict, rules: dict | None = None, transport=None) -> dict:
     if name not in CONNECTORS: raise ConnectorError(f"unknown connector {name}")
-    if str(cfg.get("url", "")).startswith("demo:"):
+    if str(cfg.get("url", cfg.get("project", ""))).startswith("demo:"):
         cfg = {**DEMO_CONFIG[name], **{k: v for k, v in cfg.items() if v}}; transport = transport or demo_transport(name)
     http = Http(transport)
+    if name == "kelvin":
+        mcp = McpStdio([], transport=transport) if transport else None
+        recs = kelvin_fetch(cfg, mcp=mcp); out = plan(model, recs, rules, author=f"connector:{name}"); out["calls"] = 1; out["summary"] = recs.get("summary"); return out
     recs = CONNECTORS[name](cfg, http)
     out = plan(model, recs, rules, author=f"connector:{name}"); out["calls"] = len(http.calls)
     return out

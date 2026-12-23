@@ -71,3 +71,34 @@ def test_revision_change_raises_review_tickets_until_cleared():
     assert any(t["agent"] == "verification" and "P-TB" in t["elements"] for t in q) and any(t["agent"] == "supplier_quality" for t in q)
     m2["parts"]["P-TB"]["plm"]["reviewed"] = True
     assert not any("P-TB" == t["elements"][0] for t in F.queue(m2) if t["type"] == "part_revision_changed")
+
+def test_kelvin_demo_maps_bom_by_mpn_and_drc_to_findings():
+    out = C.sync(_m(), "kelvin", {"project": "demo:"})
+    rows = {r["ref"]: r for r in out["rows"]}
+    assert rows["BTA16-600BWRG"]["part"] == "P-TRIAC" and rows["STM32G071KBU6"]["part"] == "P-MCU"
+    assert "B72210S0271K101" not in rows                                     # DNP varistor skipped
+    res = next(o for o in out["patch"].ops if o.op == "add" and (o.value.get("plm") or {}).get("number") == "RC0603FR-0710KL")
+    assert res.value["attrs"]["qty"] == 12 and res.value["parent"] == "P-MAIN"
+    assert any(o.kind == "findings" and "creepage" in o.value["title"] for o in out["patch"].ops)
+    st = Store("examples/brewmaster"); m2 = st.apply_ops(_m(), out["patch"].ops)
+    import json as _j
+    k = _j.load(open(os.path.join(FX, "kelvin_do.json"))); k["drc"]["rules"].pop("creepage_mains")
+    again = C.plan(m2, {**C.kelvin_fetch({"project": "x", "pcba_part": "P-MAIN"}, mcp=C.McpStdio([], transport=lambda m_, p: {"content": [{"type": "text", "text": _j.dumps(k)}]} if m_ == "tools/call" else {})), "source": "kelvin"})
+    assert any(r["part"] == "FD-KELVIN-DRC-CREEPAGE-MAIN" and "closed" in r["why"] for r in again["rows"])
+
+def test_mcp_stdio_client_speaks_line_delimited_jsonrpc(tmp_path):
+    srv = tmp_path / "srv.py"
+    srv.write_text("""import sys, json
+for line in sys.stdin:
+    m = json.loads(line)
+    if "id" not in m: continue
+    if m["method"] == "initialize": r = {"protocolVersion": "2025-06-18"}
+    elif m["method"] == "tools/call": r = {"content": [{"type": "text", "text": "done: " + json.dumps({"echo": m["params"]["arguments"]})}]}
+    else: r = {}
+    sys.stdout.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/progress", "params": {}}) + "\\n")
+    sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": r}) + "\\n"); sys.stdout.flush()
+""")
+    import sys
+    c = C.McpStdio([sys.executable, "-I", str(srv)])
+    assert c.tool("do", {"code": "x"}) == {"echo": {"code": "x"}}
+    c.close()

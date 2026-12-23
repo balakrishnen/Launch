@@ -154,7 +154,7 @@ function ToolSync() {
     <h2>Sync from your CAD and PLM</h2>
     <div className="muted small" style={{ marginBottom: 10, maxWidth: 820 }}>Brings part numbers, revisions, release state, BOM structure and change orders into the model. The source owns those fields; Launch keeps its own engineering data, and a value that differs (material, mass, parent) is listed as a conflict instead of overwritten. Nothing is written until you stage or apply it.</div>
     <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      {list.map(c => <button key={c.id} className="btn" disabled={!c.enabled || !!busy} title={c.enabled ? '' : 'Enable it under Organization > Tools'} onClick={() => preview(c.id)}>{busy === c.id ? 'Reading…' : `Preview ${c.id === 'onshape' ? 'Onshape' : c.id === 'arena' ? 'Arena' : c.id}`}</button>)}
+      {list.map(c => <button key={c.id} className="btn" disabled={!c.enabled || !!busy} title={c.enabled ? '' : 'Enable it under Organization > Tools'} onClick={() => preview(c.id)}>{busy === c.id ? 'Reading…' : `Preview ${c.id === 'onshape' ? 'Onshape' : c.id === 'arena' ? 'Arena' : c.id === 'kelvin' ? 'Kelvin (KiCad)' : c.id}`}</button>)}
       <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />include unreleased items</label>
       {list.length > 0 && !list.some(c => c.enabled) && <span className="muted small">Enable Onshape or Arena under Organization &gt; Tools to sync.</span>}
     </div>
