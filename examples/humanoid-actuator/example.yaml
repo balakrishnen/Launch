@@ -1,0 +1,27 @@
+title: KA-250 humanoid leg actuator
+company: Kinetra Robotics (fictional humanoid actuator maker)
+url: ''
+process: evt_dvt_pvt
+spacing_days: 56
+category: Robotics · rotary knee/hip actuator for a bipedal humanoid
+summary: Quasi-direct-drive leg actuator. 96 mm frameless PMSM, 15:1 single-stage planetary, crossed-roller output bearing, motor and output absolute encoders, integrated 48 V GaN FOC drive, EtherCAT (CiA 402) and built-in safe stop (STO, SS1). 250 Nm peak, 90 Nm continuous, 2.4 kg. Sold at $1,150 to humanoid OEMs and Kinetra's own robot line (12 per robot), 60k units/yr at peak. EVT built in January 2027.
+why: >
+  A humanoid joint packs the hard parts of physical-product engineering into 2.4 kg: electromagnetics, gearing, heat, power
+  electronics, real-time control and functional safety, all fighting over the same volume. The tensions are real ones for
+  humanoid makers. Peak torque has a thin margin once the motor saturates. Continuous torque misses at 40 °C because the drive's
+  heat shares the stator's path. Seals cost back-drivability. And a walking robot falls when torque is removed, so a "safe" stop
+  is not simply STO: the safety function has to crouch first (ISO/CD 25785-1, a committee draft at the time of writing).
+seeded: 6 stakeholders, 11 needs, 9 MOEs, 11 regulations, 21 requirements (two with prediction models), 14 functions, 8 logical components, 24 parts, 12 interfaces, 8-state drive state machine (CiA 402 plus safety), 7 constraints, 3 trade studies (1 decided, 2 open), 5 decisions, 20 tests and 12 EVT runs (6 failing), 62 failure-mode assessments, 19 staffed teams, 8 suppliers, 7 process steps with control-plan characteristics, quotes, tooling, incoming inspection, a CAPA, an ECO, an EVT work order with 6 serialised units, 6 critical design attributes, business case inputs and uncertainty distributions.
+assess:
+  - Open Analytics. Continuous torque (81 vs 90 Nm), back-drive torque (1.9 vs 1.5 Nm), mass (2.56 vs 2.4 kg) and torque error (4.1 vs 3 %) are over limit on EVT units.
+  - Run the Monte Carlo view on R-01 and R-02. Peak torque has a thin margin; continuous torque is driven by the stator-to-ambient thermal resistance. Then calibrate R-02 against the two EVT thermal runs to see which parameter explains the miss.
+  - Decide TD-02 (current-based torque vs a strain-gauge sensor) and TD-03 (brake vs SS1-only). Both touch safety and mass.
+  - The DFMEA is deliberately partial. Ask the risk agent to assess the remaining functions, interfaces and process steps, and tie High AP items to tests.
+  - Ask the safety agent for the STO/SS1 safety concept and a PL d estimate per ISO 13849-1, given that a humanoid falls when torque is removed.
+  - Open the business case. At $1,150 and the EVT cost roll-up, is the program worth finishing, and what does a second shift buy?
+prompts:
+  - Assess every failure-mode candidate of F-09 (remove heat) and IF-07; tie High AP items to tests
+  - Write the safety concept for STO and SS1 and estimate the performance level
+  - Decide TD-02 with a rationale after the sensitivity, and create the arch_decisions record
+  - Plan DVT for the four EVT failures and the sample sizes each test needs
+  - Model the output flange in CAD at 1:1. 8×M4 on a 62 mm bolt circle, 2 dowels, 7075-T6, mates IF-03

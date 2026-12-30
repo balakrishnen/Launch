@@ -360,6 +360,7 @@ The projects page has an **Examples** section: shipped product models under `exa
 | `also-tmb` | [ALSO TM-B](https://ridealso.com/) — pedal-by-wire modular e-bike (Rivian spinout) | software-defined pedal feel, class/country variants in signed config, immobiliser, UL 2849/2271 vs EN 15194, app/cloud dependence |
 | `sabi` | Sabi Cap — EEG cap with flexible electrode array | flagship: complete thread through Production, every form populated |
 | `ebike` | E-bike drive unit | minimal one-page-PRD seed; watch the agents build the thread |
+| `humanoid-actuator` | KA-250 humanoid leg actuator (fictional): frameless PMSM, 15:1 planetary, integrated 48 V GaN drive, EtherCAT, STO/SS1 | electromagnetics, gearing, heat, power electronics, control and functional safety in 2.4 kg; continuous torque misses at 40 °C on EVT; a humanoid falls when torque is removed, so safe stop must crouch first |
 
 Add an example: create `examples/<id>/example.yaml` (title, company, url, category, summary, why, seeded, assess, prompts), a `model.yaml` that passes `launch check`, and `docs/`.
 

@@ -1,0 +1,3890 @@
+meta:
+  name: KA-250 humanoid leg actuator
+  version: EVT
+  method: OOSEM
+  description: 'Rotary knee/hip actuator for a bipedal humanoid: frameless PMSM, 15:1 planetary, dual absolute encoders, integrated 48 V GaN FOC drive, EtherCAT, safe stop. Fictional company and product.'
+  system: P-KA
+  stage: Development
+  company: Kinetra Robotics (fictional)
+  ceo: Priya Raman
+  business:
+    price: 1150
+    target_cost: 480
+    launch_date: '2028-01-15'
+    channels:
+    - Humanoid OEMs
+    - Internal robot line
+    currency: USD
+    builds:
+      EVT: 40
+      DVT: 240
+      PVT: 1200
+    annual_volume: 60000
+    ppm_target: 200
+    incoterm: FCA Penang
+    plant: Actuator line, Penang (CM)
+    engineering_location: Fremont, CA
+    case:
+      channels:
+        Humanoid OEMs:
+          mix: 0.6
+          margin: 0.0
+        Internal robot line:
+          mix: 0.4
+          margin: 0.0
+      ramp:
+      - 12000
+      - 60000
+      - 110000
+      - 140000
+      - 120000
+      price_erosion_pct: 0.08
+      cost_down_pct: 0.06
+      returns_pct: 0.01
+      labor_rate_usd_h: 9.0
+      overhead_pct: 1.3
+      packaging_usd: 6.0
+      logistics_usd: 14.0
+      warranty_rate: 0.02
+      warranty_cost_usd: 420.0
+      marketing_pct: 0.02
+      launch_marketing_usd: 400000
+      sustaining_usd: 600000
+      sga_pct: 0.05
+      tax_pct: 0.21
+      discount_rate: 0.14
+      loaded_cost_usd: 230000
+      program_months: 24
+      kickoff: '2026-06-01'
+      cert_fees_usd: 140000
+      test_equipment_usd: 900000
+      rework_cost_frac: 0.35
+      shifts: 2
+      hours_per_shift: 7.5
+      days_per_year: 250
+      oee: 0.7
+      basis:
+        channels: Sold at one price to humanoid OEMs and to Kinetra's own robot line (12 leg actuators per robot); no channel margin
+        ramp: Year 1 is 1,000 robots of our own plus two OEM pilots; peak year 4; next-generation actuator follows
+        warranty_rate: 2 % returns in a 2-year warranty at $420 per exchange (refurbished unit plus logistics); replace with field data after the first 500 robots
+        test_equipment_usd: Two EoL dynamometer stands with torque transducer and thermal chamber, plus encoder calibration rigs
+  uncertainty:
+    P-STAT.kt_nm_a:
+      dist: normal
+      sd_pct: 3
+      basis: Torque constant spread from magnet grade (N42SH remanence ±1.5 %) and air gap
+    P-DRV.i_peak_a:
+      dist: normal
+      sd_pct: 2
+      basis: Current-sense calibration and current-limit setting
+    P-GEAR.eff:
+      dist: triangular
+      lo: 0.88
+      mode: 0.92
+      hi: 0.94
+      basis: Single-stage planetary with seals and grease, cold start to warm
+    P-STAT.r_phase_ohm:
+      dist: normal
+      sd_pct: 3
+      basis: Winding resistance spread at 25 °C
+    P-HSG.r_th_k_w:
+      dist: triangular
+      lo: 1.0
+      mode: 1.1
+      hi: 1.5
+      basis: Stator-to-ambient thermal resistance; potting and stator-housing contact vary
+    UC-01.t_amb_c:
+      dist: normal
+      sd: 0.5
+      basis: Thermal chamber held at the 40 °C rating point (R-02)
+stakeholders:
+  STK-WBC:
+    name: Whole-body control team (robot OEM)
+    description: Writes the balance and gait controllers that command torque at 1 kHz
+    concerns: torque fidelity, bandwidth, latency, backdrivability
+  STK-ROBOT:
+    name: Robot system engineering
+    description: Integrates 28 actuators into the humanoid; owns mass, power and safety at robot level
+    concerns: mass, peak power, safe stop, thermal
+  STK-SAFETY:
+    name: Robot safety & certification
+    description: Functional safety and certification of the robot for industrial sites
+    concerns: safe stop without falling, PL d, ISO 10218 / ISO 25785-1
+  STK-CUST:
+    name: Site operator (warehouse / factory)
+    description: Runs robots two shifts a day next to people
+    concerns: uptime, noise, swap time
+  STK-CM:
+    name: Contract manufacturer
+    description: Builds and tests actuators at volume
+    concerns: yield, test time, magnet handling
+  STK-SVC:
+    name: Field service
+    description: Swaps actuators on site and refurbishes returns
+    concerns: swap time, diagnostics, rebuildability
+moes:
+  MOE-01:
+    name: Robot can climb stairs and recover from a push
+    target: peak 250 Nm at the knee for 2 s
+  MOE-02:
+    name: Walk a full shift without derating
+    target: 90 Nm continuous at 40 °C ambient
+  MOE-03:
+    name: Leg mass
+    target: <= 2.4 kg per actuator
+  MOE-04:
+    name: Torque fidelity for balance
+    target: '>= 60 Hz torque bandwidth, <= 3 % error'
+  MOE-05:
+    name: Safe stop without a fall
+    target: SS1 to a crouch in <= 1.5 s; STO in <= 10 ms; PL d
+  MOE-06:
+    name: Field life
+    target: 20 million gait cycles (about 10,000 h walking) L10
+  MOE-07:
+    name: End-of-line test time
+    target: <= 240 s per actuator
+  MOE-08:
+    name: Cost
+    target: <= $480 at 60k units/yr
+  MOE-09:
+    name: Swap time in the field
+    target: <= 15 min, no recalibration
+needs:
+  N-01:
+    stk: STK-ROBOT
+    text: Enough torque to climb stairs, stand up from a crouch and catch a push
+    moe: MOE-01
+  N-02:
+    stk: STK-CUST
+    text: Walks and carries totes for a whole shift without slowing down
+    moe: MOE-02
+  N-03:
+    stk: STK-ROBOT
+    text: Light enough that the leg does not need a bigger hip
+    moe: MOE-03
+  N-04:
+    stk: STK-WBC
+    text: The torque I command is the torque at the joint, fast enough to balance
+    moe: MOE-04
+  N-05:
+    stk: STK-WBC
+    text: The leg can be pushed back by the ground and by people (backdrivable)
+    moe: MOE-04
+  N-06:
+    stk: STK-SAFETY
+    text: When something goes wrong the robot stops safely and does not fall on someone
+    moe: MOE-05
+  N-07:
+    stk: STK-CUST
+    text: Lasts years of two-shift work
+    moe: MOE-06
+  N-08:
+    stk: STK-CM
+    text: Every actuator calibrated and proven on a dynamometer in four minutes
+    moe: MOE-07
+  N-09:
+    stk: STK-ROBOT
+    text: Affordable enough for a robot under $90k
+    moe: MOE-08
+  N-10:
+    stk: STK-SVC
+    text: Swap a failed joint on site without a calibration rig
+    moe: MOE-09
+  N-11:
+    stk: STK-CUST
+    text: Quiet enough to work beside people
+    moe: MOE-02
+actors:
+  AC-WBC:
+    name: Whole-body controller (EtherCAT master)
+  AC-SAFE:
+    name: Robot safety controller
+  AC-OPS:
+    name: Line operator
+  AC-TECH:
+    name: Field technician
+  AC-HUMAN:
+    name: Person near the robot
+  AC-GROUND:
+    name: Ground / stairs (contact)
+use_cases:
+  UC-01:
+    name: Walk and carry a 15 kg tote
+    actors:
+    - AC-WBC
+    - AC-GROUND
+    needs:
+    - N-02
+    - N-04
+    - N-05
+    - N-11
+    params:
+      t_amb_c: 40
+      t_wind_max_c: 130
+      gait_hz: 0.9
+  UC-02:
+    name: Climb stairs
+    actors:
+    - AC-WBC
+    - AC-GROUND
+    needs:
+    - N-01
+    includes:
+    - UC-01
+  UC-03:
+    name: Recover from a push
+    actors:
+    - AC-WBC
+    - AC-HUMAN
+    needs:
+    - N-01
+    - N-04
+    - N-05
+  UC-04:
+    name: Safe stop on a fault or a safety request
+    actors:
+    - AC-SAFE
+    - AC-WBC
+    - AC-HUMAN
+    needs:
+    - N-06
+  UC-05:
+    name: Calibrate and test at end of line
+    actors:
+    - AC-OPS
+    needs:
+    - N-08
+  UC-06:
+    name: Swap an actuator in the field
+    actors:
+    - AC-TECH
+    needs:
+    - N-10
+  UC-07:
+    name: Fall and get up
+    actors:
+    - AC-WBC
+    - AC-GROUND
+    needs:
+    - N-01
+    - N-07
+scenarios:
+  SC-01:
+    uc: UC-01
+    name: One gait cycle under load
+    steps:
+    - F-08
+    - F-07
+    - F-01
+    - F-02
+    - F-03
+    - F-06
+    - F-05
+    concurrent:
+    - F-09
+  SC-02:
+    uc: UC-02
+    name: Step up 18 cm, 2 s at peak torque
+    steps:
+    - F-08
+    - F-07
+    - F-01
+    - F-02
+    - F-03
+    concurrent:
+    - F-09
+  SC-03:
+    uc: UC-03
+    name: 'Push from the side: backdrive, then torque up'
+    steps:
+    - F-11
+    - F-06
+    - F-07
+    - F-01
+  SC-04:
+    uc: UC-04
+    name: 'Safety request: SS1 crouch, then STO'
+    steps:
+    - F-08
+    - F-10
+    - F-07
+    - F-01
+    - F-10
+  SC-05:
+    uc: UC-05
+    name: 'EoL: encoder offsets, Kt calibration, dyno sweep, thermal step'
+    steps:
+    - F-13
+    - F-04
+    - F-05
+    - F-06
+    - F-01
+    - F-09
+  SC-06:
+    uc: UC-06
+    name: 'Swap: unplug, mount, read identity and offsets, self-test'
+    steps:
+    - F-08
+    - F-13
+    - F-05
+  SC-07:
+    uc: UC-07
+    name: 'Fall: impact torque through the gearbox, then stand'
+    steps:
+    - F-11
+    - F-03
+    - F-02
+    - F-07
+    - F-01
+regulations:
+  REG-10218:
+    name: 'ISO 10218-1:2025 industrial robots: safety requirements for robots'
+    market: global
+    trigger: robot used in industrial environment
+    standard: ISO 10218-1:2025
+  REG-25785:
+    name: ISO/CD 25785-1 dynamically stable industrial mobile robots (legged, wheeled) — committee draft
+    market: global
+    trigger: legged robot with actively controlled stability; draft, track changes
+    standard: ISO/CD 25785-1
+  REG-13849:
+    name: ISO 13849-1:2023 safety-related parts of control systems
+    market: global
+    trigger: safety function (safe stop) in the actuator
+    standard: ISO 13849-1:2023
+  REG-61800-5-2:
+    name: 'IEC 61800-5-2 adjustable speed drives: functional safety (STO, SS1, SLS)'
+    market: global
+    trigger: integrated drive with safety functions
+    standard: IEC 61800-5-2
+  REG-61800-5-1:
+    name: 'IEC 61800-5-1 adjustable speed drives: electrical, thermal and energy safety'
+    market: global
+    trigger: integrated 48 V drive
+    standard: IEC 61800-5-1
+  REG-61800-3:
+    name: 'IEC 61800-3 adjustable speed drives: EMC'
+    market: EU/US
+    trigger: power drive system
+    standard: IEC 61800-3
+  REG-60034:
+    name: 'IEC 60034-1 rotating electrical machines: rating and performance'
+    market: global
+    trigger: PMSM motor
+    standard: IEC 60034-1
+  REG-60529:
+    name: IEC 60529 ingress protection
+    market: global
+    trigger: IP54 claim
+    standard: IEC 60529
+  REG-MD:
+    name: EU Machinery Regulation (EU) 2023/1230
+    market: EU
+    trigger: robot placed on the EU market (applies from Jan 2027)
+    standard: (EU) 2023/1230
+  REG-ROHS:
+    name: RoHS / REACH / WEEE
+    market: EU
+    trigger: electronics in EU
+    standard: 2011/65/EU
+  REG-MAG:
+    name: Rare-earth magnet sourcing and export controls
+    market: global
+    trigger: NdFeB magnets (supply-chain compliance)
+    standard: company policy; customs
+requirements:
+  R-01:
+    type: PERF
+    text: Output peak torque shall be >= 250 Nm for 2 s at 48 V, from 25 °C start.
+    verify: test
+    tests:
+    - TST-01
+    from_:
+    - N-01
+    regs: []
+    uc: []
+    attr: peak_torque_nm >= 250
+    predict:
+      expr: P-STAT.kt_nm_a * P-DRV.i_peak_a * P-GEAR.ratio * P-GEAR.eff
+      basis: Motor torque at the drive's peak current, times the gear ratio and gearbox efficiency (no saturation)
+  R-02:
+    type: PERF
+    text: Output continuous torque shall be >= 90 Nm with the winding <= 130 °C at 40 °C ambient in still air.
+    verify: test
+    tests:
+    - TST-02
+    from_:
+    - N-02
+    regs:
+    - REG-60034
+    uc: []
+    attr: cont_torque_nm >= 90
+    predict:
+      expr: P-GEAR.ratio * P-GEAR.eff * P-STAT.kt_nm_a * ((UC-01.t_wind_max_c - UC-01.t_amb_c) / (P-HSG.r_th_k_w * 1.5 * P-STAT.r_phase_ohm * (1 + 0.00393 * (UC-01.t_wind_max_c - 25)))) ** 0.5
+      basis: Copper loss at the current that heats the winding to its limit through the stator-to-ambient thermal resistance; resistance at hot copper
+  R-03:
+    type: PERF
+    text: Output speed shall be >= 18 rad/s at 60 Nm on a 48 V bus.
+    verify: test
+    tests:
+    - TST-03
+    from_:
+    - N-01
+    - N-02
+    regs: []
+    uc: []
+    attr: speed_rad_s >= 18
+  R-04:
+    type: PERF
+    text: Actuator mass including drive and connectors shall be <= 2.4 kg.
+    verify: inspection
+    tests:
+    - TST-04
+    from_:
+    - N-03
+    regs: []
+    uc: []
+    attr: mass_kg <= 2.4
+  R-05:
+    type: PERF
+    text: Back-drive torque at the output shall be <= 1.5 Nm, unpowered, at 25 °C.
+    verify: test
+    tests:
+    - TST-05
+    from_:
+    - N-05
+    regs: []
+    uc: []
+    attr: backdrive_nm <= 1.5
+  R-06:
+    type: PERF
+    text: Lost motion (backlash) at the output shall be <= 6 arcmin over life.
+    verify: test
+    tests:
+    - TST-06
+    from_:
+    - N-04
+    regs: []
+    uc: []
+    attr: backlash_arcmin <= 6
+  R-07:
+    type: PERF
+    text: Closed-loop torque bandwidth (-3 dB) shall be >= 60 Hz with the output locked.
+    verify: test
+    tests:
+    - TST-07
+    from_:
+    - N-04
+    regs: []
+    uc: []
+    attr: torque_bw_hz >= 60
+  R-08:
+    type: PERF
+    text: Output torque error shall be <= 3 % of command from 10 to 250 Nm, motor current based, after EoL calibration.
+    verify: test
+    tests:
+    - TST-08
+    from_:
+    - N-04
+    regs: []
+    uc: []
+    attr: torque_err_pct <= 3
+  R-09:
+    type: PERF
+    text: Output position shall be absolute at power-up (no homing) with error <= 0.02°.
+    verify: test
+    tests:
+    - TST-09
+    from_:
+    - N-04
+    - N-10
+    regs: []
+    uc: []
+    attr: pos_err_deg <= 0.02
+  R-10:
+    type: SAFE
+    text: Safe torque off (STO) shall remove torque within 10 ms of request, SIL 2 / PL d, through two independent channels.
+    verify: test
+    tests:
+    - TST-10
+    from_:
+    - N-06
+    regs:
+    - REG-61800-5-2
+    - REG-13849
+    - REG-10218
+    uc: []
+    attr: sto_ms <= 10
+  R-11:
+    type: SAFE
+    text: Safe stop 1 (SS1) shall bring the joint to a commanded crouch posture within 1.5 s and then trigger STO, so the robot does not fall.
+    verify: test
+    tests:
+    - TST-11
+    from_:
+    - N-06
+    regs:
+    - REG-61800-5-2
+    - REG-25785
+    uc: []
+    attr: ss1_s <= 1.5
+  R-12:
+    type: IFACE
+    text: The actuator shall be an EtherCAT slave with CiA 402 drive profile, distributed clocks, 1 kHz cycle and <= 250 µs command-to-current latency.
+    verify: test
+    tests:
+    - TST-12
+    from_:
+    - N-04
+    regs: []
+    uc: []
+    attr: latency_us <= 250
+  R-13:
+    type: PERF
+    text: The actuator shall survive a 375 Nm impact torque (fall) and 50 g shock without loss of function.
+    verify: test
+    tests:
+    - TST-13
+    from_:
+    - N-01
+    - N-07
+    regs: []
+    uc: []
+    attr: impact_nm >= 375
+  R-14:
+    type: REL
+    text: L10 life shall be >= 20 million gait cycles at the walking load profile (about 10,000 h).
+    verify: analysis
+    tests:
+    - TST-14
+    from_:
+    - N-07
+    regs: []
+    uc: []
+    attr: life_cycles >= 20000000
+  R-15:
+    type: ENV
+    text: Enclosure shall meet IP54.
+    verify: test
+    tests:
+    - TST-15
+    from_:
+    - N-07
+    regs:
+    - REG-60529
+    uc: []
+    attr: ip = IP54
+  R-16:
+    type: REGU
+    text: The drive shall meet IEC 61800-5-1 and IEC 61800-3 (C2) and the motor IEC 60034-1 before PVT.
+    verify: inspection
+    tests:
+    - TST-16
+    from_:
+    - N-06
+    regs:
+    - REG-61800-5-1
+    - REG-61800-3
+    - REG-60034
+    - REG-ROHS
+    uc: []
+    attr: certification = granted
+  R-17:
+    type: MFG
+    text: End-of-line test shall calibrate encoder offsets and torque constant and run a dynamometer and thermal check in <= 240 s.
+    verify: test
+    tests:
+    - TST-17
+    from_:
+    - N-08
+    regs: []
+    uc: []
+    attr: eol_s <= 240
+  R-18:
+    type: PERF
+    text: Efficiency at the continuous operating point shall be >= 80 % (electrical in to mechanical out).
+    verify: test
+    tests:
+    - TST-02
+    from_:
+    - N-02
+    regs: []
+    uc: []
+    attr: eff_pct >= 80
+  R-19:
+    type: PERF
+    text: Acoustic noise shall be <= 55 dBA at 1 m at walking speed.
+    verify: test
+    tests:
+    - TST-18
+    from_:
+    - N-11
+    regs: []
+    uc: []
+    attr: noise_dba <= 55
+  R-20:
+    type: PERF
+    text: Regenerated energy in a 2 s descent shall not raise the local bus above 60 V.
+    verify: test
+    tests:
+    - TST-19
+    from_:
+    - N-06
+    regs:
+    - REG-61800-5-1
+    uc: []
+    attr: bus_v_max <= 60
+  R-21:
+    type: MAINT
+    text: A technician shall swap an actuator in <= 15 min; identity, calibration and offsets shall travel with the actuator.
+    verify: demonstration
+    tests:
+    - TST-20
+    from_:
+    - N-10
+    regs: []
+    uc: []
+    attr: swap_min <= 15
+functions:
+  F-01:
+    name: Convert electrical power to torque
+    alloc:
+    - P-STAT
+    - P-ROT
+    - P-DRV
+    reqs:
+    - R-01
+    - R-02
+    - R-03
+    - R-18
+    perf: ''
+    safety_decision: ''
+  F-02:
+    name: Reduce speed and multiply torque
+    alloc:
+    - P-GEAR
+    - P-CARR
+    - P-RINGG
+    reqs:
+    - R-01
+    - R-05
+    - R-06
+    - R-14
+    - R-19
+    perf: ''
+    safety_decision: ''
+  F-03:
+    name: Carry output loads
+    alloc:
+    - P-OBRG
+    - P-HSG
+    - P-OFL
+    reqs:
+    - R-13
+    - R-14
+    perf: ''
+    safety_decision: ''
+  F-04:
+    name: Sense motor angle
+    alloc:
+    - P-ENCM
+    reqs:
+    - R-07
+    perf: ''
+    safety_decision: ''
+  F-05:
+    name: Sense absolute joint angle
+    alloc:
+    - P-ENCO
+    reqs:
+    - R-09
+    perf: ''
+    safety_decision: ''
+  F-06:
+    name: Estimate joint torque
+    alloc:
+    - P-CSNS
+    - P-FW
+    reqs:
+    - R-08
+    perf: ''
+    safety_decision: ''
+  F-07:
+    name: Close current, torque and position loops
+    alloc:
+    - P-DRV
+    - P-MCU
+    - P-FW
+    reqs:
+    - R-07
+    - R-08
+    - R-12
+    perf: ''
+    safety_decision: ''
+  F-08:
+    name: Exchange commands and state with the robot
+    alloc:
+    - P-ESC
+    - P-CONN
+    reqs:
+    - R-12
+    perf: ''
+    safety_decision: ''
+  F-09:
+    name: Remove heat
+    alloc:
+    - P-HSG
+    - P-TPAD
+    - P-NTC
+    reqs:
+    - R-02
+    - R-18
+    perf: ''
+    safety_decision: ''
+  F-10:
+    name: Stop safely (STO, SS1)
+    alloc:
+    - P-MCU
+    - P-DRV
+    - P-FW
+    reqs:
+    - R-10
+    - R-11
+    perf: ''
+    safety_decision: safety-critical
+  F-11:
+    name: Yield to external forces (backdrive, impact)
+    alloc:
+    - P-GEAR
+    - P-DRV
+    reqs:
+    - R-05
+    - R-13
+    perf: ''
+    safety_decision: ''
+  F-12:
+    name: Keep water and dust out
+    alloc:
+    - P-SEAL
+    - P-HSG
+    reqs:
+    - R-15
+    perf: ''
+    safety_decision: ''
+  F-13:
+    name: Self-test, identity and calibration
+    alloc:
+    - P-FW
+    - P-MCU
+    - P-ENCO
+    reqs:
+    - R-17
+    - R-21
+    perf: ''
+    safety_decision: ''
+  F-14:
+    name: Manage bus energy (regen)
+    alloc:
+    - P-DRV
+    - P-FW
+    reqs:
+    - R-20
+    perf: ''
+    safety_decision: safety-critical
+logical_components:
+  LC-MOTOR:
+    name: Motor
+    role: Electromagnetic torque
+    funcs:
+    - F-01
+    quality: []
+    parts:
+    - P-STAT
+    - P-ROT
+  LC-TRANS:
+    name: Transmission
+    role: Reduction and load path
+    funcs:
+    - F-02
+    - F-03
+    - F-11
+    quality: []
+    parts:
+    - P-GEAR
+    - P-CARR
+    - P-RINGG
+    - P-OBRG
+    - P-OFL
+  LC-SENSE:
+    name: Sensing
+    role: Angles, currents, temperatures
+    funcs:
+    - F-04
+    - F-05
+    - F-06
+    quality: []
+    parts:
+    - P-ENCM
+    - P-ENCO
+    - P-CSNS
+    - P-NTC
+  LC-DRIVE:
+    name: Drive and control
+    role: Inverter, control loops, bus energy
+    funcs:
+    - F-07
+    - F-14
+    quality: []
+    parts:
+    - P-DRV
+    - P-MCU
+    - P-FW
+  LC-SAFE:
+    name: Safety
+    role: STO and SS1
+    funcs:
+    - F-10
+    quality: []
+    parts:
+    - P-MCU
+    - P-DRV
+    - P-FW
+  LC-COMM:
+    name: Communication
+    role: EtherCAT and power daisy chain
+    funcs:
+    - F-08
+    quality: []
+    parts:
+    - P-ESC
+    - P-CONN
+  LC-HOUSE:
+    name: Housing and thermal
+    role: Structure, sealing, heat path
+    funcs:
+    - F-09
+    - F-12
+    quality: []
+    parts:
+    - P-HSG
+    - P-TPAD
+    - P-SEAL
+  LC-SVC:
+    name: Self-test and identity
+    role: Calibration data travels with the actuator
+    funcs:
+    - F-13
+    quality: []
+    parts:
+    - P-FW
+logical_interfaces:
+  LI-01:
+    a: LC-DRIVE
+    b: LC-MOTOR
+    flow: three-phase current, up to 50 A peak
+  LI-02:
+    a: LC-MOTOR
+    b: LC-TRANS
+    flow: motor torque into the sun gear
+  LI-03:
+    a: LC-SENSE
+    b: LC-DRIVE
+    flow: motor angle 40 kHz, joint angle 1 kHz, phase currents
+  LI-04:
+    a: LC-COMM
+    b: LC-DRIVE
+    flow: CiA 402 targets and state, 1 kHz
+  LI-05:
+    a: LC-SAFE
+    b: LC-DRIVE
+    flow: STO channels A and B, SS1 posture
+  LI-06:
+    a: LC-HOUSE
+    b: LC-MOTOR
+    flow: heat from stator to housing
+parts:
+  P-KA:
+    name: KA-250 leg actuator
+    type: KA-250 leg actuator
+    parent: null
+    attrs: {}
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: null
+  P-HSG:
+    name: Housing (machined 6061-T6, stator bore and fins)
+    type: Housing
+    parent: P-KA
+    attrs:
+      cost_usd: 38
+      mass_g: 410
+      material: 6061-T6
+      r_th_k_w: 1.1
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-MECH
+    supplier: SUP-04
+  P-STAT:
+    name: Frameless stator, 96 mm OD, 24 slots, concentrated winding
+    type: Frameless stator
+    parent: P-KA
+    attrs:
+      cost_usd: 52
+      mass_g: 520
+      kt_nm_a: 0.37
+      r_phase_ohm: 0.12
+      insulation: class F (155 °C)
+      trl: 8
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-ROT:
+    name: Rotor with N42SH NdFeB magnets, 20 poles
+    type: Rotor
+    parent: P-KA
+    attrs:
+      cost_usd: 61
+      mass_g: 290
+      magnet: N42SH
+      magnet_mass_g: 95
+      trl: 8
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-GEAR:
+    name: Planetary gear stage 15:1 (sun, 4 planets)
+    type: Planetary gear stage
+    parent: P-KA
+    attrs:
+      cost_usd: 64
+      mass_g: 380
+      ratio: 15
+      eff: 0.92
+      module: 0.8
+      trl: 7
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-GEAR
+    supplier: SUP-02
+  P-CARR:
+    name: Planet carrier (17-4PH, output side)
+    type: Planet carrier
+    parent: P-GEAR
+    attrs:
+      cost_usd: 21
+      mass_g: 120
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-GEAR
+    supplier: SUP-02
+  P-RINGG:
+    name: Ring gear (42CrMo4, nitrided), integral with housing insert
+    type: Ring gear
+    parent: P-GEAR
+    attrs:
+      cost_usd: 26
+      mass_g: 160
+      surface: gas nitrided 0.3 mm
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-GEAR
+    supplier: SUP-02
+  P-OBRG:
+    name: Output crossed-roller bearing
+    type: Crossed-roller bearing
+    parent: P-KA
+    attrs:
+      cost_usd: 34
+      mass_g: 140
+      c_kn: 22
+      trl: 9
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-GEAR
+    supplier: SUP-03
+  P-MBRG:
+    name: Rotor bearings (thin-section pair)
+    type: Rotor bearings
+    parent: P-KA
+    attrs:
+      cost_usd: 9
+      mass_g: 30
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-GEAR
+    supplier: SUP-03
+  P-OFL:
+    name: Output flange and link interface
+    type: Output flange
+    parent: P-KA
+    attrs:
+      cost_usd: 12
+      mass_g: 70
+      material: 7075-T6
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-MECH
+    supplier: SUP-04
+  P-ENCM:
+    name: Motor encoder (magnetic, 17-bit, off-axis)
+    type: Motor encoder
+    parent: P-KA
+    attrs:
+      cost_usd: 11
+      trl: 9
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-SENSE
+  P-ENCO:
+    name: Output encoder (inductive absolute, 19-bit)
+    type: Output encoder
+    parent: P-KA
+    attrs:
+      cost_usd: 24
+      trl: 8
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-SENSE
+    supplier: SUP-06
+  P-DRV:
+    name: Drive board (48 V GaN inverter, 50 A peak, FOC)
+    type: Drive board
+    parent: P-KA
+    attrs:
+      cost_usd: 58
+      mass_g: 85
+      i_peak_a: 50
+      i_cont_a: 20
+      fsw_khz: 40
+      test_points: 'yes'
+    discipline: electrical
+    context: false
+    make_buy: make
+    owner_team: TM-ELEC
+    supplier: SUP-05
+  P-MCU:
+    name: Dual-core lockstep MCU (control + safety)
+    type: Lockstep MCU
+    parent: P-DRV
+    attrs:
+      cost_usd: 9
+      trl: 9
+      sil: SIL 3 capable
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+  P-CSNS:
+    name: Phase current sensing (shunts + isolated amplifiers)
+    type: Current sensing
+    parent: P-DRV
+    attrs:
+      cost_usd: 4
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+  P-NTC:
+    name: Winding PT1000 sensors (2) + board NTC
+    type: Temperature sensors
+    parent: P-KA
+    attrs:
+      cost_usd: 3
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+  P-ESC:
+    name: EtherCAT slave controller
+    type: EtherCAT controller
+    parent: P-DRV
+    attrs:
+      cost_usd: 6
+      trl: 9
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+  P-CONN:
+    name: Power + EtherCAT daisy-chain connectors (IP54)
+    type: Connectors
+    parent: P-KA
+    attrs:
+      cost_usd: 14
+      mass_g: 40
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+  P-TPAD:
+    name: Stator-to-housing thermal interface (potting + pad)
+    type: Thermal interface
+    parent: P-KA
+    attrs:
+      cost_usd: 3
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+  P-SEAL:
+    name: Output lip seal and O-rings
+    type: Seals
+    parent: P-KA
+    attrs:
+      cost_usd: 4
+      friction_nm: 0.6
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-MECH
+  P-LUBE:
+    name: Gear grease (synthetic, -20 to 120 °C)
+    type: Grease
+    parent: P-GEAR
+    attrs:
+      cost_usd: 1
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-GEAR
+  P-TSNS:
+    name: Output torque sensor (strain gauge, candidate)
+    type: Torque sensor
+    parent: P-KA
+    attrs:
+      cost_usd: 46
+      mass_g: 95
+      trl: 5
+      new_technology: 'yes'
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-SENSE
+    supplier: SUP-07
+  P-FW:
+    name: Firmware (control, safety, EtherCAT, calibration)
+    type: Firmware
+    parent: P-MCU
+    attrs: {}
+    discipline: firmware
+    context: false
+    make_buy: make
+    owner_team: TM-CTRL
+  P-WBC:
+    name: Robot whole-body controller (EtherCAT master)
+    type: Robot controller
+    parent: P-KA
+    attrs: {}
+    discipline: software
+    context: true
+    make_buy: make
+    owner_team: TM-CTRL
+nodes: {}
+interfaces:
+  IF-01:
+    name: Drive → stator phases
+    a: P-DRV
+    b: P-STAT
+    items:
+    - U
+    - V
+    - W
+    kind: electrical power
+    funcs:
+    - F-01
+  IF-02:
+    name: Rotor → sun gear (spline)
+    a: P-ROT
+    b: P-GEAR
+    items:
+    - Spline
+    - Axial retention
+    kind: mechanical torque
+    funcs:
+    - F-01
+    - F-02
+  IF-03:
+    name: Carrier → output flange
+    a: P-CARR
+    b: P-OFL
+    items:
+    - Bolt circle 8×M4
+    - Dowels
+    kind: mechanical torque
+    funcs:
+    - F-02
+    - F-03
+  IF-04:
+    name: Output bearing → housing
+    a: P-OBRG
+    b: P-HSG
+    items:
+    - Bore fit H6
+    - Preload
+    kind: mechanical load path
+    funcs:
+    - F-03
+  IF-05:
+    name: Motor encoder → drive
+    a: P-ENCM
+    b: P-DRV
+    items:
+    - SPI
+    - 3V3
+    - GND
+    kind: electrical SPI 10 MHz
+    funcs:
+    - F-04
+    - F-07
+  IF-06:
+    name: Output encoder → drive
+    a: P-ENCO
+    b: P-DRV
+    items:
+    - BiSS-C
+    - 5V
+    - GND
+    kind: electrical BiSS-C
+    funcs:
+    - F-05
+    - F-13
+  IF-07:
+    name: Stator → housing (heat)
+    a: P-STAT
+    b: P-HSG
+    items:
+    - Bond line
+    - Potting
+    kind: thermal
+    funcs:
+    - F-09
+  IF-08:
+    name: Robot ↔ actuator EtherCAT
+    a: P-WBC
+    b: P-ESC
+    items:
+    - EtherCAT IN
+    - EtherCAT OUT
+    - DC sync
+    kind: data EtherCAT 100 Mbit
+    funcs:
+    - F-08
+  IF-09:
+    name: Robot ↔ actuator 48 V bus and STO
+    a: P-WBC
+    b: P-CONN
+    items:
+    - 48V
+    - GND
+    - STO_A
+    - STO_B
+    kind: electrical power + safety
+    funcs:
+    - F-10
+    - F-14
+  IF-10:
+    name: Phase currents → MCU
+    a: P-CSNS
+    b: P-MCU
+    items:
+    - ADC A
+    - ADC B
+    - ADC C
+    kind: electrical analog
+    funcs:
+    - F-06
+    - F-07
+  IF-11:
+    name: Output seal ↔ flange
+    a: P-SEAL
+    b: P-OFL
+    items:
+    - Lip contact
+    - Shaft finish Ra 0.2
+    kind: mechanical seal
+    funcs:
+    - F-12
+  IF-12:
+    name: Winding sensors → MCU
+    a: P-NTC
+    b: P-MCU
+    items:
+    - PT1000 ×2
+    kind: electrical analog
+    funcs:
+    - F-09
+states:
+  S-OFF:
+    name: 'Off'
+  S-INIT:
+    name: Init and self-test
+  S-READY:
+    name: Ready, torque off
+  S-OP:
+    name: Operation enabled
+  S-SS1:
+    name: Safe stop 1 (crouch)
+  S-STO:
+    name: Safe torque off
+  S-FAULT:
+    name: Fault
+  S-DERATE:
+    name: Thermal derate
+transitions:
+  T-01:
+    frm: S-INIT
+    to: S-READY
+    trigger: self-test passed, offsets loaded
+    guard: output encoder valid
+    sensor: P-ENCO
+    func: F-13
+  T-02:
+    frm: S-READY
+    to: S-OP
+    trigger: CiA 402 enable operation
+    guard: STO channels both high
+    sensor: null
+    func: F-08
+  T-03:
+    frm: S-OP
+    to: S-SS1
+    trigger: safety request or watchdog loss of EtherCAT > 3 cycles
+    guard: ''
+    sensor: null
+    func: F-10
+  T-04:
+    frm: S-SS1
+    to: S-STO
+    trigger: crouch reached or 1.5 s elapsed
+    guard: ''
+    sensor: P-ENCO
+    func: F-10
+  T-05:
+    frm: S-OP
+    to: S-STO
+    trigger: STO input low (either channel)
+    guard: ''
+    sensor: null
+    func: F-10
+  T-06:
+    frm: S-OP
+    to: S-DERATE
+    trigger: winding > 120 °C
+    guard: ''
+    sensor: P-NTC
+    func: F-09
+  T-07:
+    frm: S-DERATE
+    to: S-FAULT
+    trigger: winding > 140 °C
+    guard: ''
+    sensor: P-NTC
+    func: F-09
+  T-08:
+    frm: S-OP
+    to: S-FAULT
+    trigger: bus > 60 V or phase over-current
+    guard: ''
+    sensor: P-CSNS
+    func: F-14
+constraints:
+  C-01:
+    name: Peak torque
+    formula: T_peak = Kt * I_peak * N * eta >= 250
+    inputs:
+      Kt: 0.37
+      I_peak: 50
+      N: 15
+      eta: 0.92
+    reqs:
+    - R-01
+    tests:
+    - TST-01
+  C-02:
+    name: Continuous torque (thermal)
+    formula: T_cont = N * eta * Kt * sqrt((T_w - T_a) / (R_th * 1.5 * R_ph * (1 + 0.00393 (T_w - 25)))) >= 90
+    inputs:
+      N: 15
+      eta: 0.92
+      Kt: 0.37
+      T_w: 130
+      T_a: 40
+      R_th: 1.1
+      R_ph: 0.12
+    reqs:
+    - R-02
+    tests:
+    - TST-02
+  C-03:
+    name: Speed at load
+    formula: w_out = (V_bus/sqrt(3) - I*R_ph) / Ke / N >= 18 rad/s at 60 Nm
+    inputs:
+      V_bus: 48
+      Ke: 0.214
+      R_ph: 0.12
+      N: 15
+    reqs:
+    - R-03
+    tests:
+    - TST-03
+  C-04:
+    name: Mass budget
+    formula: m = sum(part mass_g) <= 2400
+    inputs:
+      budget_g: 2400
+    reqs:
+    - R-04
+    tests:
+    - TST-04
+  C-05:
+    name: Back-drive torque
+    formula: T_bd = (T_cog + T_seal_motor) * N / eta_back + T_seal_out <= 1.5
+    inputs:
+      T_cog: 0.02
+      T_seal_motor: 0.0
+      N: 15
+      eta_back: 0.85
+      T_seal_out: 0.6
+    reqs:
+    - R-05
+    tests:
+    - TST-05
+  C-06:
+    name: Torque loop bandwidth
+    formula: f_bw ≈ f_current / (1 + N^2 J_m / J_out) limited by encoder delay
+    inputs:
+      f_current_hz: 2000
+      loop_rate_hz: 20000
+    reqs:
+    - R-07
+    tests:
+    - TST-07
+  C-07:
+    name: Regen energy
+    formula: E = 0.5 J w^2 + T w t; V_max = sqrt(V0^2 + 2E/C_bus) <= 60
+    inputs:
+      V0: 48
+      C_bus_uF: 940
+      w: 10
+      T: 120
+      t: 0.2
+    reqs:
+    - R-20
+    tests:
+    - TST-19
+trades:
+  TD-01:
+    name: 'Reduction: single-stage planetary vs cycloid vs strain-wave'
+    question: Which reduction gives the torque, backdrivability and impact tolerance a walking robot needs?
+    options:
+    - Planetary 15:1
+    - Cycloid 30:1
+    - Strain-wave 50:1
+    criteria:
+    - Back-drive torque
+    - Impact tolerance
+    - Mass
+    - Backlash
+    - Cost at 60k/yr
+    weights:
+    - 5
+    - 5
+    - 3
+    - 2
+    - 3
+    criteria_meta:
+      Back-drive torque:
+        direction: min
+        unit: Nm
+        req: R-05
+        limit: 1.5
+      Impact tolerance:
+        direction: max
+        unit: 1-5
+        req: R-13
+      Mass:
+        direction: min
+        unit: g
+      Backlash:
+        direction: min
+        unit: arcmin
+        req: R-06
+        limit: 6
+      Cost at 60k/yr:
+        direction: min
+        unit: USD
+    raw:
+      Planetary 15:1:
+        Back-drive torque: 1.2
+        Mass: 380
+        Backlash: 5
+        Cost at 60k/yr: 64
+      Cycloid 30:1:
+        Back-drive torque: 3.5
+        Mass: 420
+        Backlash: 1
+        Cost at 60k/yr: 95
+      Strain-wave 50:1:
+        Back-drive torque: 6.0
+        Mass: 300
+        Backlash: 0.5
+        Cost at 60k/yr: 140
+    scores:
+      Planetary 15:1:
+        Impact tolerance: 4
+      Cycloid 30:1:
+        Impact tolerance: 4
+      Strain-wave 50:1:
+        Impact tolerance: 2
+    affects:
+    - R-05
+    - R-06
+    - R-13
+    elements:
+    - P-GEAR
+    - LC-TRANS
+    status: decided
+    decision: Planetary 15:1
+    owner_team: TM-GEAR
+  TD-02:
+    name: 'Joint torque: motor-current estimate vs output strain-gauge sensor'
+    question: Is current-based torque good enough for balance and safety, or do we pay for a torque sensor?
+    options:
+    - Current-based estimate
+    - Strain-gauge torque sensor
+    criteria:
+    - Torque error
+    - Mass
+    - Cost
+    - Robustness to impact
+    - Collision detection
+    weights:
+    - 5
+    - 3
+    - 4
+    - 4
+    - 3
+    criteria_meta:
+      Torque error:
+        direction: min
+        unit: '%'
+        req: R-08
+        limit: 3
+      Mass:
+        direction: min
+        unit: g
+        req: R-04
+      Cost:
+        direction: min
+        unit: USD
+      Robustness to impact:
+        direction: max
+        unit: 1-5
+        req: R-13
+      Collision detection:
+        direction: max
+        unit: 1-5
+    raw:
+      Current-based estimate:
+        Torque error: 4.1
+        Mass: 0
+        Cost: 0
+      Strain-gauge torque sensor:
+        Torque error: 1.0
+        Mass: 95
+        Cost: 46
+    scores:
+      Current-based estimate:
+        Robustness to impact: 5
+        Collision detection: 3
+      Strain-gauge torque sensor:
+        Robustness to impact: 2
+        Collision detection: 5
+    evidence:
+      Current-based estimate:
+        Torque error:
+        - TST-08
+    affects:
+    - R-08
+    - R-04
+    elements:
+    - P-TSNS
+    - P-CSNS
+    - LC-SENSE
+    status: open
+    owner_team: TM-SENSE
+  TD-03:
+    name: Holding brake vs SS1-only safe stop
+    question: Does the knee need a brake so the robot does not fall when torque is removed?
+    options:
+    - No brake, SS1 crouch then STO
+    - Spring-applied brake
+    criteria:
+    - Fall risk on power loss
+    - Mass
+    - Cost
+    - Back-drive torque
+    weights:
+    - 5
+    - 3
+    - 3
+    - 4
+    criteria_meta:
+      Fall risk on power loss:
+        direction: min
+        unit: 1-5
+        req: R-11
+      Mass:
+        direction: min
+        unit: g
+        req: R-04
+      Cost:
+        direction: min
+        unit: USD
+      Back-drive torque:
+        direction: min
+        unit: Nm
+        req: R-05
+    raw:
+      No brake, SS1 crouch then STO:
+        Mass: 0
+        Cost: 0
+        Back-drive torque: 1.2
+      Spring-applied brake:
+        Mass: 180
+        Cost: 38
+        Back-drive torque: 1.3
+    scores:
+      No brake, SS1 crouch then STO:
+        Fall risk on power loss: 4
+      Spring-applied brake:
+        Fall risk on power loss: 2
+    affects:
+    - R-04
+    - R-11
+    elements:
+    - LC-SAFE
+    status: open
+    owner_team: TM-FS
+arch_decisions:
+  AD-01:
+    title: Quasi-direct drive with a single-stage planetary
+    decision: 15:1 single-stage planetary on a large-diameter frameless motor
+    rationale: Low back-drive torque and impact tolerance matter more than backlash for a walking robot; torque estimate from current stays usable at low ratio
+    reqs:
+    - R-05
+    - R-13
+    - R-08
+    trade: TD-01
+    consequences:
+    - motor must be large (96 mm OD) for 250 Nm
+    - backlash budget 6 arcmin needs tight carrier tolerances
+  AD-02:
+    title: Drive integrated in the actuator
+    decision: GaN inverter, MCU and EtherCAT controller on a board inside the housing; only 48 V, STO and EtherCAT leave
+    rationale: Twenty-eight joints with remote drives would need 84 phase wires through the robot; local loops give the torque bandwidth
+    reqs:
+    - R-07
+    - R-12
+    consequences:
+    - drive heat shares the motor's thermal path
+    - drive must pass IEC 61800-5-1 inside a moving joint
+  AD-03:
+    title: Dual absolute encoders
+    decision: Off-axis magnetic encoder on the rotor for commutation; inductive absolute encoder on the output
+    rationale: No homing on power-up (R-09) and gearbox health from the difference between the two angles
+    reqs:
+    - R-09
+    - R-07
+    consequences:
+    - encoder offsets calibrated at EoL and stored in the actuator (R-21)
+  AD-04:
+    title: Safe stop is SS1 to a crouch, then STO
+    decision: Drive implements STO (two channels) and SS1 with a posture target; brake decision pending TD-03
+    rationale: A humanoid falls when torque is removed; ISO/CD 25785-1 expects controlled stop for actively balanced robots
+    reqs:
+    - R-10
+    - R-11
+    trade: TD-03
+    concerns:
+    - SS1 relies on the drive staying powered for 1.5 s
+    - PL d needs diagnostic coverage on both STO channels
+  AD-05:
+    title: EtherCAT with CiA 402
+    decision: EtherCAT slave, distributed clocks, cyclic synchronous torque mode at 1 kHz
+    rationale: Industry standard for multi-axis robots; deterministic latency; the OEM's master already speaks it
+    reqs:
+    - R-12
+    consequences:
+    - daisy chain through 12 leg joints adds 12 × 1 µs forwarding
+tests:
+  TST-01:
+    name: Peak torque, 2 s
+    method: Dynamometer, output locked, 50 A for 2 s from 25 °C; 5 units
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-02:
+    name: Continuous torque and efficiency at 40 °C
+    method: Thermal chamber 40 °C, still air; torque step until winding steady at 130 °C; electrical and mechanical power
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-03:
+    name: Speed–torque curve at 48 V
+    method: Dyno sweep 0–250 Nm
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-04:
+    name: Mass
+    method: Scale, complete actuator with connectors
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-05:
+    name: Back-drive torque
+    method: Unpowered, drive output by hand-wheel with torque transducer, 25 °C and 0 °C
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-06:
+    name: Backlash and lost motion
+    method: ±5 Nm reversal at output, motor locked; new and after life test
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-07:
+    name: Torque bandwidth
+    method: Output locked; chirp 1–200 Hz on torque command; -3 dB point
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-08:
+    name: Torque accuracy
+    method: Commanded vs transducer torque 10–250 Nm, after Kt calibration
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-09:
+    name: Absolute position accuracy
+    method: Against reference encoder, 36 points, after power cycle
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-10:
+    name: STO reaction and diagnostics
+    method: Drop each STO channel at full torque; measure torque decay; fault injection on each channel
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-FS
+  TST-11:
+    name: SS1 crouch
+    method: Leg rig with 35 kg mass; safety request mid-stride; time to crouch, then STO
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-FS
+  TST-12:
+    name: EtherCAT latency and jitter
+    method: Master timestamp to current step, 10^6 cycles
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-13:
+    name: Impact and shock
+    method: 'Drop rig: 375 Nm torque spike at output; 50 g half-sine; function check'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-14:
+    name: Accelerated life
+    method: Gait load profile at 3× speed, 5 units to 20 M cycles equivalent; backlash and efficiency every 2 M
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-REL
+  TST-15:
+    name: IP54
+    method: Dust chamber and splash per IEC 60529
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-16:
+    name: Certification program
+    method: 'NRTL: IEC 61800-5-1, IEC 61800-3, IEC 60034-1; RoHS declarations'
+    gate: PVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-COMP
+  TST-17:
+    name: End-of-line test time
+    method: Production stand, 200 units
+    gate: PVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-MFG
+  TST-18:
+    name: Acoustic noise
+    method: Semi-anechoic, 1 m, walking-speed profile
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-19:
+    name: Regen bus voltage
+    method: 2 s descent profile with 940 µF local bus; scope
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-20:
+    name: Field swap
+    method: Three technicians, swap on a robot; time and self-test
+    gate: PVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-SVC
+gates: {}
+phases: {}
+deliverables: {}
+fm_assessments:
+  FA-F-01-loss:
+    element: F-01
+    guide: loss
+    mode: No torque from the motor
+    effect: Leg collapses under load; robot falls
+    cause: Phase open at the drive connector; GaN stage failed short and drive tripped
+    S: 9
+    O: 2
+    D: 3
+    controls: Phase continuity check at init; desaturation protection; SS1 on the other joints
+    tests:
+    - TST-17
+    - TST-11
+  FA-F-01-degraded:
+    element: F-01
+    guide: degraded
+    mode: Peak torque below 250 Nm
+    effect: Robot cannot climb stairs or recover from a push
+    cause: Magnet partial demagnetisation after over-temperature; Kt at the low end of spread
+    S: 7
+    O: 4
+    D: 4
+    controls: Kt measured at EoL; winding temperature limit 140 °C; back-EMF trend monitor
+    tests:
+    - TST-01
+    - TST-17
+  FA-F-01-intermittent:
+    element: F-01
+    guide: intermittent
+    mode: Torque ripple and dropouts under vibration
+    effect: Gait jitter; wrong contact detection
+    cause: Phase connector fretting; encoder air gap changes with rotor run-out
+    S: 6
+    O: 3
+    D: 5
+    controls: Crimped and potted phase leads; rotor run-out spec 20 µm
+    tests:
+    - TST-14
+  FA-F-01-unintended:
+    element: F-01
+    guide: unintended
+    mode: Torque without a command
+    effect: Joint moves unexpectedly near a person
+    cause: Firmware fault in current loop; stuck PWM; EtherCAT stale command reused
+    S: 10
+    O: 2
+    D: 3
+    controls: Lockstep MCU; command age check; STO hardware path independent of firmware
+    tests:
+    - TST-10
+    - TST-12
+  FA-F-01-wrong_timing:
+    element: F-01
+    guide: wrong timing
+    mode: Torque lags command by > 2 ms
+    effect: Balance controller unstable on hard floors
+    cause: Current loop rate dropped by CPU overload; DC sync lost
+    S: 7
+    O: 3
+    D: 4
+    controls: Loop-time monitor; DC sync watchdog
+    tests:
+    - TST-07
+    - TST-12
+  FA-F-01-wrong_value:
+    element: F-01
+    guide: wrong value
+    mode: Torque 10 % higher than commanded
+    effect: Excess impact force on contact with a person
+    cause: Kt calibration not stored; temperature compensation missing
+    S: 8
+    O: 3
+    D: 4
+    controls: EoL Kt calibration stored with CRC; temperature-compensated Kt
+    tests:
+    - TST-08
+    - TST-17
+  FA-F-02-loss:
+    element: F-02
+    guide: loss
+    mode: Gear tooth breakage
+    effect: Joint free-wheels; robot falls
+    cause: Impact torque above 375 Nm in a fall; root fillet stress raiser
+    S: 9
+    O: 3
+    D: 5
+    controls: Tooth root fillet per ISO 6336 with 1.5 safety factor at 375 Nm; drop test
+    tests:
+    - TST-13
+  FA-F-02-degraded:
+    element: F-02
+    guide: degraded
+    mode: Backlash grows beyond 6 arcmin
+    effect: Limit cycling in balance; noise
+    cause: Carrier pin bore wear; grease breakdown above 120 °C
+    S: 6
+    O: 5
+    D: 4
+    controls: Nitrided ring gear; grease rated to 120 °C; dual-encoder lost-motion monitor
+    tests:
+    - TST-06
+    - TST-14
+  FA-F-02-intermittent:
+    element: F-02
+    guide: intermittent
+    mode: Torque spikes once per carrier revolution
+    effect: Noise; vibration into the IMU
+    cause: Planet pitch error; eccentric carrier
+    S: 5
+    O: 4
+    D: 4
+    controls: Carrier runout check; planet matching by pitch class
+    tests:
+    - TST-18
+  FA-F-02-unintended:
+    element: F-02
+    guide: unintended
+    mode: Back-drive too stiff
+    effect: Leg cannot yield to ground; high impact forces
+    cause: Seal over-compressed; grease too viscous cold
+    S: 7
+    O: 4
+    D: 3
+    controls: Back-drive torque at EoL; low-temperature grease
+    tests:
+    - TST-05
+  FA-F-02-wrong_timing:
+    element: F-02
+    guide: wrong timing
+    mode: Delayed torque reversal
+    effect: Ankle and knee fight each other
+    cause: Backlash plus compliance at reversal
+    S: 5
+    O: 4
+    D: 5
+    controls: Backlash compensation using the two encoders
+    tests:
+    - TST-06
+  FA-F-02-wrong_value:
+    element: F-02
+    guide: wrong value
+    mode: Efficiency below 88 %
+    effect: Continuous torque short; motor runs hot
+    cause: Grease fill too high (churning); misaligned planets
+    S: 6
+    O: 5
+    D: 4
+    controls: Metered grease fill; carrier alignment fixture
+    tests:
+    - TST-02
+  FA-F-06-loss:
+    element: F-06
+    guide: loss
+    mode: No torque estimate
+    effect: Controller loses force control; contact detection fails
+    cause: Current sense amplifier failed; ADC reference lost
+    S: 8
+    O: 2
+    D: 2
+    controls: Phase-current plausibility (sum of currents ≈ 0); reference monitor
+    tests:
+    - TST-08
+  FA-F-06-degraded:
+    element: F-06
+    guide: degraded
+    mode: Torque error above 3 %
+    effect: Poor balance; collision detection threshold must rise
+    cause: Friction and efficiency vary with temperature and load direction; Kt drift
+    S: 6
+    O: 6
+    D: 4
+    controls: Friction model identified at EoL; TD-02 torque sensor option
+    tests:
+    - TST-08
+  FA-F-06-intermittent:
+    element: F-06
+    guide: intermittent
+    mode: Noisy estimate under PWM
+    effect: Jitter in force control
+    cause: Shunt sampling not centred on PWM; GaN switching noise
+    S: 5
+    O: 4
+    D: 4
+    controls: Centre-aligned sampling; layout review
+    tests:
+    - TST-07
+  FA-F-06-unintended:
+    element: F-06
+    guide: unintended
+    mode: Collision not detected
+    effect: Joint keeps pushing into a person
+    cause: Estimate error larger than detection threshold
+    S: 9
+    O: 3
+    D: 5
+    controls: Two estimates (current and dual-encoder deflection) compared; TD-02
+    tests:
+    - TST-08
+    - TST-11
+  FA-F-06-wrong_timing:
+    element: F-06
+    guide: wrong timing
+    mode: Estimate delayed > 1 ms
+    effect: Force loop phase margin lost
+    cause: Filter too heavy
+    S: 5
+    O: 3
+    D: 4
+    controls: Filter design in control model; bandwidth test
+    tests:
+    - TST-07
+  FA-F-06-wrong_value:
+    element: F-06
+    guide: wrong value
+    mode: Torque sign wrong after swap
+    effect: Joint drives the wrong way
+    cause: Phase order or calibration of another actuator loaded
+    S: 9
+    O: 2
+    D: 2
+    controls: Calibration bound to serial and checked at init
+    tests:
+    - TST-20
+  FA-F-07-loss:
+    element: F-07
+    guide: loss
+    mode: Control loops stop
+    effect: Joint goes limp
+    cause: Watchdog reset; firmware hard fault
+    S: 8
+    O: 2
+    D: 2
+    controls: Lockstep MCU; watchdog triggers SS1 then STO
+    tests:
+    - TST-10
+  FA-F-07-degraded:
+    element: F-07
+    guide: degraded
+    mode: Torque bandwidth below 60 Hz
+    effect: Balance margin reduced
+    cause: Encoder latency; current loop tuned for stiffness
+    S: 6
+    O: 4
+    D: 3
+    controls: Bandwidth test at EoL sample; tuning in model
+    tests:
+    - TST-07
+  FA-F-07-intermittent:
+    element: F-07
+    guide: intermittent
+    mode: Loop overruns at 40 kHz
+    effect: Torque ripple
+    cause: Logging task preempts control
+    S: 5
+    O: 3
+    D: 4
+    controls: RTOS priority audit; loop-time counter
+    tests:
+    - TST-12
+  FA-F-07-unintended:
+    element: F-07
+    guide: unintended
+    mode: Position target jumps on EtherCAT reconnect
+    effect: Sudden joint motion
+    cause: Stale target used after link loss
+    S: 9
+    O: 2
+    D: 3
+    controls: Targets invalid after link loss; SS1 on loss > 3 cycles
+    tests:
+    - TST-12
+    - TST-11
+  FA-F-07-wrong_timing:
+    element: F-07
+    guide: wrong timing
+    mode: DC clock drift
+    effect: Joints out of step across the leg
+    cause: Distributed clock sync not checked
+    S: 6
+    O: 3
+    D: 4
+    controls: DC sync monitor
+    tests:
+    - TST-12
+  FA-F-07-wrong_value:
+    element: F-07
+    guide: wrong value
+    mode: Gains for the wrong joint
+    effect: Unstable joint
+    cause: Parameter set not tied to joint position in robot
+    S: 7
+    O: 3
+    D: 3
+    controls: Joint identity from robot master checked against stored role
+    tests:
+    - TST-20
+  FA-F-10-loss:
+    element: F-10
+    guide: loss
+    mode: STO does not remove torque
+    effect: Joint keeps moving during an emergency
+    cause: 'Both STO channels failed (common cause: gate driver supply)'
+    S: 10
+    O: 1
+    D: 3
+    controls: Two independent channels with different supplies; periodic test pulse diagnostics
+    tests:
+    - TST-10
+  FA-F-10-degraded:
+    element: F-10
+    guide: degraded
+    mode: STO reaction > 10 ms
+    effect: Stopping distance longer than the risk assessment assumed
+    cause: Gate driver discharge slow
+    S: 8
+    O: 2
+    D: 3
+    controls: Measure at DVT; design margin 3 ms
+    tests:
+    - TST-10
+  FA-F-10-intermittent:
+    element: F-10
+    guide: intermittent
+    mode: Spurious STO
+    effect: Robot crouches or falls for no reason
+    cause: Connector bounce on STO lines
+    S: 6
+    O: 3
+    D: 4
+    controls: Debounce within the 10 ms budget; IP54 connector with locking
+    tests:
+    - TST-15
+  FA-F-10-unintended:
+    element: F-10
+    guide: unintended
+    mode: STO removes torque mid-stride without SS1
+    effect: Robot falls
+    cause: Safety controller sends STO instead of SS1 for a non-critical fault
+    S: 9
+    O: 3
+    D: 4
+    controls: Stop categories mapped by fault class; TD-03 brake decision
+    tests:
+    - TST-11
+  FA-F-10-wrong_timing:
+    element: F-10
+    guide: wrong timing
+    mode: SS1 crouch takes > 1.5 s
+    effect: STO fires before crouch; robot falls
+    cause: Posture trajectory too slow with a heavy payload
+    S: 8
+    O: 4
+    D: 4
+    controls: SS1 trajectory sized for 15 kg payload
+    tests:
+    - TST-11
+  FA-F-10-wrong_value:
+    element: F-10
+    guide: wrong value
+    mode: SS1 drives to the wrong posture
+    effect: Robot topples
+    cause: Posture target not updated after a firmware change
+    S: 8
+    O: 2
+    D: 4
+    controls: Posture target in signed safety parameters
+    tests:
+    - TST-11
+  FA-IF-02-open:
+    element: IF-02
+    guide: open
+    mode: Spline shears
+    effect: No torque to the gear
+    cause: Impact torque in a fall; undersized spline
+    S: 9
+    O: 2
+    D: 5
+    controls: Spline sized to 375 Nm / 15 at output plus 1.5 factor
+    tests:
+    - TST-13
+  FA-IF-02-degraded:
+    element: IF-02
+    guide: degraded
+    mode: Spline fretting
+    effect: Backlash and noise grow
+    cause: Micro-motion under reversing torque
+    S: 5
+    O: 5
+    D: 5
+    controls: Press fit plus spline; anti-fretting coating
+    tests:
+    - TST-14
+  FA-IF-02-leakage_crosstalk:
+    element: IF-02
+    guide: leakage/crosstalk
+    mode: Grease migrates to the encoder
+    effect: Encoder signal lost
+    cause: Seal between gear and electronics missing
+    S: 7
+    O: 3
+    D: 5
+    controls: Labyrinth and V-ring between bays
+    tests:
+    - TST-14
+  FA-IF-02-mismatch:
+    element: IF-02
+    guide: mismatch
+    mode: Wrong rotor-to-sun axial position
+    effect: Planet edge loading; early wear
+    cause: Stack-up not controlled
+    S: 6
+    O: 4
+    D: 4
+    controls: Shim selection at assembly from measured stack
+    tests:
+    - TST-06
+  FA-IF-07-open:
+    element: IF-07
+    guide: open
+    mode: Stator delaminates from housing
+    effect: Continuous torque drops; winding overheats
+    cause: Thermal cycling cracks the bond
+    S: 7
+    O: 3
+    D: 5
+    controls: Potting with matched CTE; thermal cycling at DVT
+    tests:
+    - TST-02
+    - TST-14
+  FA-IF-07-degraded:
+    element: IF-07
+    guide: degraded
+    mode: Thermal resistance above 1.1 K/W
+    effect: Continuous torque below 90 Nm
+    cause: Voids in potting; poor stator-housing contact
+    S: 7
+    O: 6
+    D: 4
+    controls: Vacuum potting; X-ray sample; R_th measured at EoL
+    tests:
+    - TST-02
+    - TST-17
+  FA-IF-07-leakage_crosstalk:
+    element: IF-07
+    guide: leakage/crosstalk
+    mode: Drive heat raises stator temperature
+    effect: Lower continuous torque
+    cause: Drive board shares the heat path (AD-02)
+    S: 6
+    O: 5
+    D: 3
+    controls: Separate heat paths; board standoffs
+    tests:
+    - TST-02
+  FA-IF-07-mismatch:
+    element: IF-07
+    guide: mismatch
+    mode: Housing tolerance leaves an air gap
+    effect: Hot spot
+    cause: Bore oversize
+    S: 6
+    O: 3
+    D: 4
+    controls: Bore H7 with interference; CMM sampling
+    tests:
+    - TST-02
+  FA-IF-09-open:
+    element: IF-09
+    guide: open
+    mode: 48 V lost to one joint
+    effect: Joint limp; robot falls
+    cause: Connector unlatched; cable fatigue at the hip
+    S: 9
+    O: 3
+    D: 4
+    controls: Locking connector; cable flex life test; bus monitor triggers SS1 on other joints
+    tests:
+    - TST-14
+    - TST-11
+  FA-IF-09-degraded:
+    element: IF-09
+    guide: degraded
+    mode: Bus voltage sags at peak torque
+    effect: Peak torque limited
+    cause: Cable resistance through 12 joints
+    S: 6
+    O: 5
+    D: 3
+    controls: Bus sized for 12 × 50 A peak not simultaneous; local 940 µF
+    tests:
+    - TST-01
+  FA-IF-09-leakage_crosstalk:
+    element: IF-09
+    guide: leakage/crosstalk
+    mode: STO line picks up PWM noise
+    effect: Spurious STO
+    cause: STO routed with phase wires
+    S: 6
+    O: 4
+    D: 4
+    controls: Twisted, shielded STO pair; test pulses filtered
+    tests:
+    - TST-10
+  FA-IF-09-mismatch:
+    element: IF-09
+    guide: mismatch
+    mode: STO channels swapped
+    effect: Diagnostics report the wrong channel
+    cause: Connector pinout differs between hip and knee harness
+    S: 5
+    O: 3
+    D: 3
+    controls: Keyed connectors; harness test
+    tests:
+    - TST-17
+  FA-T-03-fails_to_fire:
+    element: T-03
+    guide: fails to fire
+    mode: SS1 not entered on EtherCAT loss
+    effect: Joint holds last torque while the robot is uncontrolled
+    cause: Watchdog disabled in a debug build
+    S: 9
+    O: 2
+    D: 3
+    controls: Release build check at EoL; watchdog status in identity data
+    tests:
+    - TST-11
+    - TST-17
+  FA-T-03-fires_falsely:
+    element: T-03
+    guide: fires falsely
+    mode: SS1 on a single dropped frame
+    effect: Robot crouches during work
+    cause: Threshold of 1 cycle instead of 3
+    S: 5
+    O: 3
+    D: 3
+    controls: Threshold in signed parameters
+    tests:
+    - TST-12
+  FA-T-03-fires_late:
+    element: T-03
+    guide: fires late
+    mode: SS1 after 20 cycles
+    effect: Robot falls before crouch
+    cause: Watchdog counted in master time
+    S: 8
+    O: 2
+    D: 4
+    controls: Watchdog on local clock
+    tests:
+    - TST-11
+  FA-T-05-fails_to_fire:
+    element: T-05
+    guide: fails to fire
+    mode: STO request ignored
+    effect: Joint keeps torque in an emergency
+    cause: Both channels read through one ADC
+    S: 10
+    O: 1
+    D: 3
+    controls: Hardware path to gate drivers independent of MCU
+    tests:
+    - TST-10
+  FA-T-05-fires_falsely:
+    element: T-05
+    guide: fires falsely
+    mode: STO on noise
+    effect: Robot falls
+    cause: STO line noise
+    S: 7
+    O: 3
+    D: 4
+    controls: Filter within budget
+    tests:
+    - TST-10
+  FA-T-05-fires_late:
+    element: T-05
+    guide: fires late
+    mode: STO after 25 ms
+    effect: Longer stop
+    cause: Debounce too long
+    S: 8
+    O: 2
+    D: 3
+    controls: Debounce ≤ 2 ms
+    tests:
+    - TST-10
+  FA-PS-03-omitted:
+    element: PS-03
+    guide: omitted
+    mode: Magnet not bonded
+    effect: Magnet detaches; rotor locks
+    cause: Adhesive dispense skipped
+    S: 9
+    O: 2
+    D: 2
+    controls: Vision check of bond line; pull test sample
+    tests:
+    - TST-17
+  FA-PS-03-wrong_part:
+    element: PS-03
+    guide: wrong part
+    mode: Magnet grade N42 instead of N42SH
+    effect: Demagnetises at 120 °C
+    cause: Mixed lots at the station
+    S: 8
+    O: 3
+    D: 5
+    controls: Grade colour code; incoming lot check; Kt at EoL
+    tests:
+    - TST-17
+  FA-PS-03-wrong_orientation:
+    element: PS-03
+    guide: wrong orientation
+    mode: Magnet polarity reversed
+    effect: Torque ripple; low Kt
+    cause: Manual placement
+    S: 7
+    O: 3
+    D: 2
+    controls: Polarity fixture; flux scan
+    tests:
+    - TST-17
+  FA-PS-03-insufficient:
+    element: PS-03
+    guide: insufficient
+    mode: Bond line too thin
+    effect: Magnet loosens over life
+    cause: Dispense pressure drift
+    S: 8
+    O: 4
+    D: 4
+    controls: Dispense weight SPC
+    tests:
+    - TST-14
+  FA-PS-03-excessive:
+    element: PS-03
+    guide: excessive
+    mode: Adhesive squeeze-out into the air gap
+    effect: Rotor rub
+    cause: Over-dispense
+    S: 6
+    O: 4
+    D: 3
+    controls: Air-gap gauge
+    tests:
+    - TST-17
+  FA-PS-03-contamination:
+    element: PS-03
+    guide: contamination
+    mode: Ferrous chips on magnets
+    effect: Rub, noise
+    cause: Magnets attract swarf from the shop
+    S: 6
+    O: 5
+    D: 4
+    controls: Clean room for magnet handling; tape lift
+    tests:
+    - TST-18
+  FA-PS-03-damage:
+    element: PS-03
+    guide: damage
+    mode: Chipped magnet
+    effect: Imbalance; debris
+    cause: Magnets snap together
+    S: 6
+    O: 5
+    D: 3
+    controls: Spacer handling; visual
+    tests:
+    - TST-17
+  FA-PS-05-omitted:
+    element: PS-05
+    guide: omitted
+    mode: Encoder offset not written
+    effect: Absolute position wrong after power-up
+    cause: Station skipped on rework
+    S: 9
+    O: 2
+    D: 2
+    controls: 'Interlock: EoL refuses units without offset CRC'
+    tests:
+    - TST-09
+    - TST-17
+  FA-PS-05-wrong_part:
+    element: PS-05
+    guide: wrong part
+    mode: Calibration of another serial loaded
+    effect: Torque and position wrong
+    cause: Fixture holds two units
+    S: 9
+    O: 2
+    D: 3
+    controls: Serial read back from the actuator before write
+    tests:
+    - TST-17
+  FA-PS-05-wrong_orientation:
+    element: PS-05
+    guide: wrong orientation
+    mode: Output encoder ring mounted 180° out
+    effect: Joint angle wrong by 180°
+    cause: Symmetric ring
+    S: 8
+    O: 3
+    D: 2
+    controls: Keyed ring; range check
+    tests:
+    - TST-09
+  FA-PS-05-insufficient:
+    element: PS-05
+    guide: insufficient
+    mode: Kt calibrated at only two points
+    effect: Torque error > 3 % at high load
+    cause: Cycle-time pressure
+    S: 6
+    O: 5
+    D: 4
+    controls: Calibration points fixed in the test plan
+    tests:
+    - TST-08
+  FA-PS-05-excessive:
+    element: PS-05
+    guide: excessive
+    mode: Thermal step run too long
+    effect: Test time over 240 s
+    cause: Fixed duration instead of steady-state detection
+    S: 3
+    O: 6
+    D: 2
+    controls: Steady-state detection
+    tests:
+    - TST-17
+  FA-PS-05-contamination:
+    element: PS-05
+    guide: contamination
+    mode: Grease on the encoder track
+    effect: Encoder errors
+    cause: Handling after grease fill
+    S: 6
+    O: 3
+    D: 4
+    controls: Glove change; covers
+    tests:
+    - TST-17
+  FA-PS-05-damage:
+    element: PS-05
+    guide: damage
+    mode: Output overloaded on the dyno
+    effect: Hidden tooth crack
+    cause: Dyno torque limit set above 375 Nm
+    S: 8
+    O: 2
+    D: 5
+    controls: Dyno limit interlock
+    tests:
+    - TST-13
+teams:
+  TM-SE:
+    name: Systems engineering
+    kind: functional
+    lead: lena.ortiz@kinetra.example
+    members: []
+    fte: 2
+    focus: systems
+  TM-MOTOR:
+    name: Motor & magnetics
+    kind: subsystem
+    lead: omar.haddad@kinetra.example
+    members: []
+    fte: 3
+    discipline: electrical
+    parts:
+    - P-STAT
+    - P-ROT
+    - P-NTC
+    - P-TPAD
+    lcs:
+    - LC-MOTOR
+    moes:
+    - MOE-01
+    - MOE-02
+  TM-GEAR:
+    name: Gearing & bearings
+    kind: subsystem
+    lead: jun.park@kinetra.example
+    members: []
+    fte: 3
+    discipline: mechanical
+    parts:
+    - P-GEAR
+    - P-CARR
+    - P-RINGG
+    - P-OBRG
+    - P-MBRG
+    - P-LUBE
+    lcs:
+    - LC-TRANS
+    moes:
+    - MOE-06
+  TM-MECH:
+    name: Housing & sealing
+    kind: subsystem
+    lead: ''
+    members: []
+    fte: 2
+    discipline: mechanical
+    parts:
+    - P-HSG
+    - P-OFL
+    - P-SEAL
+    lcs:
+    - LC-HOUSE
+    moes:
+    - MOE-03
+  TM-ELEC:
+    name: Drive electronics
+    kind: subsystem
+    lead: sara.kim@kinetra.example
+    members: []
+    fte: 4
+    discipline: electrical
+    parts:
+    - P-DRV
+    - P-MCU
+    - P-CSNS
+    - P-ESC
+    - P-CONN
+    lcs:
+    - LC-DRIVE
+    - LC-COMM
+    moes:
+    - MOE-04
+  TM-SENSE:
+    name: Sensing
+    kind: subsystem
+    lead: ''
+    members: []
+    fte: 2
+    discipline: electrical
+    parts:
+    - P-ENCM
+    - P-ENCO
+    - P-TSNS
+    lcs:
+    - LC-SENSE
+  TM-CTRL:
+    name: Controls & firmware
+    kind: subsystem
+    lead: dev.mehta@kinetra.example
+    members: []
+    fte: 5
+    discipline: firmware
+    parts:
+    - P-FW
+    - P-WBC
+    lcs:
+    - LC-SVC
+    moes:
+    - MOE-04
+  TM-FS:
+    name: Functional safety
+    kind: functional
+    lead: anke.vogel@kinetra.example
+    members: []
+    fte: 2
+    focus: safety
+    lcs:
+    - LC-SAFE
+    moes:
+    - MOE-05
+  TM-REL:
+    name: Reliability
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: reliability
+    moes:
+    - MOE-06
+  TM-TEST:
+    name: Test & validation
+    kind: functional
+    lead: ''
+    members: []
+    fte: 3
+    focus: test
+  TM-COMP:
+    name: Compliance
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: compliance
+  TM-QA:
+    name: Quality
+    kind: functional
+    lead: ''
+    members: []
+    fte: 2
+    focus: quality
+  TM-SQ:
+    name: Supplier quality
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: supplier_quality
+  TM-MFG:
+    name: Manufacturing engineering
+    kind: functional
+    lead: ''
+    members: []
+    fte: 3
+    focus: manufacturing
+    moes:
+    - MOE-07
+  TM-SC:
+    name: Supply chain
+    kind: functional
+    lead: ''
+    members: []
+    fte: 2
+    focus: sourcing
+    moes:
+    - MOE-08
+  TM-PM:
+    name: Program management
+    kind: functional
+    lead: maya.chen@kinetra.example
+    members: []
+    fte: 1
+    focus: program
+  TM-SVC:
+    name: Field service
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: service
+    moes:
+    - MOE-09
+  TM-FIN:
+    name: Finance
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: finance
+  TM-SALES:
+    name: OEM sales
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: sales
+process_steps:
+  PS-01:
+    name: Drive board SMT, AOI, ICT
+    order: 1
+    station: EMS
+    parts:
+    - P-DRV
+    - P-MCU
+    - P-CSNS
+    - P-ESC
+    team: TM-MFG
+    cycle_s: 55
+    tooling_usd: 60000
+    controls: AOI 100 %; ICT; GaN gate-drive functional
+    seq: 10
+  PS-02:
+    name: Stator potting into housing (vacuum)
+    order: 2
+    station: Potting cell
+    parts:
+    - P-STAT
+    - P-HSG
+    - P-TPAD
+    team: TM-MFG
+    cycle_s: 90
+    tooling_usd: 140000
+    controls: Vacuum level logged; cure oven profile
+    seq: 20
+    parallel: 4
+    characteristics:
+    - name: Stator-to-housing thermal resistance
+      kind: product
+      spec: <= 1.1 K/W
+      method: Thermal step at EoL
+      size: 100 %
+      freq: every unit
+      control: Vacuum < 5 mbar; potting mass
+      reaction: Hold lot; X-ray 5 pcs
+      sc: CC
+  PS-03:
+    name: Rotor magnet bonding and magnetisation check
+    order: 3
+    station: Magnet room
+    parts:
+    - P-ROT
+    team: TM-MFG
+    cycle_s: 75
+    tooling_usd: 90000
+    controls: Grade colour code; flux scan; pull test sample
+    seq: 30
+    characteristics:
+    - name: Magnet grade
+      kind: product
+      spec: N42SH
+      method: Lot certificate + colour code
+      size: lot
+      freq: per lot
+      control: Segregated storage
+      reaction: Quarantine
+      sc: SC
+  PS-04:
+    name: Gear stage assembly, grease fill, shim selection
+    order: 4
+    station: Line A
+    parts:
+    - P-GEAR
+    - P-CARR
+    - P-RINGG
+    - P-LUBE
+    - P-MBRG
+    team: TM-MFG
+    cycle_s: 70
+    tooling_usd: 45000
+    controls: Shim from measured stack; metered grease
+    seq: 40
+  PS-05:
+    name: Final assembly, encoder mount, calibration
+    order: 5
+    station: Line A
+    parts:
+    - P-KA
+    - P-ENCM
+    - P-ENCO
+    - P-OBRG
+    - P-OFL
+    - P-SEAL
+    - P-CONN
+    team: TM-MFG
+    cycle_s: 80
+    tooling_usd: 70000
+    controls: Torque-controlled fasteners; encoder offsets with CRC
+    seq: 50
+  PS-06:
+    name: 'EoL dynamometer: Kt, speed-torque, thermal step, STO'
+    order: 6
+    station: EoL stand
+    parts:
+    - P-KA
+    team: TM-MFG
+    cycle_s: 228
+    tooling_usd: 450000
+    controls: All limits from requirements; results to unit record
+    seq: 60
+    parallel: 2
+    metric: eol_cycle_s
+  PS-07:
+    name: IP54 leak test and pack
+    order: 7
+    station: Pack-out
+    parts:
+    - P-KA
+    team: TM-MFG
+    cycle_s: 40
+    tooling_usd: 25000
+    controls: Pressure decay leak test
+    seq: 70
+suppliers:
+  SUP-01:
+    name: Motor maker (frameless stator and rotor), Ningbo
+    parts:
+    - P-STAT
+    - P-ROT
+    status: approved
+    risk: rare-earth magnet supply and export licences
+    owner: TM-SC
+    lead_time_d: 84
+  SUP-02:
+    name: Precision gear shop, Taichung
+    parts:
+    - P-GEAR
+    - P-CARR
+    - P-RINGG
+    status: approved
+    risk: nitriding capacity shared with automotive
+    owner: TM-SC
+    lead_time_d: 63
+  SUP-03:
+    name: Bearing maker (crossed-roller, thin section)
+    parts:
+    - P-OBRG
+    - P-MBRG
+    status: approved
+    risk: allocation in 2027 as humanoid demand rises
+    owner: TM-SC
+    lead_time_d: 112
+  SUP-04:
+    name: CNC machining, Penang
+    parts:
+    - P-HSG
+    - P-OFL
+    status: approved
+    risk: ''
+    owner: TM-SC
+    lead_time_d: 28
+  SUP-05:
+    name: EMS (drive board), Penang
+    parts:
+    - P-DRV
+    status: approved
+    risk: GaN FET allocation
+    owner: TM-SC
+    lead_time_d: 49
+  SUP-06:
+    name: Inductive encoder maker
+    parts:
+    - P-ENCO
+    status: candidate
+    risk: single source; custom ring size
+    owner: TM-SC
+    lead_time_d: 70
+  SUP-07:
+    name: Torque sensor maker
+    parts:
+    - P-TSNS
+    status: candidate
+    risk: TRL 5 at this size; overload survival unproven
+    owner: TM-SC
+    lead_time_d: 90
+  SUP-08:
+    name: Actuator CM, Penang (final assembly and EoL)
+    parts: []
+    status: approved
+    risk: first humanoid program for them
+    owner: TM-SC
+work_items:
+  WI-01:
+    title: 'Fix continuous torque: measured 81 Nm at 40 °C vs 90 Nm'
+    owner: TM-MOTOR
+    team: TM-MOTOR
+    status: in progress
+    due: '2027-02-20'
+    gate: DVT
+    priority: 1
+    links:
+    - R-02
+    - RUN-02
+    - RK-01
+  WI-02:
+    title: Decide TD-02 (torque sensor) with the WBC team's balance data
+    owner: TM-SENSE
+    team: TM-SENSE
+    status: open
+    due: '2027-02-27'
+    gate: DVT
+    priority: 1
+    links:
+    - TD-02
+    - R-08
+  WI-03:
+    title: Decide TD-03 (brake) after SS1 crouch tests on the leg rig
+    owner: TM-FS
+    team: TM-FS
+    status: open
+    due: '2027-03-06'
+    gate: DVT
+    priority: 1
+    links:
+    - TD-03
+    - R-11
+  WI-04:
+    title: 'Reduce back-drive torque: lip seal is 0.6 Nm of the 1.9 Nm'
+    owner: TM-MECH
+    team: TM-MECH
+    status: open
+    due: '2027-02-13'
+    gate: DVT
+    priority: 2
+    links:
+    - R-05
+    - RUN-05
+  WI-05:
+    title: Mass down 160 g (2.56 kg measured)
+    owner: TM-MECH
+    team: TM-MECH
+    status: open
+    due: '2027-03-13'
+    gate: DVT
+    priority: 2
+    links:
+    - R-04
+    - RUN-04
+  WI-06:
+    title: Second source for crossed-roller bearings
+    owner: TM-SC
+    team: TM-SC
+    status: open
+    due: '2027-04-01'
+    gate: PVT
+    priority: 2
+    links:
+    - SUP-03
+    - RK-03
+  WI-07:
+    title: Safety concept and PL d calculation for STO and SS1
+    owner: TM-FS
+    team: TM-FS
+    status: in progress
+    due: '2027-02-27'
+    gate: DVT
+    priority: 1
+    links:
+    - R-10
+    - R-11
+    - RK-04
+findings:
+  FD-01:
+    title: Drive board heat flows into the stator bay; R_th budget assumed separate paths
+    severity: major
+    status: open
+    element: IF-07
+    source: RV-01
+    owner: TM-ELEC
+    action: Move GaN stage to the end cap with its own pad; re-run thermal model
+    due: '2027-02-20'
+    gate: DVT
+  FD-02:
+    title: SS1 posture target not part of the signed safety parameters
+    severity: major
+    status: open
+    element: F-10
+    source: RV-01
+    owner: TM-CTRL
+    action: Add posture target to the safety parameter block with CRC
+    due: '2027-02-13'
+    gate: DVT
+  FD-03:
+    title: No requirement for gearbox health monitoring from the two encoders
+    severity: minor
+    status: open
+    element: AD-03
+    source: RV-01
+    owner: TM-SE
+  FD-04:
+    title: ISO/CD 25785-1 is a committee draft; requirements may move
+    severity: observation
+    status: open
+    element: REG-25785
+    source: RV-01
+    owner: TM-COMP
+    action: Track the draft; review at each ballot
+handoffs: {}
+field_events: {}
+risks:
+  RK-01:
+    title: Continuous torque short by 10 % at 40 °C
+    prob: 4
+    impact: 4
+    owner: TM-MOTOR
+    team: TM-MOTOR
+    mitigation: Separate drive heat path (FD-01); better potting; class H insulation as fallback
+    status: open
+    links:
+    - R-02
+    - WI-01
+  RK-02:
+    title: Torque estimate not good enough for balance near people
+    prob: 3
+    impact: 4
+    owner: TM-SENSE
+    team: TM-SENSE
+    mitigation: Friction model at EoL; decide TD-02 by DVT
+    status: open
+    links:
+    - TD-02
+    - R-08
+  RK-03:
+    title: Crossed-roller bearing allocation in 2027
+    prob: 3
+    impact: 5
+    owner: TM-SC
+    team: TM-SC
+    mitigation: Second source; 6-month safety stock for PVT
+    status: open
+    links:
+    - SUP-03
+    - WI-06
+  RK-04:
+    title: PL d not reached without a brake
+    prob: 2
+    impact: 5
+    owner: TM-FS
+    team: TM-FS
+    mitigation: Safety concept by DVT; TD-03
+    status: open
+    links:
+    - R-10
+    - R-11
+    - TD-03
+  RK-05:
+    title: Magnet price and export licences
+    prob: 3
+    impact: 3
+    owner: TM-SC
+    team: TM-SC
+    mitigation: Dual-region magnet supply; heavy-rare-earth-free grade evaluation
+    status: open
+    links:
+    - SUP-01
+    - REG-MAG
+reviews:
+  RV-01:
+    name: EVT design review
+    gate: EVT
+    date: '2027-01-28'
+    attendees:
+    - TM-SE
+    - TM-MOTOR
+    - TM-GEAR
+    - TM-ELEC
+    - TM-CTRL
+    - TM-FS
+    - TM-TEST
+    - TM-PM
+    findings:
+    - FD-01
+    - FD-02
+    - FD-03
+    - FD-04
+    decision: 'conditional: close FD-01 and FD-02 before DVT'
+    notes: TD-02 and TD-03 to be decided by DVT; continuous torque is the top risk.
+tables: {}
+test_runs:
+  RUN-01:
+    test: TST-01
+    date: '2027-01-12'
+    result: pass
+    unit: EVT-003
+    metrics:
+      peak_torque_nm: 258
+  RUN-02:
+    test: TST-02
+    date: '2027-01-14'
+    result: fail
+    unit: EVT-003
+    metrics:
+      cont_torque_nm: 81
+      eff_pct: 83
+    notes: Winding reached 130 °C at 81 Nm; drive board 18 K above stator bay
+  RUN-03:
+    test: TST-03
+    date: '2027-01-15'
+    result: pass
+    unit: EVT-004
+    metrics:
+      speed_rad_s: 19.2
+  RUN-04:
+    test: TST-04
+    date: '2027-01-10'
+    result: fail
+    unit: EVT-001
+    metrics:
+      mass_kg: 2.56
+  RUN-05:
+    test: TST-05
+    date: '2027-01-16'
+    result: fail
+    unit: EVT-002
+    metrics:
+      backdrive_nm: 1.9
+    notes: Seal alone 0.6 Nm; cold grease adds 0.3 Nm at 0 °C
+  RUN-06:
+    test: TST-07
+    date: '2027-01-18'
+    result: pass
+    unit: EVT-004
+    metrics:
+      torque_bw_hz: 72
+  RUN-07:
+    test: TST-08
+    date: '2027-01-19'
+    result: fail
+    unit: EVT-004
+    metrics:
+      torque_err_pct: 4.1
+    notes: Error largest on load reversal (friction)
+  RUN-08:
+    test: TST-12
+    date: '2027-01-20'
+    result: pass
+    unit: EVT-005
+    metrics:
+      latency_us: 180
+  RUN-09:
+    test: TST-19
+    date: '2027-01-21'
+    result: pass
+    unit: EVT-005
+    metrics:
+      bus_v_max: 57.5
+  RUN-11:
+    test: TST-02
+    date: '2027-01-22'
+    result: fail
+    unit: EVT-005
+    metrics:
+      cont_torque_nm: 83
+      eff_pct: 84
+    notes: Repeat on a second unit; same 18 K drive-to-stator rise
+  RUN-12:
+    test: TST-01
+    date: '2027-01-22'
+    result: fail
+    unit: EVT-004
+    metrics:
+      peak_torque_nm: 249
+    notes: Kt 0.361 at EoL, low end of the spread
+  RUN-10:
+    test: TST-09
+    date: '2027-01-21'
+    result: pass
+    unit: EVT-001
+    metrics:
+      pos_err_deg: 0.012
+simulations:
+  SIM-01:
+    name: 'Motor electromagnetic FEA: Kt and saturation at 50 A'
+    tool: Ansys Motor-CAD
+    element: P-STAT
+    inputs:
+      i_peak_a: 50
+      magnet: N42SH at 80 °C
+    outputs:
+      kt_nm_a_at_50a: 0.355
+      cogging_nm: 0.02
+    requirements:
+    - R-01
+    status: done
+    date: '2026-11-20'
+    owner_team: TM-MOTOR
+    notes: 'Kt drops 4 % at 50 A from saturation: peak torque margin is thin (predicted 245–258 Nm).'
+  SIM-02:
+    name: 'Thermal network: continuous torque at 40 °C'
+    tool: Motor-CAD thermal
+    element: P-HSG
+    inputs:
+      t_amb_c: 40
+      r_th_k_w: 1.1
+    outputs:
+      cont_torque_nm: 92
+    requirements:
+    - R-02
+    status: done
+    date: '2026-11-28'
+    owner_team: TM-MOTOR
+    notes: Assumed drive heat leaves by its own path; FD-01 says it does not.
+  SIM-03:
+    name: Gear tooth root stress at 375 Nm impact
+    tool: KISSsoft (ISO 6336)
+    element: P-GEAR
+    inputs:
+      torque_nm: 375
+      module: 0.8
+    outputs:
+      root_sf: 1.35
+    requirements:
+    - R-13
+    status: done
+    date: '2026-12-04'
+    owner_team: TM-GEAR
+    notes: Below the 1.5 target; module 0.9 or wider face needed.
+  SIM-04:
+    name: Torque loop with joint compliance
+    tool: Simulink
+    element: F-07
+    inputs:
+      loop_hz: 20000
+    outputs:
+      torque_bw_hz: 75
+    requirements:
+    - R-07
+    status: done
+    date: '2026-12-10'
+    owner_team: TM-CTRL
+attachments: {}
+dfx_reviews: {}
+cad_models: {}
+quotes:
+  Q-01:
+    part: P-STAT
+    supplier: SUP-01
+    qty: 240
+    unit_cost_usd: 68
+    moq: 500
+    lead_time_d: 84
+    tooling_usd: 35000
+    valid_until: '2027-06-30'
+  Q-02:
+    part: P-ROT
+    supplier: SUP-01
+    qty: 240
+    unit_cost_usd: 79
+    moq: 500
+    lead_time_d: 84
+    tooling_usd: 22000
+    valid_until: '2027-06-30'
+  Q-03:
+    part: P-GEAR
+    supplier: SUP-02
+    qty: 240
+    unit_cost_usd: 88
+    moq: 200
+    lead_time_d: 63
+    tooling_usd: 60000
+    valid_until: '2027-05-31'
+  Q-04:
+    part: P-OBRG
+    supplier: SUP-03
+    qty: 240
+    unit_cost_usd: 41
+    moq: 1000
+    lead_time_d: 112
+    tooling_usd: 0
+    valid_until: '2027-03-31'
+  Q-05:
+    part: P-HSG
+    supplier: SUP-04
+    qty: 240
+    unit_cost_usd: 52
+    moq: 100
+    lead_time_d: 28
+    tooling_usd: 18000
+    valid_until: '2027-06-30'
+  Q-06:
+    part: P-TSNS
+    supplier: SUP-07
+    qty: 40
+    unit_cost_usd: 95
+    moq: 40
+    lead_time_d: 90
+    tooling_usd: 0
+    valid_until: '2027-04-30'
+tooling:
+  TL-01:
+    part: P-GEAR
+    supplier: SUP-02
+    tool_id: TC-27-0112
+    type: gear shaping cutters + nitriding fixtures
+    cavities: 1
+    cost_usd: 60000
+    owner: customer
+    quote: Q-03
+    kickoff: '2026-12-01'
+    t0: '2027-01-20'
+    t1: '2027-02-24'
+    status: in build
+    ppap: not started
+    ppap_level: 3
+    capacity_per_week: 1500
+  TL-02:
+    part: P-STAT
+    supplier: SUP-01
+    tool_id: NB-26-0907
+    type: lamination progressive die + winding nozzles
+    cavities: 1
+    cost_usd: 35000
+    owner: customer
+    quote: Q-01
+    kickoff: '2026-11-10'
+    t0: '2026-12-22'
+    t1: '2027-01-30'
+    status: T0 done
+    ppap: not started
+    ppap_level: 3
+    capacity_per_week: 2500
+inspections:
+  INS-01:
+    date: '2027-01-06'
+    part: P-RINGG
+    stage: incoming
+    qty: 40
+    defects: 3
+    supplier: SUP-02
+    lot: TC-L2701
+    defect_codes:
+    - nitride case depth 0.22 mm < 0.3 mm
+    disposition: reject 3; use 37 for EVT
+    by: TM-SQ
+  INS-02:
+    date: '2027-01-07'
+    part: P-ROT
+    stage: incoming
+    qty: 40
+    defects: 0
+    supplier: SUP-01
+    lot: NB-R0112
+    defect_codes: []
+    disposition: accept
+    by: TM-SQ
+capa:
+  CAPA-01:
+    title: Ring gear nitride case depth below 0.3 mm
+    source: inspection
+    source_id: INS-01
+    parts:
+    - P-RINGG
+    fm: FA-F-02-degraded
+    containment: 100 % case-depth check on the next two lots
+    root_cause: ''
+    corrective: ''
+    preventive: ''
+    verification_test: TST-14
+    owner: TM-SQ
+    team: TM-SQ
+    due: '2027-02-20'
+    status: open
+change_orders:
+  ECO-001:
+    title: Move GaN power stage to the end cap with its own thermal pad
+    reason: 'FD-01 and RUN-02: drive heat into the stator bay costs about 9 Nm of continuous torque'
+    affected:
+    - P-DRV
+    - P-HSG
+    - P-TPAD
+    - IF-07
+    status: in review
+    approvers:
+    - TM-ELEC
+    - TM-MOTOR
+    - TM-MFG
+    approvals:
+      TM-MOTOR:
+        decision: approved
+        by: omar.haddad@kinetra.example
+        date: '2027-01-29'
+        note: needed for R-02
+    effectivity: DVT build
+    owner: TM-ELEC
+    date: '2027-01-28'
+    source: FD-01
+work_orders:
+  WO-EVT-01:
+    build: EVT
+    qty: 40
+    line: Penang actuator NPI cell
+    routing:
+    - PS-01
+    - PS-02
+    - PS-03
+    - PS-04
+    - PS-05
+    - PS-06
+    - PS-07
+    status: in progress
+    start: '2027-01-05'
+units:
+  U-WO-EVT-01-KA-EVT-001:
+    serial: KA-EVT-001
+    work_order: WO-EVT-01
+    components:
+      P-ROT: NB-R0112-001
+      P-RINGG: TC-L2701-001
+      P-DRV: PN-DRV-0001
+    stations:
+      PS-01:
+        result: pass
+        date: '2027-01-06'
+      PS-02:
+        result: pass
+        date: '2027-01-07'
+      PS-03:
+        result: pass
+        date: '2027-01-08'
+      PS-04:
+        result: pass
+        date: '2027-01-09'
+      PS-05:
+        result: pass
+        date: '2027-01-10'
+      PS-06:
+        result: pass
+        date: '2027-01-11'
+        data:
+          peak_torque_nm: 257
+          kt_nm_a: 0.37
+          eol_cycle_s: 212
+      PS-07:
+        result: pass
+        date: '2027-01-12'
+  U-WO-EVT-01-KA-EVT-002:
+    serial: KA-EVT-002
+    work_order: WO-EVT-01
+    components:
+      P-ROT: NB-R0112-002
+      P-RINGG: TC-L2701-002
+      P-DRV: PN-DRV-0002
+    stations:
+      PS-01:
+        result: pass
+        date: '2027-01-06'
+      PS-02:
+        result: pass
+        date: '2027-01-07'
+      PS-03:
+        result: pass
+        date: '2027-01-08'
+      PS-04:
+        result: pass
+        date: '2027-01-09'
+      PS-05:
+        result: pass
+        date: '2027-01-10'
+      PS-06:
+        result: pass
+        date: '2027-01-11'
+        data:
+          peak_torque_nm: 252
+          kt_nm_a: 0.366
+          eol_cycle_s: 226
+      PS-07:
+        result: pass
+        date: '2027-01-12'
+  U-WO-EVT-01-KA-EVT-003:
+    serial: KA-EVT-003
+    work_order: WO-EVT-01
+    components:
+      P-ROT: NB-R0112-003
+      P-RINGG: TC-L2701-003
+      P-DRV: PN-DRV-0003
+    stations:
+      PS-01:
+        result: pass
+        date: '2027-01-06'
+      PS-02:
+        result: pass
+        date: '2027-01-07'
+      PS-03:
+        result: pass
+        date: '2027-01-08'
+      PS-04:
+        result: pass
+        date: '2027-01-09'
+      PS-05:
+        result: pass
+        date: '2027-01-10'
+      PS-06:
+        result: pass
+        date: '2027-01-11'
+        data:
+          peak_torque_nm: 258
+          kt_nm_a: 0.372
+          eol_cycle_s: 219
+      PS-07:
+        result: pass
+        date: '2027-01-12'
+  U-WO-EVT-01-KA-EVT-004:
+    serial: KA-EVT-004
+    work_order: WO-EVT-01
+    components:
+      P-ROT: NB-R0112-004
+      P-RINGG: TC-L2701-004
+      P-DRV: PN-DRV-0004
+    stations:
+      PS-01:
+        result: pass
+        date: '2027-01-06'
+      PS-02:
+        result: pass
+        date: '2027-01-07'
+      PS-03:
+        result: pass
+        date: '2027-01-08'
+      PS-04:
+        result: pass
+        date: '2027-01-09'
+      PS-05:
+        result: pass
+        date: '2027-01-10'
+      PS-06:
+        result: fail
+        date: '2027-01-11'
+        data:
+          peak_torque_nm: 249
+          kt_nm_a: 0.361
+          eol_cycle_s: 241
+      PS-07:
+        result: pass
+        date: '2027-01-12'
+  U-WO-EVT-01-KA-EVT-005:
+    serial: KA-EVT-005
+    work_order: WO-EVT-01
+    components:
+      P-ROT: NB-R0112-005
+      P-RINGG: TC-L2701-005
+      P-DRV: PN-DRV-0005
+    stations:
+      PS-01:
+        result: pass
+        date: '2027-01-06'
+      PS-02:
+        result: pass
+        date: '2027-01-07'
+      PS-03:
+        result: pass
+        date: '2027-01-08'
+      PS-04:
+        result: pass
+        date: '2027-01-09'
+      PS-05:
+        result: pass
+        date: '2027-01-10'
+      PS-06:
+        result: pass
+        date: '2027-01-11'
+        data:
+          peak_torque_nm: 255
+          kt_nm_a: 0.369
+          eol_cycle_s: 231
+      PS-07:
+        result: pass
+        date: '2027-01-12'
+  U-WO-EVT-01-KA-EVT-006:
+    serial: KA-EVT-006
+    work_order: WO-EVT-01
+    components:
+      P-ROT: NB-R0112-006
+      P-RINGG: TC-L2701-006
+      P-DRV: PN-DRV-0006
+    stations:
+      PS-01:
+        result: pass
+        date: '2027-01-06'
+      PS-02:
+        result: pass
+        date: '2027-01-07'
+      PS-03:
+        result: pass
+        date: '2027-01-08'
+      PS-04:
+        result: pass
+        date: '2027-01-09'
+      PS-05:
+        result: pass
+        date: '2027-01-10'
+      PS-06:
+        result: pass
+        date: '2027-01-11'
+        data:
+          peak_torque_nm: 261
+          kt_nm_a: 0.375
+          eol_cycle_s: 208
+      PS-07:
+        result: pass
+        date: '2027-01-12'
+purchase_orders:
+  PO-0001:
+    supplier: SUP-01
+    status: partial
+    date: '2026-11-02'
+    lines:
+    - part: P-STAT
+      qty: 240
+      unit_cost_usd: 68
+      quote: Q-01
+    - part: P-ROT
+      qty: 240
+      unit_cost_usd: 79
+      quote: Q-02
+    incoterm: FCA
+    currency: USD
+    by: procurement@kinetra.example
+    receipts:
+    - part: P-ROT
+      qty: 40
+      lot: NB-R0112
+      date: '2027-01-07'
+      unit_cost_usd: 79
+  PO-0002:
+    supplier: SUP-03
+    status: open
+    date: '2026-11-15'
+    lines:
+    - part: P-OBRG
+      qty: 240
+      unit_cost_usd: 41
+      quote: Q-04
+    incoterm: FCA
+    currency: USD
+    by: procurement@kinetra.example
+cdas:
+  CDA-01:
+    name: Continuous torque at 40 °C
+    unit: Nm
+    target: 95
+    limit: 90
+    direction: max
+    moe: MOE-02
+    req: R-02
+    owner_team: TM-MOTOR
+    source:
+      kind: test_run
+      test: TST-02
+      key: cont_torque_nm
+  CDA-02:
+    name: Peak torque
+    unit: Nm
+    target: 265
+    limit: 250
+    direction: max
+    moe: MOE-01
+    req: R-01
+    owner_team: TM-MOTOR
+    source:
+      kind: test_run
+      test: TST-01
+      key: peak_torque_nm
+  CDA-03:
+    name: Back-drive torque
+    unit: Nm
+    target: 1.2
+    limit: 1.5
+    direction: min
+    req: R-05
+    owner_team: TM-GEAR
+    source:
+      kind: test_run
+      test: TST-05
+      key: backdrive_nm
+  CDA-04:
+    name: Actuator mass
+    unit: kg
+    target: 2.3
+    limit: 2.4
+    direction: min
+    moe: MOE-03
+    req: R-04
+    owner_team: TM-MECH
+    source:
+      kind: test_run
+      test: TST-04
+      key: mass_kg
+  CDA-05:
+    name: Torque error
+    unit: '%'
+    target: 2
+    limit: 3
+    direction: min
+    moe: MOE-04
+    req: R-08
+    owner_team: TM-SENSE
+    source:
+      kind: test_run
+      test: TST-08
+      key: torque_err_pct
+  CDA-06:
+    name: EoL cycle time
+    unit: s
+    target: 210
+    limit: 240
+    direction: min
+    moe: MOE-07
+    req: R-17
+    owner_team: TM-MFG
+    source:
+      kind: test_run
+      test: TST-17
+      key: eol_s
+claims:
+  CL-01:
+    text: 250 Nm peak, 90 Nm continuous in a 2.4 kg joint
+    type: performance
+    markets:
+    - US
+    - EU
+    - Asia
+    reqs:
+    - R-01
+    - R-02
+    - R-04
+    owner: TM-SALES
+  CL-02:
+    text: 'Back-drivable: less than 1.5 Nm to move by hand'
+    type: performance
+    markets:
+    - US
+    - EU
+    - Asia
+    reqs:
+    - R-05
+    owner: TM-SALES
+  CL-03:
+    text: 'Safe stop built in: STO and SS1, PL d'
+    type: safety
+    markets:
+    - US
+    - EU
+    reqs:
+    - R-10
+    - R-11
+    regs:
+    - REG-13849
+    - REG-61800-5-2
+    owner: TM-SALES
+notes: {}
+program:
+  stage: Development
