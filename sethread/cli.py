@@ -22,7 +22,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"ui","serve","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -133,6 +133,23 @@ def cmd_serve(a):
     from .web.server import main as ui
     ui(None, a.port, a.model, False, data_root=a.data, host=a.host, database_url=a.database, tenant=a.tenant)
 
+def cmd_worker(a):
+    """Agent workers with no web server: claim queued agent turns from the database and run them (scale these separately)."""
+    import asyncio, signal
+    from .web.server import Workspace
+    from . import runtime as RT
+    os.environ.setdefault("SETHREAD_RUNTIME", "db")
+    W = Workspace(a.data, None, a.model, a.database or os.environ.get("DATABASE_URL"), a.tenant)
+    if W.rt is None: raise SystemExit("worker needs a runtime: set DATABASE_URL (or SETHREAD_RUNTIME=db with a shared --data folder)")
+    async def main():
+        stop = asyncio.Event(); loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            try: loop.add_signal_handler(sig, stop.set)
+            except NotImplementedError: pass
+        print(f"launch worker: {a.concurrency} agent slots, tenant {a.tenant}")
+        await asyncio.gather(*(RT.work(W, stop=stop) for _ in range(a.concurrency)))
+    asyncio.run(main())
+
 def cmd_import(a):
     """Phase-1 migration: load YAML projects into the database as patch chains."""
     from .dbstore import DB, import_yaml_project
@@ -163,6 +180,7 @@ def main(argv=None):
     s = sp.add_parser("chat"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--model"); s.add_argument("--auto", action="store_true", help="auto-approve agent patches"); s.add_argument("--yolo", action="store_true", help="no permission prompts for shell/file writes"); s.set_defaults(f=cmd_chat)
     s = sp.add_parser("ui"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--port", type=int, default=8765); s.add_argument("--model"); s.add_argument("--no-browser", action="store_true"); s.set_defaults(f=cmd_ui)
     s = sp.add_parser("serve"); s.add_argument("--data", required=True, help="directory holding one sub-directory per project (files; the model too unless --database)"); s.add_argument("--database", help="postgresql://… or sqlite:///… (default: env DATABASE_URL; unset = YAML files)"); s.add_argument("--tenant", default=os.environ.get("SETHREAD_TENANT", "default")); s.add_argument("--host", default="0.0.0.0"); s.add_argument("--port", type=int, default=8765); s.add_argument("--model"); s.set_defaults(f=cmd_serve)
+    s = sp.add_parser("worker", help="run agent turns queued by the web service (needs DATABASE_URL)"); s.add_argument("--data", required=True); s.add_argument("--database"); s.add_argument("--tenant", default=os.environ.get("SETHREAD_TENANT", "default")); s.add_argument("--model"); s.add_argument("--concurrency", type=int, default=int(os.environ.get("SETHREAD_WORKERS", "4"))); s.set_defaults(f=cmd_worker)
     s = sp.add_parser("import"); s.add_argument("dirs", nargs="+"); s.add_argument("--database"); s.add_argument("--tenant", default=os.environ.get("SETHREAD_TENANT", "default")); s.set_defaults(f=cmd_import)
     s = sp.add_parser("serve-mcp"); s.add_argument("dir", nargs="?", default="."); s.set_defaults(f=cmd_serve_mcp)
     s = sp.add_parser("mcp", help="Launch as an MCP server over stdio for the whole organization (multi-project); for Claude Code / desktop configs"); s.add_argument("--data", required=True); s.add_argument("--database"); s.add_argument("--tenant", default=os.environ.get("SETHREAD_TENANT", "default")); s.add_argument("--user", default=os.environ.get("USER", "mcp")); s.set_defaults(f=cmd_mcp)

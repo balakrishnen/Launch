@@ -40,7 +40,20 @@ with a work email (plus an invite code when `SETHREAD_INVITE` is set), land on t
 `/p/<id>`. Every view has a URL (`/p/ebike#/element/requirements/R-012`, `#/dfmea`, `#/graph/P-CELL`), so a link in a
 review comment or a Jira ticket lands on the exact artifact. Patch approvals are recorded under the approving user.
 Each project is a directory (`model.yaml`, `docs/`, `out/`, `.sethread/`) under the data root, so it can live in git.
-One container = one uvicorn worker (agent sessions are in-process); scale by project, not by worker.
+
+**Single sign-on and provisioning.** Organization › Single sign-on connects an OpenID Connect identity provider (Okta,
+Microsoft Entra ID, Google Workspace, Auth0, OneLogin, Ping, Keycloak): authorization code with PKCE, ID token verified
+against the issuer's keys, email domains claimed per provider, optionally required for those domains. SCIM 2.0 at
+`/scim/v2` (bearer token made on the same page) lets the identity provider add, update and deactivate people; a
+deactivated person is signed out at once. New people join Members with the provider's default role, so roles and teams
+stay in one list. `SETHREAD_PUBLIC_URL` sets the redirect base behind a proxy; `SETHREAD_ADMINS` names break-glass admins.
+
+**Agent work runs outside the web process.** With a database, conversations, events, queued agent turns and tool
+prompts live in it (`runtime.py`). Web processes enqueue and stream the shared event log (browsers can reconnect to any
+process); workers claim turns with a lease, renew it while working, and another worker takes over if one dies. Workers
+run inside the web process (`SETHREAD_WORKERS`, default 2; 0 = web only) or on their own with `launch worker`, so web
+and agent capacity scale separately. Without a database the app keeps the single-process behaviour (`SETHREAD_RUNTIME=db`
+turns the runtime on with SQLite in the data folder).
 
 ## Standard forms, in the app
 
@@ -133,7 +146,7 @@ record; Dalus (dalus.io) is Cameo-class SysML v2 with a copilot. Launch's positi
 | Learning curve | weeks of SysML training | type what you want; the model stays correct because patches are validated against the schema and the graph |
 
 What Cameo still does that Launch does not: free-form diagram editing, SysML v1 import, executable state machines /
-Cameo Simulation Toolkit, formal SysML v2 API interchange, enterprise SSO. Diagram editing is deliberately absent
+Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is deliberately absent
 (diagrams are generated); the others are on the roadmap below.
 
 ## What makes it the best agentic MBSE platform, measurably

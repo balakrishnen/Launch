@@ -14,6 +14,19 @@ services:
       SETHREAD_TENANT: ${SETHREAD_TENANT:-default}
       SETHREAD_INVITE: ${SETHREAD_INVITE:-}
       SETHREAD_SECRET: ${SETHREAD_SECRET:-change-me}
+      SETHREAD_PUBLIC_URL: ${SETHREAD_PUBLIC_URL:-}   # https://launch.example.com behind a proxy (SSO redirect URI)
+      SETHREAD_ADMINS: ${SETHREAD_ADMINS:-}           # comma-separated break-glass admins
+      SETHREAD_WORKERS: ${SETHREAD_WORKERS:-1}        # agent turns run in this container too; set 0 to serve the web only
     volumes:
       - ./data:/data        # per-project files: docs/, out/, engineering files (the model lives in Postgres)
+  worker:                   # agent workers, scaled on their own: docker compose up --scale worker=3
+    build: .
+    command: ["launch", "worker", "--data", "/data", "--concurrency", "4"]
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      DATABASE_URL: postgresql://launch:launch@db:5432/launch
+      SETHREAD_TENANT: ${SETHREAD_TENANT:-default}
+    volumes:
+      - ./data:/data
 volumes: { pgdata: {} }

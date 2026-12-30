@@ -5,8 +5,9 @@
 
 A Workspace holds many projects (one directory each under the data root). Each project has one agent session
 (ClaudeSDKClient, same tools as the terminal harness) shared by its users; agent events, permission requests and staged
-patches stream to every open browser over SSE. Users sign in with an email (and an invite code if SETHREAD_INVITE is set);
-patch approvals are recorded under the approving user. Run one worker per container (sessions live in process)."""
+patches stream to every open browser over SSE. Users sign in with their organization's identity provider (OIDC, identity.py)
+or an email plus invite code; patch approvals are recorded under the approving user. With a database, agent turns are queued
+and run by any worker, and events and prompts are shared through it (runtime.py), so web processes and workers scale apart."""
 from __future__ import annotations
 import asyncio, json, os, uuid, shutil, difflib, yaml, webbrowser, threading, time
 from typing import Any
@@ -39,11 +40,12 @@ def _kind_of(m, eid: str) -> str | None:
 
 class Session:
     """One project: store + agent client + event bus."""
-    def __init__(self, root: str, model: str | None = None, pid: str = "default", store=None):
+    def __init__(self, root: str, model: str | None = None, pid: str = "default", store=None, rt=None):
         self.pid = pid; self.root = os.path.abspath(root); os.makedirs(self.root, exist_ok=True); self.store = store or Store(self.root); self.docs_dir = os.path.join(self.root, "docs"); os.makedirs(self.docs_dir, exist_ok=True)
-        self.model = model; self.auto = False; self.yolo = False
+        self.rt = rt; self._clients: dict[str, ClaudeSDKClient] = {}; self._jobs: dict[str, str] = {}
+        self.model = model; self._auto = False; self._yolo = False
         self.events: asyncio.Queue = asyncio.Queue(); self.pending: dict[str, asyncio.Future] = {}
-        self.client: ClaudeSDKClient | None = None; self.busy = False; self.history: list[dict] = []; self.last_score: dict | None = None
+        self.client: ClaudeSDKClient | None = None; self._busy = False; self.history: list[dict] = []; self.last_score: dict | None = None
         self.server, self.names = make_server(self.store, docs_dir=self.docs_dir, author="agent:ui")
         try: self.store.root = self.root
         except Exception: pass
@@ -51,69 +53,155 @@ class Session:
         self.tc = toolchain.detect()
         # Conversations: like Claude, a project has many threads; each thread is its own agent session with its own memory of the
         # conversation, all grounded in the same model graph. Persisted as JSONL so they survive restarts and are shared across users.
-        self.threads: dict[str, dict] = {}; self.thread_dir = os.path.join(self.root, ".sethread", "threads"); os.makedirs(self.thread_dir, exist_ok=True)
-        for fn in sorted(os.listdir(self.thread_dir)):
+        # With a runtime (database), conversations, events, jobs and permission prompts live in the database instead (runtime.py).
+        self._threads: dict[str, dict] = {}; self.thread_dir = os.path.join(self.root, ".sethread", "threads"); os.makedirs(self.thread_dir, exist_ok=True)
+        for fn in ([] if rt else sorted(os.listdir(self.thread_dir))):
             if fn.endswith(".jsonl"):
                 tid = fn[:-6]; evs = [json.loads(l) for l in open(os.path.join(self.thread_dir, fn)) if l.strip()]
                 meta = next((e for e in evs if e.get("type") == "thread"), {"title": tid, "created": 0, "user": ""})
-                self.threads[tid] = {"id": tid, "title": meta.get("title", tid), "created": meta.get("created", 0), "user": meta.get("user", ""), "client": None, "busy": False, "history": [e for e in evs if e.get("type") != "thread"], "updated": evs[-1]["ts"] if evs else 0}
+                self._threads[tid] = {"id": tid, "title": meta.get("title", tid), "created": meta.get("created", 0), "user": meta.get("user", ""), "busy": False, "history": [e for e in evs if e.get("type") != "thread"], "updated": evs[-1]["ts"] if evs else 0, "factory_agent": meta.get("factory_agent")}
 
-    def new_thread(self, title: str, user: str) -> dict:
+    # ---- state that is shared across processes when a runtime is configured
+    @property
+    def threads(self) -> dict[str, dict]:
+        if self.rt is None: return self._threads
+        busy = self.rt.busy_threads(self.pid)
+        return {t["id"]: {"id": t["id"], "title": t["title"], "created": t["created"], "user": t["user"], "updated": t["updated"], "busy": t["id"] in busy,
+                          "factory_agent": t["meta"].get("factory_agent"), "rt": True} for t in self.rt.threads(self.pid)}
+    def history_of(self, t: dict, n: int = 500) -> list[dict]:
+        return self.rt.thread_events(self.pid, t["id"], n) if t.get("rt") else t["history"][-n:]
+    @property
+    def busy(self) -> bool: return bool(self.rt.busy_threads(self.pid)) if self.rt else self._busy
+    @busy.setter
+    def busy(self, v): self._busy = v
+    @property
+    def auto(self) -> bool: return bool(self.rt.get(self.pid, "auto", False)) if self.rt else self._auto
+    @auto.setter
+    def auto(self, v):
+        if self.rt: self.rt.put(self.pid, "auto", bool(v))
+        else: self._auto = v
+    @property
+    def yolo(self) -> bool: return bool(self.rt.get(self.pid, "yolo", False)) if self.rt else self._yolo
+    @yolo.setter
+    def yolo(self, v):
+        if self.rt: self.rt.put(self.pid, "yolo", bool(v))
+        else: self._yolo = v
+
+    def new_thread(self, title: str, user: str, **meta) -> dict:
+        if self.rt:
+            t = self.rt.create_thread(self.pid, title[:80] or "New conversation", user, meta=meta); return self.threads[t["id"]]
         tid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
-        t = {"id": tid, "title": title[:80] or "New conversation", "created": time.time(), "user": user, "client": None, "busy": False, "history": [], "updated": time.time()}
-        self.threads[tid] = t
-        with open(os.path.join(self.thread_dir, tid + ".jsonl"), "a") as fh: fh.write(json.dumps({"type": "thread", "title": t["title"], "created": t["created"], "user": user, "ts": t["created"]}) + "\n")
+        t = {"id": tid, "title": title[:80] or "New conversation", "created": time.time(), "user": user, "busy": False, "history": [], "updated": time.time(), **meta}
+        self._threads[tid] = t
+        with open(os.path.join(self.thread_dir, tid + ".jsonl"), "a") as fh: fh.write(json.dumps({"type": "thread", "title": t["title"], "created": t["created"], "user": user, "ts": t["created"], **meta}) + "\n")
         return t
+    def set_thread_meta(self, tid: str, **meta):
+        if self.rt: self.rt.set_meta(self.pid, tid, **meta)
+        elif tid in self._threads: self._threads[tid].update(meta)
+    def delete_thread(self, tid: str):
+        self._clients.pop(tid, None)
+        if self.rt: self.rt.delete_thread(self.pid, tid); return
+        self._threads.pop(tid, None); p = os.path.join(self.thread_dir, tid + ".jsonl")
+        if os.path.exists(p): os.remove(p)
     def thread_summary(self, t: dict) -> dict:
-        last = next((e for e in reversed(t["history"]) if e["type"] in ("assistant", "user")), None)
-        return {"id": t["id"], "title": t["title"], "created": t["created"], "updated": t["updated"], "user": t["user"], "busy": t["busy"], "n": len([e for e in t["history"] if e["type"] in ("user", "assistant")]), "last": (last or {}).get("text", "")[:140]}
+        h = self.history_of(t, 400)
+        last = next((e for e in reversed(h) if e["type"] in ("assistant", "user")), None)
+        return {"id": t["id"], "title": t["title"], "created": t["created"], "updated": t["updated"], "user": t["user"], "busy": t["busy"], "n": len([e for e in h if e["type"] in ("user", "assistant")]), "last": (last or {}).get("text", "")[:140]}
+
+    def submit(self, text: str, role: str | None, user: str, tid: str, context: dict | None = None):
+        """Start an agent turn: queued for any worker when there is a runtime, else run as a task in this process."""
+        if self.rt:
+            if tid in self.rt.busy_threads(self.pid): raise HTTPException(409, "this conversation is busy")
+            self.emit("user", text=text, user=user, thread=tid, context=context or {})
+            jid = self.rt.enqueue(self.pid, tid, {"text": text, "role": role, "user": user, "context": context, "echo": False}); self.emit("queued", thread=tid, job=jid); return jid
+        t = self.threads.get(tid)
+        if t and t["busy"]: raise HTTPException(409, "this conversation is busy")
+        asyncio.create_task(self.turn(text, role, user, tid, context)); return None
+    async def interrupt(self, tid: str | None = None):
+        if self.rt: self.rt.cancel(self.pid, tid)
+        for k, c in list(self._clients.items()):
+            if (tid is None or k == tid) and (k in self._jobs or (self._threads.get(k) or {}).get("busy")): await c.interrupt()
+        if self.client and tid is None: await self.client.interrupt()
+    def answer(self, perm_id: str, answer: str, user: str):
+        if self.rt: self.rt.answer(perm_id, answer, user)
+        fut = self.pending.get(perm_id)
+        if fut and not fut.done(): fut.set_result(answer)
+    async def stream(self, last_id: str | None = None):
+        """SSE events. With a runtime every process tails the shared log, so a browser can reconnect to any process."""
+        if not self.rt:
+            for ev in self.history[-200:]: yield {"event": "ev", "data": json.dumps(ev, default=str)}
+            while True:
+                try: ev = await asyncio.wait_for(self.events.get(), 15); yield {"event": "ev", "data": json.dumps(ev, default=str)}
+                except asyncio.TimeoutError: yield {"event": "ping", "data": "{}"}
+        seq = int(last_id) if (last_id or "").isdigit() else None
+        if seq is None:
+            batch = self.rt.tail(self.pid, 200); seq = batch[-1][0] if batch else 0
+            for n, ev in batch: yield {"event": "ev", "id": str(n), "data": json.dumps(ev, default=str)}
+        quiet = 0.0
+        while True:
+            batch = self.rt.since(self.pid, seq)
+            for n, ev in batch: seq = n; yield {"event": "ev", "id": str(n), "data": json.dumps(ev, default=str)}
+            if batch: quiet = 0.0; continue
+            await asyncio.sleep(0.4); quiet += 0.4
+            if quiet >= 15: quiet = 0.0; yield {"event": "ping", "data": "{}"}
 
     def emit(self, type_: str, **data):
         ev = {"type": type_, "ts": time.time(), **data}; self.history.append(ev); self.events.put_nowait(ev)
+        if len(self.history) > 2000: del self.history[:1000]
         tid = data.get("thread")
-        if tid and tid in self.threads:
-            t = self.threads[tid]; t["history"].append(ev); t["updated"] = ev["ts"]
+        if self.rt:
+            if type_ != "idle" or tid: self.rt.append(self.pid, ev)
+        elif tid and tid in self._threads:
+            t = self._threads[tid]; t["history"].append(ev); t["updated"] = ev["ts"]
             if type_ not in ("idle",):
                 with open(os.path.join(self.thread_dir, tid + ".jsonl"), "a") as fh: fh.write(json.dumps(ev, default=str) + "\n")
         if type_ == "model_changed":
             try: self.last_score = triage(self, self.last_score)
             except Exception as e: self.history.append({"type": "error", "ts": time.time(), "text": f"triage: {e}"})
 
-    async def can_use_tool(self, name, inp, ctx):
+    async def can_use_tool(self, name, inp, ctx, tid: str | None = None):
         if self.yolo or name in SAFE_TOOLS or name.startswith("mcp__sethread__"): return PermissionResultAllow()
-        pid = uuid.uuid4().hex[:8]; fut = asyncio.get_event_loop().create_future(); self.pending[pid] = fut
-        self.emit("permission", id=pid, tool=name, detail=inp.get("command") or inp.get("file_path") or json.dumps(inp)[:400])
-        try: ans = await asyncio.wait_for(fut, 600)
-        except asyncio.TimeoutError: ans = "deny"
-        finally: self.pending.pop(pid, None)
+        detail = inp.get("command") or inp.get("file_path") or json.dumps(inp)[:400]
+        if self.rt:   # any web process may answer; this worker polls for it
+            pid = self.rt.ask(self.pid, tid, name, str(detail)[:400]); self.emit("permission", id=pid, tool=name, detail=detail, thread=tid)
+            jid = self._jobs.get(tid or "")
+            ans = await self.rt.wait_answer(pid, cancelled=lambda: bool(jid) and self.rt.cancelled(jid))
+        else:
+            pid = uuid.uuid4().hex[:8]; fut = asyncio.get_event_loop().create_future(); self.pending[pid] = fut
+            self.emit("permission", id=pid, tool=name, detail=detail, thread=tid)
+            try: ans = await asyncio.wait_for(fut, 600)
+            except asyncio.TimeoutError: ans = "deny"
+            finally: self.pending.pop(pid, None)
         if ans == "always": self.yolo = True
         return PermissionResultAllow() if ans in ("allow", "always") else PermissionResultDeny(message="engineer declined")
 
     async def ensure_client(self, thread: dict | None = None):
-        if thread is not None and thread.get("client"): return thread["client"]
+        if thread is not None and self._clients.get(thread["id"]): return self._clients[thread["id"]]
         if thread is None and self.client: return self.client
         sp = HARNESS + "\n\n# Toolchain\n" + toolchain.summary(self.tc) + f"\n\n# Project root\n{self.root}\n\n# UI\nYou are Launch: Claude for physical-product engineers, driven by this project's MBSE graph. Ground every answer in the model — read the relevant elements before answering, cite element ids, and prefer proposing a patch over describing a change. The engineer is in a web app, not a terminal. When you mention an element, write its id (e.g. R-012) — the app turns ids into links. Keep answers short; the app shows your staged patches as cards."
         opts = ClaudeAgentOptions(system_prompt=sp, mcp_servers={"sethread": self.server}, tools=BUILTIN, allowed_tools=self.names + sorted(SAFE_TOOLS), cwd=self.root,
-                                  permission_mode="default", can_use_tool=self.can_use_tool, max_turns=60, **({"model": self.model} if self.model else {}))
+                                  permission_mode="default", can_use_tool=(lambda n, i, c, _t=(thread or {}).get("id"): self.can_use_tool(n, i, c, _t)), max_turns=60, **({"model": self.model} if self.model else {}))
         client = ClaudeSDKClient(opts); await client.connect()
         if thread is not None:
-            thread["client"] = client
-            # replay the thread so a restarted server keeps the conversation's memory
-            prior = [e for e in thread["history"] if e["type"] in ("user", "assistant")][-40:]
+            self._clients[thread["id"]] = client
+            # replay the thread so a restarted server (or another worker) keeps the conversation's memory
+            prior = [e for e in self.history_of(thread, 400) if e["type"] in ("user", "assistant")]
+            if prior and prior[-1]["type"] == "user": prior = prior[:-1]   # the message about to be sent
+            prior = prior[-40:]
             if prior: await client.query("Conversation so far (for context; do not answer it again):\n" + "\n".join(f"{e['type']}: {e['text'][:1500]}" for e in prior)); 
             if prior:
                 async for _ in client.receive_response(): pass
         else: self.client = client
         return client
 
-    async def turn(self, text: str, role: str | None = None, user: str = "engineer", thread_id: str | None = None, context: dict | None = None):
+    async def turn(self, text: str, role: str | None = None, user: str = "engineer", thread_id: str | None = None, context: dict | None = None, job: str | None = None, echo: bool = True):
         thread = self.threads.get(thread_id) if thread_id else None
-        if thread is None and thread_id: thread = self.new_thread(text[:60], user)
         if thread is None: thread = self.new_thread(text[:60], user)
         tid = thread["id"]
-        if thread["busy"]: raise HTTPException(409, "this conversation is busy")
+        if thread["busy"] and job is None: raise HTTPException(409, "this conversation is busy")
+        if job: self._jobs[tid] = job
         thread["busy"] = True; self.busy = True; staged0 = {p.id for p in self.store.list_patches("staged")}; returned = []
-        self.emit("user", text=text, user=user, thread=tid, context=context or {})
+        if echo: self.emit("user", text=text, user=user, thread=tid, context=context or {})
         try:
             client = await self.ensure_client(thread)
             prompt = text
@@ -127,8 +215,9 @@ class Session:
             if context and context.get("path"):
                 where = context.get("label") or context["path"]
                 prompt = f"[The engineer is looking at: {where}" + (f" — element {context['element']} ({context.get('kind','')})" if context.get("element") else "") + ". 'This'/'it' refers to that. Read it from the model before answering.]\n\n" + prompt
-            await client.query(prompt)
+            await client.query(prompt); stopped = False
             async for msg in client.receive_response():
+                if job and not stopped and self.rt and self.rt.cancelled(job): stopped = True; await client.interrupt(); self.emit("interrupted", thread=tid)
                 if isinstance(msg, AssistantMessage):
                     for b in msg.content:
                         if isinstance(b, TextBlock) and b.text.strip(): self.emit("assistant", text=b.text, thread=tid)
@@ -166,10 +255,12 @@ class Session:
         except Exception as e:
             self.emit("error", text=f"{type(e).__name__}: {e}", thread=tid)
         finally:
-            thread["busy"] = False; self.busy = any(t["busy"] for t in self.threads.values()); self.emit("idle", thread=tid)
-        if returned and (context or {}).get("factory") and int((context or {}).get("retry") or 0) < 1:
+            thread["busy"] = False; self._jobs.pop(tid, None)
+            if not self.rt: self.busy = any(t["busy"] for t in self._threads.values())
+            self.emit("idle", thread=tid)
+        if returned and (context or {}).get("factory") and int((context or {}).get("retry") or 0) < 1 and not (job and self.rt and self.rt.cancelled(job)):
             fb = "Your patch was returned by the checks. Fix exactly these lines and propose again:\n" + "\n".join(l for v in returned for l in v["lines"])
-            await self.turn(fb, role, user, tid, {**(context or {}), "retry": int((context or {}).get("retry") or 0) + 1})
+            await self.turn(fb, role, user, tid, {**(context or {}), "retry": int((context or {}).get("retry") or 0) + 1}, job=job)
 
 def triage(S: "Session", before: dict | None):
     """Watcher: after a model change, emit what changed in the scorecard and the top new gaps with one-click agent actions."""
@@ -293,9 +384,17 @@ class Workspace:
         self.single = os.path.abspath(single) if single else None
         self.data_root = os.path.abspath(data_root) if data_root else None
         if self.data_root: os.makedirs(self.data_root, exist_ok=True)
-        self.db = None
+        self.db = None; self.rt = None
         if database_url:
             from ..dbstore import DB; self.db = DB(database_url)
+        mode = os.environ.get("SETHREAD_RUNTIME", "db" if self.db is not None else "memory")
+        if mode == "db" and not self.single:   # agent turns, events and prompts shared through the database (runtime.py)
+            from ..dbstore import DB
+            from ..runtime import Runtime
+            rdb = self.db
+            if rdb is None:
+                d = os.path.join(self.data_root, ".launch"); os.makedirs(d, exist_ok=True); rdb = DB("sqlite:///" + os.path.join(d, "runtime.db"))
+            self.rt = Runtime(rdb, tenant)
     def _store(self, pid: str, root: str):
         if self.db is None: return Store(root)
         from ..dbstore import DbStore; return DbStore(self.db, self.tenant, pid)
@@ -312,7 +411,7 @@ class Workspace:
         if pid not in self.sessions:
             root = self.path(pid)
             if pid not in self.ids(): raise HTTPException(404, "no such project")
-            self.sessions[pid] = Session(root, self.model, pid, store=self._store(pid, root))
+            self.sessions[pid] = Session(root, self.model, pid, store=self._store(pid, root), rt=self.rt)
         return self.sessions[pid]
     def create(self, pid: str, name: str, description: str = "", user: str = "") -> Session:
         if self.single: raise HTTPException(400, "single-project mode")
@@ -343,19 +442,35 @@ class NewProject(BaseModel):
 
 # ---------------------------------------------------------------------------------------------------------------------
 def create_app(root: str | None = None, model: str | None = None, data_root: str | None = None, database_url: str | None = None, tenant: str = "default") -> FastAPI:
-    W = Workspace(data_root, root, model, database_url, tenant); app = FastAPI(title="Launch")
+    W = Workspace(data_root, root, model, database_url, tenant); app = FastAPI(title="Launch"); app.state.workspace = W
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     INVITE = os.environ.get("SETHREAD_INVITE"); SECRET = os.environ.get("SETHREAD_SECRET", "dev")
     import hmac, hashlib, base64
     def sign(email): return base64.urlsafe_b64encode(hmac.new(SECRET.encode(), email.encode(), hashlib.sha256).digest()).decode()[:24]
+    from .. import identity as IDN
+    MASK = "••••••"
+    def _join(tenant, u, role):   # a person provisioned by SSO or SCIM joins the organization's Members (one list of people)
+        o = ORG.load(org_root(), tenant)
+        if any(m.get("email", "").lower() == u["email"] for m in o.get("members", [])): return
+        o["members"] = (o.get("members") or []) + [{"email": u["email"], "name": u.get("name") or "", "role": role, "teams": []}]; ORG.save(org_root(), o)
+    def org_root(): return W.data_root or os.path.dirname(W.single or ".")
+    ID = IDN.Identity(IDN.open_db(database_url, org_root()), _join)
+    ADMINS = {a.strip().lower() for a in os.environ.get("SETHREAD_ADMINS", "").split(",") if a.strip()}
+    def is_admin(email: str) -> bool: return email.lower() in ADMINS or ORG.role_of(ORG.load(org_root(), W.tenant), email) == "admin"
+    OIDC = IDN.OIDC(); W.identity = ID; app.state.oidc = OIDC
     def current_user(request: Request) -> str:
         c = request.cookies.get("sethread_user", "")
         if "|" in c:
             email, sig = c.rsplit("|", 1)
-            if hmac.compare_digest(sig, sign(email)): return email
+            if hmac.compare_digest(sig, sign(email)):
+                if ID.blocked(W.tenant, email): raise HTTPException(401, "your account is deactivated in this organization")
+                return email
         if W.single and not INVITE: return os.environ.get("USER", "engineer")   # local single-project mode needs no login
         raise HTTPException(401, "sign in")
     U = Depends(current_user)
+    def set_session(response: Response, email: str, request: Request | None = None):
+        secure = bool(request and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"))
+        response.set_cookie("sethread_user", f"{email}|{sign(email)}", httponly=True, samesite="lax", secure=secure, max_age=(12 * 3600 if ID.for_email(email) else 90 * 86400))
     W.token_ok = lambda email, token: hmac.compare_digest(token, sign("token:" + email.strip().lower()))
     OA = oslc_oauth.OAuthStore(W.data_root or os.path.dirname(W.single))
     app.include_router(oslc.router(W, current_user, OA)); app.include_router(oslc_oauth.router(OA, current_user))
@@ -394,6 +509,21 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     except Exception as e:   # the MCP SDK is optional
         print("MCP server not mounted:", e)
 
+    # ---- embedded agent workers (SETHREAD_WORKERS, default 2; 0 = this process only serves the web and enqueues)
+    if W.rt is not None and int(os.environ.get("SETHREAD_WORKERS", "2")) > 0:
+        import contextlib
+        from .. import runtime as RT
+        _prev_ls = app.router.lifespan_context
+        @contextlib.asynccontextmanager
+        async def _workers(a):
+            stop = asyncio.Event(); tasks = [asyncio.create_task(RT.work(W, stop=stop)) for _ in range(int(os.environ.get("SETHREAD_WORKERS", "2")))]
+            try:
+                async with _prev_ls(a) as st: yield st
+            finally:
+                stop.set()
+                for t in tasks: t.cancel()
+        app.router.lifespan_context = _workers
+
     @app.get("/api/token")
     def api_token(request: Request):
         """Per-user API token for OSLC / scripts: HTTP Basic email:token."""
@@ -416,19 +546,96 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def index_p(pid: str): return Response(status_code=307, headers={"Location": f"/app/p/{pid}"})
 
     @app.post("/api/login")
-    def login(l: Login, response: Response):
+    def login(l: Login, response: Response, request: Request):
         email = l.email.strip().lower()
         if "@" not in email: raise HTTPException(400, "email please")
+        idp = ID.for_email(email)
+        if idp and idp["enforce"]:   # the organization requires its IdP for this domain: no invite-code sign-in
+            return {"sso": True, "url": f"/api/sso/start?idp={idp['id']}&tenant={idp['tenant']}", "provider": idp["name"]}
+        if ID.blocked(W.tenant, email): raise HTTPException(403, "your account is deactivated in this organization")
         if INVITE and l.invite != INVITE: raise HTTPException(403, "invite code required")
-        response.set_cookie("sethread_user", f"{email}|{sign(email)}", httponly=True, samesite="lax", max_age=90 * 86400); return {"user": email}
+        try: ID.upsert_user(W.tenant, email, source=(ID.user(W.tenant, email=email) or {}).get("source") or "invite", last_login=time.time())
+        except Exception: pass
+        set_session(response, email, request); return {"user": email}
+
+    # ---- single sign-on (OIDC authorization code + PKCE); see identity.py
+    PUBLIC = os.environ.get("SETHREAD_PUBLIC_URL", "").rstrip("/")
+    def public_base(request: Request) -> str:
+        if PUBLIC: return PUBLIC
+        proto = request.headers.get("x-forwarded-proto") or request.url.scheme; host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+        return f"{proto}://{host}"
+    def redirect_uri(request: Request) -> str: return public_base(request) + "/api/sso/callback"
+    @app.get("/api/sso/discover")
+    def sso_discover(email: str):
+        idp = ID.for_email(email.strip().lower())
+        return {"sso": bool(idp), **({"url": f"/api/sso/start?idp={idp['id']}&tenant={idp['tenant']}", "provider": idp["name"], "enforced": idp["enforce"]} if idp else {})}
+    @app.get("/api/sso/start")
+    def sso_start(idp: str, request: Request, tenant: str | None = None, next: str = "/app/"):
+        cfg = ID.idp(tenant or W.tenant, idp)
+        if not cfg: raise HTTPException(404, "no such identity provider")
+        if cfg["tenant"] != W.tenant: raise HTTPException(403, "this identity provider belongs to another organization's Launch")
+        try: url, st = OIDC.start(cfg, redirect_uri(request))
+        except Exception as e: raise HTTPException(502, f"could not reach the identity provider: {e}")
+        st["next"] = next if next.startswith("/") and not next.startswith("//") else "/app/"
+        r = Response(status_code=302, headers={"Location": url})
+        r.set_cookie("launch_sso", IDN.sign_blob(SECRET, st), httponly=True, samesite="lax", max_age=600, path="/api/sso"); return r
+    @app.get("/api/sso/callback")
+    def sso_callback(request: Request, code: str | None = None, state: str | None = None, error: str | None = None, error_description: str | None = None):
+        st = IDN.read_blob(SECRET, request.cookies.get("launch_sso", ""))
+        def fail(msg, status=400):
+            r = HTMLResponse(f"<p style='font:14px system-ui;margin:40px'>Sign-in failed: {msg}</p><p style='font:14px system-ui;margin:40px'><a href='/app/'>Back to Launch</a></p>", status_code=status); r.delete_cookie("launch_sso", path="/api/sso"); return r
+        if error: return fail(f"{error}: {error_description or ''}".replace("<", "&lt;"))
+        if not st or not code: return fail("no sign-in in progress; start again")
+        cfg = ID.idp(st["tenant"], st["idp"])
+        if not cfg: return fail("identity provider removed")
+        try: who = OIDC.finish(cfg, st, code, state or "", redirect_uri(request)); u = IDN.sign_in(ID, cfg, who)
+        except PermissionError as e: return fail(str(e), 403)
+        except Exception as e: return fail(str(e).replace("<", "&lt;"))
+        r = Response(status_code=302, headers={"Location": st.get("next") or "/app/"}); set_session(r, u["email"], request); r.delete_cookie("launch_sso", path="/api/sso"); return r
+
+    # ---- organization admin: identity providers, SCIM tokens, people
+    def admin(user: str = U) -> str:
+        if not is_admin(user): raise HTTPException(403, "organization admins only")
+        return user
+    A = Depends(admin)
+    def _idp_out(i, request): return {**{k: v for k, v in i.items() if k != "client_secret"}, "client_secret": MASK if i.get("client_secret") else "", "redirect_uri": redirect_uri(request)}
+    @app.get("/api/admin/identity")
+    def identity_get(request: Request, user: str = A):
+        return {"idps": [_idp_out(i, request) for i in ID.idps(W.tenant)], "scim_tokens": ID.scim_tokens(W.tenant), "scim_base": public_base(request) + "/scim/v2",
+                "redirect_uri": redirect_uri(request), "users": ID.users(W.tenant)}
+    @app.post("/api/admin/identity/idp")
+    def identity_idp(body: dict, request: Request, user: str = A):
+        try: OIDC.discovery(body.get("issuer", "").rstrip("/")) if body.get("check", True) else None
+        except Exception as e: raise HTTPException(400, f"could not read {body.get('issuer')}/.well-known/openid-configuration: {e}")
+        try: i = ID.save_idp(W.tenant, body)
+        except ValueError as e: raise HTTPException(400, str(e))
+        o = ORG.load(org_root(), W.tenant)   # whoever sets up SSO stays an admin once provisioned people join the Members list
+        if not any(m.get("email", "").lower() == user for m in o.get("members", [])): o["members"] = (o.get("members") or []) + [{"email": user, "name": "", "role": "admin", "teams": []}]; ORG.save(org_root(), o)
+        return _idp_out(i, request)
+    @app.delete("/api/admin/identity/idp/{iid}")
+    def identity_idp_del(iid: str, user: str = A): ID.delete_idp(W.tenant, iid); return {"ok": True}
+    @app.post("/api/admin/identity/scim_token")
+    def identity_scim_token(body: dict | None = None, user: str = A):
+        return {"token": ID.new_scim_token(W.tenant, (body or {}).get("label", "")), "note": "Shown once. Paste it into your identity provider's SCIM settings."}
+    @app.delete("/api/admin/identity/scim_token/{tid}")
+    def identity_scim_revoke(tid: str, user: str = A): ID.revoke_scim_token(W.tenant, tid); return {"ok": True}
+    @app.post("/api/admin/identity/user")
+    def identity_user(body: dict, user: str = A):
+        """Turn a person's access off or on (for organizations without SCIM). Roles and teams are edited under Members."""
+        email = (body.get("email") or "").strip().lower()
+        if "@" not in email: raise HTTPException(400, "email please")
+        if email == user and body.get("active") is False: raise HTTPException(400, "you cannot deactivate yourself")
+        return ID.upsert_user(W.tenant, email, **{k: body[k] for k in ("active", "name") if k in body})
+    app.include_router(IDN.router(ID, public_base))
     @app.post("/api/logout")
     def logout(response: Response): response.delete_cookie("sethread_user"); return {"ok": True}
     @app.get("/api/me")
     def me(request: Request):
-        try: return {"user": current_user(request), "single": bool(W.single), "invite_required": bool(INVITE)}
-        except HTTPException: return {"user": None, "single": bool(W.single), "invite_required": bool(INVITE)}
+        sso = [{"name": i["name"], "url": f"/api/sso/start?idp={i['id']}&tenant={W.tenant}"} for i in ID.idps(W.tenant)]
+        try: u = current_user(request); return {"user": u, "single": bool(W.single), "invite_required": bool(INVITE), "sso": sso, "admin": is_admin(u)}
+        except HTTPException: return {"user": None, "single": bool(W.single), "invite_required": bool(INVITE), "sso": sso}
 
-    MASK = "••••••"; SECRET_KEYS = {"token", "secret_key", "password", "access_key", "api_key", "webhook"}
+    SECRET_KEYS = {"token", "secret_key", "password", "access_key", "api_key", "webhook"}
 
     # ---- read-side connectors (Onshape, Arena): preview the sync, then stage it as a patch for review
     def _connector_cfg(name):
@@ -465,7 +672,6 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         return {"ok": True, "counts": out["counts"], "patch": out["patch"].id, "applied": bool((body or {}).get("approve"))}
 
     # ---- organization: process, teams & members, tools, policy — defined once, inherited by every project
-    def org_root(): return W.data_root or os.path.dirname(W.single or ".")
     @app.get("/api/org")
     def get_org(user: str = U):
         o = ORG.load(org_root(), W.tenant)
@@ -641,8 +847,8 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         if not sk: raise HTTPException(404, "no such skill")
         S = W.get(pid); t = S.threads.get(r.thread) if r.thread else None
         if t is None: t = S.new_thread(sk["name"], user)
+        S.submit(SK.prompt_for(sk, r.ids, r.note), sk["role"], user, t["id"], {"skill": sid, "ids": r.ids or []}); return {"ok": True, "thread": t["id"], "role": sk["role"]}
         if t["busy"]: raise HTTPException(409, "this conversation is busy")
-        asyncio.create_task(S.turn(SK.prompt_for(sk, r.ids, r.note), sk["role"], user, t["id"], {"skill": sid, "ids": r.ids or []})); return {"ok": True, "thread": t["id"], "role": sk["role"]}
 
     @app.get("/api/p/{pid}/indicators")
     def indicators(pid: str, user: str = U):
@@ -1344,11 +1550,12 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         sem = asyncio.Semaphore(par); started = []
         for aid, ts in by.items():
             if aid not in R.ROLES: continue
-            t = next((x for x in S.threads.values() if x.get("factory_agent") == aid and not x["busy"]), None) or S.new_thread(f"Factory · {R.ROLES[aid]['title'][:48]}", user)
-            t["factory_agent"] = aid; started.append({"agent": aid, "thread": t["id"], "tickets": [x["id"] for x in ts]})
-            g = FAC.guidance(S.store.load(), S.root, aid); goal = FAC.goal_for(ts) + ("\n\n" + g if g else "")
-            async def go(aid=aid, tid=t["id"], goal=goal):
-                async with sem: await S.turn(goal, aid, user, tid, {"factory": True, "tickets": [x["id"] for x in by[aid]]})
+            t = next((x for x in S.threads.values() if x.get("factory_agent") == aid and not x["busy"]), None) or S.new_thread(f"Factory · {R.ROLES[aid]['title'][:48]}", user, factory_agent=aid)
+            started.append({"agent": aid, "thread": t["id"], "tickets": [x["id"] for x in ts]})
+            g = FAC.guidance(S.store.load(), S.root, aid); goal = FAC.goal_for(ts) + ("\n\n" + g if g else ""); ctx = {"factory": True, "tickets": [x["id"] for x in ts]}
+            if S.rt: S.submit(goal, aid, user, t["id"], ctx); continue   # parallelism = number of workers
+            async def go(aid=aid, tid=t["id"], goal=goal, ctx=ctx):
+                async with sem: await S.turn(goal, aid, user, tid, ctx)
             asyncio.create_task(go())
         return {"ok": True, "agents": started}
 
@@ -1395,8 +1602,7 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         S = W.get(pid)
         t = S.threads.get(c.thread) if c.thread else None
         if t is None: t = S.new_thread(c.text[:60], user)
-        if t["busy"]: raise HTTPException(409, "this conversation is busy")
-        asyncio.create_task(S.turn(c.text, c.role, user, t["id"], c.context)); return {"ok": True, "thread": t["id"]}
+        jid = S.submit(c.text, c.role, user, t["id"], c.context); return {"ok": True, "thread": t["id"], **({"job": jid} if jid else {})}
     @app.get("/api/p/{pid}/threads")
     def threads(pid: str, user: str = U):
         S = W.get(pid); return sorted((S.thread_summary(t) for t in S.threads.values()), key=lambda t: -t["updated"])
@@ -1407,27 +1613,16 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def thread(pid: str, tid: str, user: str = U):
         S = W.get(pid); t = S.threads.get(tid)
         if not t: raise HTTPException(404, "no such conversation")
-        return {**S.thread_summary(t), "events": t["history"][-500:]}
+        return {**S.thread_summary(t), "events": S.history_of(t, 500)}
     @app.delete("/api/p/{pid}/threads/{tid}")
     def del_thread(pid: str, tid: str, user: str = U):
-        S = W.get(pid); t = S.threads.pop(tid, None)
-        if t:
-            p = os.path.join(S.thread_dir, tid + ".jsonl")
-            if os.path.exists(p): os.remove(p)
-        return {"ok": True}
+        W.get(pid).delete_thread(tid); return {"ok": True}
     @app.post("/api/p/{pid}/interrupt")
     async def interrupt(pid: str, thread: str | None = None, user: str = U):
-        S = W.get(pid)
-        for t in S.threads.values():
-            if t.get("client") and (thread is None or t["id"] == thread) and t["busy"]: await t["client"].interrupt()
-        if S.client: await S.client.interrupt()
-        return {"ok": True}
+        await W.get(pid).interrupt(thread); return {"ok": True}
     @app.post("/api/p/{pid}/permission/{perm_id}")
     def permission(pid: str, perm_id: str, p: Perm, user: str = U):
-        S = W.get(pid)
-        fut = S.pending.get(perm_id)
-        if fut and not fut.done(): fut.set_result(p.answer)
-        return {"ok": True}
+        W.get(pid).answer(perm_id, p.answer, user); return {"ok": True}
     @app.post("/api/p/{pid}/settings")
     def settings(pid: str, s: Settings, user: str = U):
         S = W.get(pid)
@@ -1436,14 +1631,11 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         return {"auto": S.auto, "yolo": S.yolo}
 
     @app.get("/api/p/{pid}/events")
-    async def events(pid: str, user: str = U):
-        S = W.get(pid)
-        async def gen():
-            for ev in S.history[-200:]: yield {"event": "ev", "data": json.dumps(ev, default=str)}
-            while True:
-                try: ev = await asyncio.wait_for(S.events.get(), 15); yield {"event": "ev", "data": json.dumps(ev, default=str)}
-                except asyncio.TimeoutError: yield {"event": "ping", "data": "{}"}
-        return EventSourceResponse(gen())
+    async def events(pid: str, request: Request, user: str = U):
+        S = W.get(pid); return EventSourceResponse(S.stream(request.headers.get("last-event-id")))
+    @app.get("/api/p/{pid}/jobs")
+    def jobs(pid: str, user: str = U):
+        S = W.get(pid); return S.rt.jobs(pid) if S.rt else []
 
     @app.post("/api/p/{pid}/build")
     def build(pid: str, docx: bool = False, user: str = U):

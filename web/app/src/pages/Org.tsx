@@ -7,7 +7,7 @@ import { Building2, GitBranch, Users, UserPlus, Plug, Shield, Save, Map } from '
 import { api } from '../api'
 
 type Col = { key: string; name: string; type?: 'text' | 'number' | 'list' | 'bool' | 'select'; options?: string[]; width?: number }
-const TABS = ['Process', 'Structure', 'Teams', 'Members', 'Tools', 'Policy', 'Roadmap', 'Landscape']
+const TABS = ['Process', 'Structure', 'Teams', 'Members', 'Single sign-on', 'Tools', 'Policy', 'Roadmap', 'Landscape']
 
 export function Org() {
   const nav = useNavigate()
@@ -28,7 +28,7 @@ export function Org() {
     <div className="row between" style={{ marginBottom: 6 }}><div><div className="row" style={{ gap: 8 }}><Building2 size={18} /><h1 style={{ margin: 0 }}>{o.name}</h1><span className="pill">{o.me?.role}</span></div><div className="muted small">Defined once, inherited by every project. {o.me?.email} · <a href="#" onClick={e => { e.preventDefault(); nav('/') }}>projects</a></div></div>
       <div className="row">{dirty && <span className="pill warn">unsaved</span>}<button className="btn primary" disabled={!canEdit || !dirty} onClick={save}><Save size={14} />Save</button></div></div>
     {!canEdit && <div className="card small" style={{ margin: '8px 0', borderColor: '#f5d78e' }}>You can view the organization; admins and program managers edit it. The first users before any member is listed are admins — add yourself under Members.</div>}
-    <div className="sectabs">{TABS.filter(t => !['Roadmap', 'Landscape'].includes(t) || o.me?.role === 'admin').map(t => <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+    <div className="sectabs">{TABS.filter(t => !['Roadmap', 'Landscape', 'Single sign-on'].includes(t) || o.me?.role === 'admin').map(t => <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
 
     {tab === 'Process' && <div className="stack" style={{ gap: 14 }}>
       <div className="card"><div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10, alignItems: 'center' }}><span className="small" style={{ fontWeight: 600 }}>Process variants</span>{o.processes.map((p: any) => <button key={p.id} className="chip" style={(pv || o.default_process) === p.id ? { borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--accent-soft)' } : {}} onClick={() => setPv(p.id)}>{p.name || p.id}{p.id === o.default_process ? ' · default' : ''}</button>)}<button className="btn sm" onClick={addVariant}>+ Variant</button>{pv && pv !== o.default_process && <><button className="btn sm" onClick={() => { set('default_process', pv) }}>Make default</button><button className="btn sm" onClick={delVariant}>Delete</button></>}<span className="muted small">A multi-product company keeps several (platform, derivative, accessory…); a project picks one and tailors it.</span></div>
@@ -44,6 +44,7 @@ export function Org() {
 
     {tab === 'Structure' && <StructureTab o={o} set={set} />}
     {tab === 'Roadmap' && o.me?.role === 'admin' && <RoadmapTab toast={toast} />}
+    {tab === 'Single sign-on' && o.me?.role === 'admin' && <SsoTab toast={toast} />}
     {tab === 'Landscape' && o.me?.role === 'admin' && <LandscapeTab toast={toast} />}
     {tab === 'Teams' && <div className="card" style={{ marginBottom: 10 }}><h4>Departments</h4><div className="muted small" style={{ margin: '4px 0 8px' }}>A team's focus places it in a department. Quality does both halves — design quality and manufacturing quality; regulatory compliance and the design studio sit in Engineering; supply chain is sourcing, procurement, industrialization and logistics.</div>
       <div className="grid3" style={{ gap: 10 }}>{Object.entries((o.departments || {}) as Record<string, string[]>).map(([d, fs]) => <div key={d}><b className="small">{d}</b><div className="row" style={{ flexWrap: 'wrap', gap: 4, marginTop: 4 }}>{fs.map(f => <span key={f} className="pill" style={{ fontWeight: 400 }}>{f.replace(/_/g, ' ')}{o.teams.some((t: any) => t.focus === f) ? '' : ' · none'}</span>)}</div></div>)}</div></div>}
@@ -51,7 +52,7 @@ export function Org() {
       help="Subsystem teams are product-specific (wash system, brew performance, BMS, drive). Define them here with the names the company uses; their scope (root parts, logical components, MoEs) is set per project, or proposed by the agent from the architecture." />}
 
     {tab === 'Members' && <Table title="Members" icon={<UserPlus size={14} />} rows={o.members} onChange={rows => set('members', rows)} idPrefix="" idKey="email" cols={[{ key: 'email', name: 'email', width: 220 }, { key: 'name', name: 'name' }, { key: 'role', name: 'role', type: 'select', options: o.roles }, { key: 'teams', name: 'teams', type: 'list' }, { key: 'title', name: 'title' }]}
-      help="Roles: admin (everything), program_manager (process, gates, deliverables), engineer (edit records, approve patches of own team), reviewer (approve only), viewer. Team membership drives 'My team' and reviewer routing in every project. SSO/SCIM will populate this list when connected." />}
+      help="Roles: admin (everything), program_manager (process, gates, deliverables), engineer (edit records, approve patches of own team), reviewer (approve only), viewer. Team membership drives 'My team' and reviewer routing in every project. People provisioned by SSO or SCIM (Single sign-on tab) are added here with the default role; set their teams here." />}
 
     {tab === 'Tools' && <div className="card"><h4><Plug size={14} style={{ verticalAlign: -2 }} /> Tools</h4><div className="muted small" style={{ marginBottom: 10 }}>Launch apps are built on the kernel; integrations are drivers to tools that already do a deep job. Enabled apps appear in every project's navigation.</div>
       {o.integration_coverage && <div style={{ marginBottom: 14 }}><div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Integration coverage by category</div>
@@ -127,6 +128,39 @@ function StructureTab({ o, set }: { o: any; set: (k: string, v: any) => void }) 
 
 // Platform roadmap — the admin's backlog for Launch itself, seeded with what the build sessions parked. Grouped by horizon,
 // edited inline, saved as a whole. Separate from the organization record (its own file, its own save).
+function SsoTab({ toast }: { toast: (m: string) => void }) {
+  const [d, setD] = useState<any>(null); const [f, setF] = useState<any>({ name: 'Okta', issuer: '', client_id: '', client_secret: '', domains: '', enforce: false, jit: true, default_role: 'engineer' }); const [tok, setTok] = useState(''); const [err, setErr] = useState('')
+  const load = () => api.get('/admin/identity').then(setD).catch(e => setErr(e.message)); useEffect(() => { load() }, [])
+  if (!d) return <div className="empty">{err || 'Loading…'}</div>
+  const edit = (i: any) => setF({ ...i, domains: (i.domains || []).join(', ') })
+  const save = () => api.post('/admin/identity/idp', { ...f, domains: String(f.domains).split(/[ ,]+/).filter(Boolean) }).then(() => { toast('Identity provider saved'); load() }).catch(e => setErr(e.message))
+  const inp = (k: string, ph = '', type = 'text') => <input className="field" type={type} value={f[k] ?? ''} placeholder={ph} onChange={e => setF({ ...f, [k]: e.target.value })} />
+  const copy = (t: string) => { navigator.clipboard?.writeText(t).catch(() => { }); toast('Copied') }
+  return <div className="stack" style={{ gap: 14 }}>
+    <div className="card"><h4><Shield size={14} style={{ verticalAlign: -2 }} /> Identity providers (OpenID Connect)</h4>
+      <div className="muted small" style={{ margin: '4px 0 10px' }}>Okta, Microsoft Entra ID, Google Workspace, Auth0, OneLogin, Ping or Keycloak. Create an OIDC web app there with this sign-in redirect URI, then paste its issuer, client id and secret here. People in the listed domains are sent to it from the sign-in page.</div>
+      <div className="row" style={{ gap: 6, marginBottom: 10 }}><code className="small">{d.redirect_uri}</code><button className="btn" onClick={() => copy(d.redirect_uri)}>Copy</button></div>
+      {d.idps.map((i: any) => <div key={i.id} className="row between card" style={{ padding: '6px 10px', marginBottom: 6 }}><div><b>{i.name}</b> <span className="muted small">{i.issuer} · {i.domains.join(', ')}</span> {i.enforce && <span className="pill">required</span>} {i.jit && <span className="pill">creates people on first sign-in</span>}</div>
+        <div className="row" style={{ gap: 6 }}><button className="btn" onClick={() => edit(i)}>Edit</button><button className="btn" onClick={() => api.del('/admin/identity/idp/' + i.id).then(load)}>Remove</button></div></div>)}
+      <div className="grid3" style={{ gap: 8, marginTop: 8 }}>
+        <label className="small">Name{inp('name', 'Okta')}</label><label className="small">Issuer URL{inp('issuer', 'https://acme.okta.com')}</label><label className="small">Email domains{inp('domains', 'acme.com, acme.co.uk')}</label>
+        <label className="small">Client id{inp('client_id')}</label><label className="small">Client secret{inp('client_secret', '', 'password')}</label>
+        <label className="small">Role for new people<select className="field" value={f.default_role} onChange={e => setF({ ...f, default_role: e.target.value })}>{['viewer', 'reviewer', 'engineer', 'program_manager', 'admin'].map(r => <option key={r}>{r}</option>)}</select></label></div>
+      <div className="row" style={{ gap: 14, margin: '10px 0' }}><label className="small"><input type="checkbox" checked={!!f.enforce} onChange={e => setF({ ...f, enforce: e.target.checked })} /> Require SSO for these domains (no invite-code sign-in)</label>
+        <label className="small"><input type="checkbox" checked={f.jit !== false} onChange={e => setF({ ...f, jit: e.target.checked })} /> Create people on first sign-in (off: only people provisioned by SCIM)</label></div>
+      <button className="btn primary" onClick={save}>Save identity provider</button>{err && <span style={{ color: 'var(--bad)', marginLeft: 10 }}>{err}</span>}</div>
+    <div className="card"><h4>User provisioning (SCIM 2.0)</h4>
+      <div className="muted small" style={{ margin: '4px 0 10px' }}>Your identity provider adds, updates and deactivates people in Launch. Deactivated people are signed out at once. New people join Members with the role above; set teams there.</div>
+      <div className="row" style={{ gap: 6, marginBottom: 8 }}><span className="small">Base URL</span><code className="small">{d.scim_base}</code><button className="btn" onClick={() => copy(d.scim_base)}>Copy</button>
+        <button className="btn" onClick={() => api.post('/admin/identity/scim_token', { label: 'idp' }).then(r => { setTok(r.token); load() })}>New token</button></div>
+      {tok && <div className="card small" style={{ borderColor: '#f5d78e', marginBottom: 8 }}>Shown once: <code>{tok}</code> <button className="btn" onClick={() => copy(tok)}>Copy</button></div>}
+      {d.scim_tokens.map((t: any) => <div key={t.id} className="row between small" style={{ padding: '3px 0' }}><span>token {t.id} · created {new Date(t.created * 1000).toLocaleDateString()} · {t.last_used ? 'last used ' + new Date(t.last_used * 1000).toLocaleString() : 'never used'}</span><button className="btn" onClick={() => api.del('/admin/identity/scim_token/' + t.id).then(load)}>Revoke</button></div>)}</div>
+    <div className="card"><h4>Directory</h4><div className="muted small" style={{ marginBottom: 6 }}>Everyone who has signed in or been provisioned. Turn access off here if you do not use SCIM.</div>
+      <table className="tbl small"><thead><tr><th>email</th><th>name</th><th>source</th><th>last sign-in</th><th>access</th></tr></thead><tbody>{d.users.map((u: any) => <tr key={u.id}><td>{u.email}</td><td>{u.name}</td><td>{u.source}</td><td>{u.last_login ? new Date(u.last_login * 1000).toLocaleString() : ''}</td>
+        <td><button className="btn" onClick={() => api.post('/admin/identity/user', { email: u.email, active: !u.active }).then(load).catch(e => toast(e.message))}>{u.active ? 'Active · turn off' : 'Off · turn on'}</button></td></tr>)}</tbody></table></div>
+  </div>
+}
+
 function RoadmapTab({ toast }: { toast: (m: string) => void }) {
   const [d, setD] = useState<any>(null); const [dirty, setDirty] = useState(false); const [sel, setSel] = useState<string | null>(null); const [showDone, setShowDone] = useState(false)
   useEffect(() => { api.get('/roadmap').then(setD).catch(e => toast(e.message)) }, [])
