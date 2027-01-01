@@ -31,12 +31,18 @@ def build_prompt(store: Store, stage: str, goal: str | None) -> str:
     role = R.ROLES[stage]; m = store.load()
     cov = _cov(m)
     gaps = derive.gaps_as_tasks(m)[:25]
+    extra = []
+    if stage == "correctness":
+        from .. import correctness as C
+        fs = C.check(m)
+        extra = ["", f"# Rule findings to start from ({json.dumps(C.summary(fs))})", json.dumps([{k: x[k] for k in ("id", "severity", "rule", "title", "elements")} for x in fs], ensure_ascii=False)]
     return "\n".join([
         f"# Role: {role['title']}", role["prompt"], "",
         f"# Project: {m['meta'].get('name','(unnamed)')} — {m['meta'].get('description','')}",
         f"Collections you own: {', '.join(role['kinds']) or 'none (read-only review)'}",
         f"Current coverage: {json.dumps(cov)}",
         f"Top open gaps: {json.dumps(gaps, ensure_ascii=False)}",
+        *extra,
         "", f"# Goal for this run\n{goal or 'Advance the stage to its exit criterion; stage patches in reviewable chunks (≤ 40 ops each).'}",
     ])
 

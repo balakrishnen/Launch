@@ -211,7 +211,7 @@ def check_recompute(model, R):
                             f"Re-open the decision behind {rid}: the design or the requirement has to change, not only the number."))
             elif not ok:
                 f.append(_f("recompute", "critical", [cid, rid], f"{rid} is not met: {key} = {_num(res[key])} against {op} {lim:g}", f"{c['name']} recomputed. {extra}", f"Change the design or challenge {rid}."))
-            for sid, s in (model.get("simulations") or {}).items():
+            for sid, s in ([] if sm_cover else (model.get("simulations") or {}).items()):   # a system model, not this formula, is the reference then
                 out = (s.get("outputs") or {}).get(key)
                 if rid in (s.get("requirements") or []) and isinstance(out, (int, float)) and not _close(out, res[key], 0.10):
                     f.append(_f("recompute", "major", [sid, cid], f"{sid} reports {key} = {out:g}, the model's inputs now give {_num(res[key])}",
@@ -424,14 +424,73 @@ def check(model: dict) -> list[dict]:
     out = (check_quantities(model, R, errors) + check_conflicts(model, R) + check_recompute(model, R) + check_ratings(model)
            + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model))
     out.sort(key=lambda x: (SEVERITY.index(x["severity"]), x["rule"]))
+    waivers = ((model.get("meta") or {}).get("correctness_waivers") or {})
     for i, x in enumerate(out, 1):
         x["id"] = f"CF-{i:02d}"
+        x["key"] = key(x)
+        w = waivers.get(x["key"])
+        if w:   # a person accepted this finding with a reason; it stays visible but no longer blocks
+            x["waived"] = w if isinstance(w, dict) else {"reason": str(w)}
+    return out
+
+def key(finding: dict) -> str:
+    """Stable identity of a finding across runs (CF numbers move as findings come and go)."""
+    return finding["rule"] + ":" + "+".join(sorted(finding["elements"]))
+
+def blocking(findings: list[dict]) -> list[dict]:
+    """Critical findings that no one has waived: these hold the gates."""
+    return [x for x in findings if x["severity"] == "critical" and not x.get("waived")]
+
+def quantity_table(model: dict) -> list[dict]:
+    """Every quantity with its resolved value, its status badge and where it is used: the provenance view behind each number."""
+    R, errors = resolve(model)
+    bad = {q for q, _ in errors}
+    use: dict[str, list[str]] = {}
+    idx = _aliases(R)
+    for cid, c in (model.get("constraints") or {}).items():
+        for name, v in _inputs(c).items():
+            for qid in ([v] if isinstance(v, str) and v in R else idx.get(name, [])):
+                use.setdefault(qid, []).append(cid)
+    for qid, el in (model.get("quantities") or {}).items():
+        for r in QREF.findall(el.get("formula") or ""):
+            use.setdefault(r, []).append(qid)
+    try:
+        from . import sysmodel as SM
+        for smid, sm in (model.get("system_models") or {}).items():
+            for qid in SM.build(model, sm, R)["used"]:
+                use.setdefault(qid, []).append(smid)
+    except Exception:
+        pass
+    for dsid, ds in (model.get("design_spaces") or {}).items():
+        for v in (ds.get("variables") or {}).values():
+            for o in (v.get("options") or {}).values():
+                for qid in (o.get("set") or {}):
+                    use.setdefault(qid, []).append(dsid)
+            if v.get("quantity"):
+                use.setdefault(v["quantity"], []).append(dsid)
+        for qid in (ds.get("uncertain") or {}):
+            use.setdefault(qid, []).append(dsid + " (uncertain)")
+    out = []
+    for qid, el in (model.get("quantities") or {}).items():
+        r = R.get(qid)
+        val = None
+        if r is not None:
+            try:
+                val = r["q"].to(r["unit"]) if r["unit"] else r["q"].v
+            except U.UnitError:
+                val = None
+        status = "derived" if el.get("formula") else el.get("status", "assumed")
+        out.append({"id": qid, "name": el.get("name", ""), "kind": el.get("kind", ""), "role": el.get("role", ""), "of": el.get("of"), "variant": el.get("variant", ""),
+                    "value": val, "stated": el.get("value"), "unit": el.get("unit", ""), "formula": el.get("formula", ""), "status": status,
+                    "source": el.get("source", ""), "note": el.get("note", ""), "used_by": sorted(set(use.get(qid, []))), "error": qid in bad})
     return out
 
 def summary(findings: list[dict]) -> dict:
-    return {s: sum(1 for x in findings if x["severity"] == s) for s in SEVERITY}
+    out = {s: sum(1 for x in findings if x["severity"] == s and not x.get("waived")) for s in SEVERITY}
+    out["waived"] = sum(1 for x in findings if x.get("waived"))
+    return out
 
 def form(model):
-    rows = [[x["id"], x["severity"], x["rule"], x["title"], ", ".join(x["elements"]), x["evidence"], x["fix"]] for x in check(model)]
+    rows = [[x["id"], x["severity"] + (" (waived)" if x.get("waived") else ""), x["rule"], x["title"], ", ".join(x["elements"]), x["evidence"], x["fix"]] for x in check(model)]
     headers = ["Finding", "Severity", "Rule", "What is wrong", "Elements", "Evidence", "Smallest fix"]
     return [("ENGINEERING CORRECTNESS", len(headers))], headers, [7, 8, 9, 40, 14, 40, 32], rows

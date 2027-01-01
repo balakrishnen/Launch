@@ -50,8 +50,8 @@ def test_dx500_review_findings_are_all_raised(dx):
     # 6. TST-04 covers 0 and 0.5 Nm of a 0.05 to 5 Nm requirement; R-06 critical speed by a torsional modal test
     assert any(x["rule"] == "coverage" and "R-04" in x["elements"] for x in fs), t
     assert any(x["rule"] == "methods" and "R-06" in x["elements"] for x in fs), t
-    # the stored simulation result is stale
-    assert any(x["rule"] == "recompute" and "SIM-01" in x["elements"] for x in fs), t
+    # the stored 438 Hz is not called stale against the superseded formula: SM-01 is the reference (its stand mode is about 441 Hz)
+    assert not any(x["rule"] == "recompute" and "SIM-01" in x["elements"] for x in fs), t
     assert [x["id"] for x in fs] == [f"CF-{i:02d}" for i in range(1, len(fs) + 1)]
 
 def test_fixes_clear_the_critical_findings(dx):
@@ -86,3 +86,21 @@ def test_other_examples_raise_no_false_alarms(ex):
     """Guard against noisy rules: the other shipped examples have no known physics errors."""
     fs = C.check(yaml.safe_load(open(os.path.join(EX, ex, "model.yaml"))))
     assert not [x for x in fs if x["severity"] in ("critical", "major")], _titles(fs)
+
+def test_critical_findings_hold_the_gate_until_waived():
+    import shutil, tempfile
+    from sethread.store import Store
+    from sethread import lifecycle
+    d = tempfile.mkdtemp(); shutil.copytree(os.path.dirname(DX), os.path.join(d, "dx"))
+    st = Store(os.path.join(d, "dx")); m = st.load()
+    g = lifecycle.gate_readiness(m, st)["gates"][0]
+    assert not g["ready"] and g["blockers"]["correctness"]
+    m["meta"]["correctness_waivers"] = {x["key"]: "accepted" for x in C.blocking(C.check(m))}
+    g = lifecycle.gate_readiness(m, st)["gates"][0]
+    assert not g["blockers"]["correctness"] and [r for r in g["criteria"] if r["key"] == "correctness_critical"][0]["ok"]
+
+def test_correctness_agent_is_independent_and_writes_findings_only():
+    from sethread.agents import roles
+    r = roles.ROLES["correctness"]
+    assert r["kinds"] == ["findings"] and "not seen how it was built" in r["prompt"]
+    assert roles.ORDER.index("correctness") < roles.ORDER.index("reviewer")

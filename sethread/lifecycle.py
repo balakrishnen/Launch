@@ -13,10 +13,10 @@ from . import derive as D
 from .schema import LIFECYCLE
 
 DEFAULT_CRITERIA = {   # stage → {coverage key: max allowed} ; "tests_passed_share" is a minimum share
-    "Concept": {"needs_without_requirements": 0, "regulations_without_requirements": 0, "open_findings_critical": 0},
+    "Concept": {"needs_without_requirements": 0, "regulations_without_requirements": 0, "open_findings_critical": 0, "correctness_critical": 0},
     "Development": {"requirements_without_tests": 0, "functions_without_allocation": 0, "logical_components_without_parts": 0, "interfaces_without_functions": 0, "unassessed_candidates": 0, "high_ap_fm_without_tests": 0,
-                    "fm_without_tests": 0, "tests_unreferenced": 0, "stale_verification": 0, "open_findings_critical": 0, "pending_handoffs": 0, "tests_passed_share": 0.9},
-    "Production": {"process_steps_without_pfmea": 0, "unassessed_process_candidates": 0, "buy_parts_without_supplier": 0, "pending_handoffs": 0, "tests_passed_share": 1.0, "open_findings_critical": 0, "stale_verification": 0},
+                    "fm_without_tests": 0, "tests_unreferenced": 0, "stale_verification": 0, "open_findings_critical": 0, "correctness_critical": 0, "pending_handoffs": 0, "tests_passed_share": 0.9},
+    "Production": {"process_steps_without_pfmea": 0, "unassessed_process_candidates": 0, "buy_parts_without_supplier": 0, "pending_handoffs": 0, "tests_passed_share": 1.0, "open_findings_critical": 0, "correctness_critical": 0, "stale_verification": 0},
     "Utilization": {"open_findings_critical": 0, "pending_handoffs": 0, "field_events_without_fm": 0},
     "Support": {"field_events_without_fm": 0, "open_findings_critical": 0},
     "Retirement": {"open_findings_critical": 0},
@@ -77,6 +77,8 @@ def gate_readiness(m, store=None):
     tests = list(m["tests"].values()); passed = sum(1 for t in tests if t.get("status") == "passed"); share = passed / len(tests) if tests else 0.0
     measured = {k: (len(v) if hasattr(v, "__len__") and not isinstance(v, dict) else v) for k, v in rep.items() if k not in ("counts", "clean")}
     measured["stale_verification"] = len(st["stale_verification"]); measured["upstream_evolved"] = len(st["upstream_evolved"]); measured["tests_passed_share"] = round(share, 3)
+    cor = _correctness(m)
+    measured["correctness_critical"] = len(cor)
     gates = []
     for g, gv in m["gates"].items():
         gstage = (gv.get("stage") if gv.get("stage") in LIFECYCLE else None) or next((s for s, names in STAGE_GATES.items() if g.upper() in names), stage)
@@ -87,8 +89,9 @@ def gate_readiness(m, store=None):
             ok = (v >= limit) if k == "tests_passed_share" else (v <= limit)
             rows.append({"criterion": k.replace("_", " "), "key": k, "value": v, "limit": limit, "ok": ok})
         blockers = {"open_findings": rep["open_findings_critical"], "pending_handoffs": [h for h in rep["pending_handoffs"] if not m["handoffs"][h].get("gate") or m["handoffs"][h]["gate"] == g],
-                    "stale_verification": [f"{x['req']}→{x['test']}" for x in st["stale_verification"]], "upstream_evolved": len(st["upstream_evolved"])}
-        ready = all(r["ok"] for r in rows) and not blockers["open_findings"] and not blockers["pending_handoffs"]
+                    "stale_verification": [f"{x['req']}→{x['test']}" for x in st["stale_verification"]], "upstream_evolved": len(st["upstream_evolved"]),
+                    "correctness": [f"{x['id']} {x['title']}" for x in cor]}
+        ready = all(r["ok"] for r in rows) and not blockers["open_findings"] and not blockers["pending_handoffs"] and not blockers["correctness"]
         try:
             from . import pdp as _pdp; mx = _pdp.matrix(m); dl = mx["per_gate"].get(g, {"done": 0, "partial": 0, "missing": 0, "total": 0})
         except Exception: dl = {"done": 0, "partial": 0, "missing": 0, "total": 0}
@@ -98,7 +101,15 @@ def gate_readiness(m, store=None):
     gates.sort(key=lambda g: g["date"])
     nxt = next((g for g in gates if g["status"] != "passed"), gates[-1] if gates else None)
     return {"stage": stage, "phase": phase, "stages": LIFECYCLE, "stage_index": LIFECYCLE.index(stage), "gates": gates, "next_gate": nxt, "measured": measured,
-            "alerts": _alerts(m, rep, st), "verification": {"coverage": [len(m["requirements"]) - len(rep["requirements_without_tests"]), len(m["requirements"])], "passed": [passed, len(tests)], "fresh": [len(tests) - len(st["stale_verification"]), len(tests)]}}
+            "alerts": _alerts(m, rep, st) + ([{"level": "bad", "text": f"{len(cor)} critical engineering-correctness findings", "to": "form/correctness"}] if cor else []), "verification": {"coverage": [len(m["requirements"]) - len(rep["requirements_without_tests"]), len(m["requirements"])], "passed": [passed, len(tests)], "fresh": [len(tests) - len(st["stale_verification"]), len(tests)]}}
+
+def _correctness(m):
+    """Unwaived critical correctness findings; they hold every gate (see correctness.py)."""
+    try:
+        from . import correctness as C
+        return C.blocking(C.check(m))
+    except Exception as e:   # a checker fault must not hide the gate: report it as a blocker
+        return [{"id": "CF-??", "title": f"correctness checks failed to run: {e}"}]
 
 def _alerts(m, rep, st):
     a = []

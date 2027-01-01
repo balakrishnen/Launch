@@ -75,3 +75,24 @@ def test_forms_render(dx):
     for name in ("system_model", "design_space"):
         f = forms.form(dx, name)
         assert f["rows"], name
+
+def test_correctness_api_waive_and_quantity_status(tmp_path):
+    import shutil
+    from fastapi.testclient import TestClient
+    from sethread.web.server import create_app
+    os.environ.pop("SETHREAD_INVITE", None)
+    shutil.copytree(os.path.dirname(DX), tmp_path / "dx")
+    c = TestClient(create_app(None, None, str(tmp_path))); c.post("/api/login", json={"email": "t@x.io"})
+    v = c.get("/api/p/dx/correctness").json()
+    assert v["summary"]["critical"] >= 5 and v["system_models"][0]["modes"][0]["dut"] is True and v["design_spaces"][0]["n"] == 96
+    q = {x["id"]: x for x in v["quantities"]}
+    assert q["Q-J-DUT"]["status"] == "derived" and q["Q-J-DUT"]["value"] == pytest.approx(0.109, rel=0.01)
+    assert "C-01" in q["Q-J-DUT"]["used_by"] and "SM-01" in q["Q-K-GEAR"]["used_by"] and "DS-01 (uncertain)" in q["Q-K-GEAR"]["used_by"]
+    crit = [f for f in v["findings"] if f["severity"] == "critical"][0]
+    assert c.post("/api/p/dx/correctness/waive", json={"key": crit["key"], "reason": "accepted for concept review"}).json()["ok"]
+    v2 = c.get("/api/p/dx/correctness").json()
+    assert v2["summary"]["waived"] == 1 and v2["summary"]["critical"] == v["summary"]["critical"] - 1
+    r = c.post("/api/p/dx/quantity/Q-K-GEAR/status", json={"status": "sourced", "source": "actuator team datasheet", "value": 95000})
+    assert r.status_code == 200, r.text
+    q2 = {x["id"]: x for x in c.get("/api/p/dx/correctness").json()["quantities"]}
+    assert q2["Q-K-GEAR"]["status"] == "sourced" and q2["Q-K-GEAR"]["value"] == 95000

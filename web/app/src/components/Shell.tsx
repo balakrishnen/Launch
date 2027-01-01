@@ -10,11 +10,11 @@ import { Palette } from './Palette'
 // non-collection artifacts per ISO 15288 process: [route, label, count key]
 const EXTRA: Record<string, [string, string, string?][]> = {
   'Stakeholder needs and requirements definition': [['matrix/needs/requirements', 'Needs × requirements']],
-  'System requirements definition': [['form/reqspec', 'Requirements specification'], ['matrix/regulations/requirements', 'Regulations × requirements'], ['collection/certification_plan', 'Certification plan']],
+  'System requirements definition': [['form/reqspec', 'Requirements specification'], ['correctness', 'Quantities and their sources'], ['matrix/regulations/requirements', 'Regulations × requirements'], ['collection/certification_plan', 'Certification plan']],
   'Business or mission analysis': [['form/claims', 'Claims substantiation', 'claims'], ['form/markets', 'Market readiness'], ['form/cost', 'Cost & margin'], ['form/business_functions', 'Business functions map'], ['form/unit_economics', 'Unit economics'], ['form/business_case', 'Business case'], ['form/business_sensitivity', 'Business sensitivity'], ['form/monte_carlo_business', 'Business Monte Carlo']],
   'System architecture definition': [['form/n2l', 'N² — logical'], ['form/n2', 'N² — physical'], ['form/icd', 'ICD index'], ['form/icd_pins', 'ICD pin-out'], ['matrix/functions/logical_components', 'Functions × logical components'], ['diagrams', 'SysML v2 diagrams'], ['views', 'Rendered views']],
   'Design definition': [['form/bom', 'Indented BOM'], ['eda', 'Electrical (native EDA)'], ['budgets', 'Cost & mass budgets'], ['matrix/logical_components/parts', 'Logical × parts'], ['matrix/functions/parts', 'Functions × parts']],
-  'System analysis': [['form/cda', 'Critical design attributes', 'cdas'], ['form/trl', 'Technology readiness'], ['dfx', 'Design for X'], ['trades', 'Trade studies'], ['form/monte_carlo', 'Monte Carlo'], ['form/calibration', 'Calibration'], ['form/monte_carlo_scenarios', 'Scenarios'], ['form/dfmea', 'DFMEA', 'fmea'], ['collection/unassessed', 'Unassessed candidates', 'unassessed'], ['form/hazards', 'Hazard register'], ['form/fta', 'Fault trees', 'fault_trees'], ['form/fta_cutsets', 'FTA minimal cut sets'], ['form/drbfm', 'DRBFM'], ['form/pugh', 'Trade matrices']],
+  'System analysis': [['correctness', 'Engineering correctness'], ['form/system_model', 'System model: modes'], ['form/design_space', 'Design-space exploration'], ['form/cda', 'Critical design attributes', 'cdas'], ['form/trl', 'Technology readiness'], ['dfx', 'Design for X'], ['trades', 'Trade studies'], ['form/monte_carlo', 'Monte Carlo'], ['form/calibration', 'Calibration'], ['form/monte_carlo_scenarios', 'Scenarios'], ['form/dfmea', 'DFMEA', 'fmea'], ['collection/unassessed', 'Unassessed candidates', 'unassessed'], ['form/hazards', 'Hazard register'], ['form/fta', 'Fault trees', 'fault_trees'], ['form/fta_cutsets', 'FTA minimal cut sets'], ['form/drbfm', 'DRBFM'], ['form/pugh', 'Trade matrices']],
   'Implementation': [['form/purchase_orders', 'Purchase orders', 'purchase_orders'], ['form/tooling', 'Tooling & PPAP', 'tooling'], ['form/procurement', 'Procurement plan', 'quotes'], ['form/avl', 'AVL / sourcing'], ['form/cost', 'Product cost roll-up']],
   'Integration': [['form/icd', 'Interface control'], ['matrix/logical_components/parts', 'Integration map']],
   'Verification': [['runs', 'Test results', 'test_runs'], ['form/dvpr', 'DVP&R'], ['form/test_log', 'Test report log', 'test_runs'], ['form/vcrm', 'VCRM / RTM'], ['form/evidence_freshness', 'Evidence freshness'], ['matrix/requirements/tests', 'Requirements × tests']],
@@ -30,7 +30,7 @@ const EXTRA: Record<string, [string, string, string?][]> = {
   'Risk management': [['form/risks', 'Risk register']],
   'Configuration management': [['form/eco', 'Change orders (ECO)', 'change_orders'], ['history', 'History & baselines']],
   'Information management': [['tables', 'Tables (spreadsheets)', 'tables'], ['notes', 'Notes & specs', 'notes'], ['import', 'Import spreadsheet'], ['documents', 'Source documents'], ['docs', 'Design documentation'], ['sysml', 'SysML v2 text'], ['artifacts', 'Artifact library']],
-  'Measurement': [['scorecard', 'Scorecard'], ['gaps', 'Open gaps']],
+  'Measurement': [['scorecard', 'Scorecard'], ['correctness', 'Engineering correctness'], ['gaps', 'Open gaps']],
   'Quality assurance': [['form/capa', 'CAPA / 8D log', 'capa'], ['form/findings', 'Findings log'], ['form/tool_classification', 'AI tool classification'], ['form/agent_oversight', 'Agent oversight'], ['inbox', 'Review inbox']],
 }
 

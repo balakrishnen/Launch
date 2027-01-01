@@ -1062,6 +1062,52 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
     def budgets(pid: str, user: str = U):
         S = W.get(pid); return derive.budgets(S.store.load())
 
+    @app.get("/api/p/{pid}/correctness")
+    def correctness_view(pid: str, user: str = U):
+        """Findings, every quantity with its status badge and uses, system-model modes and design-space results in one call."""
+        from .. import correctness as COR, sysmodel as SYSM, dse as DSE
+        S = W.get(pid); m = S.store.load()
+        fs = COR.check(m)
+        sms, dss = [], []
+        for smid in (m.get("system_models") or {}):
+            try:
+                r = SYSM.evaluate(m, smid)
+                sms.append({"id": smid, "name": r["name"], "chain": m["system_models"][smid].get("chain", []), "checks": r["checks"],
+                            "modes": [{"f_hz": x["f_hz"], "dominant": x["dominant"], "dut": x["dut_internal_share"] >= 0.5, "seen": any(abs(p - x["f_hz"]) / x["f_hz"] < 0.08 for p in r["frf"]["peaks_hz"])} for x in r["modes"][:8]]})
+            except (ValueError, KeyError) as e:
+                sms.append({"id": smid, "error": str(e)})
+        for dsid in (m.get("design_spaces") or {}):
+            try:
+                r = DSE.explore(m, dsid)
+                dss.append({"id": dsid, "name": r["name"], "n": r["n"], "n_feasible": r["n_feasible"], "scenarios": r["scenarios"], "blocking": r["blocking"], "pick": r["pick"],
+                            "pareto": [{"design": d["design"], "metrics": d["metrics"], "feasible": d["feasible"]} for d in r["pareto"][:40]], "requirement_cost": r["requirement_cost"]})
+            except (ValueError, KeyError) as e:
+                dss.append({"id": dsid, "error": str(e)})
+        return {"summary": COR.summary(fs), "findings": fs, "quantities": COR.quantity_table(m), "system_models": sms, "design_spaces": dss}
+
+    @app.post("/api/p/{pid}/correctness/waive")
+    def correctness_waive(pid: str, body: dict, user: str = U):
+        """A person accepts a finding with a reason. It stays listed, marked waived, and stops holding the gates. Empty reason removes the waiver."""
+        S = W.get(pid); m = S.store.load()
+        key, reason = body.get("key"), (body.get("reason") or "").strip()
+        if not key: raise HTTPException(400, "key required")
+        w = m["meta"].setdefault("correctness_waivers", {})
+        if reason: w[key] = {"reason": reason, "by": user, "at": time.strftime("%Y-%m-%d %H:%M")}
+        else: w.pop(key, None)
+        S.store.save(m); S.emit("model_changed")
+        return {"ok": True, "waivers": len(w)}
+
+    @app.post("/api/p/{pid}/quantity/{qid}/status")
+    def quantity_status(pid: str, qid: str, body: dict, user: str = U):
+        """Promote a quantity (assumed -> sourced / measured / reviewed) with its source, as a patch in the provenance log."""
+        from .. import correctness as COR
+        st = body.get("status")
+        if st not in COR.STATUSES: raise HTTPException(400, f"status must be one of {COR.STATUSES}")
+        val = {"status": st}
+        if body.get("source"): val["source"] = body["source"]
+        if body.get("value") is not None: val["value"] = body["value"]
+        return human_patch(pid, HumanPatch(ops=[{"op": "update", "kind": "quantities", "id": qid, "value": val}], rationale=f"{qid} {st}" + (f": {body['source']}" if body.get("source") else ""), apply=True), user)
+
     @app.get("/api/p/{pid}/form/{name}")
     def form(pid: str, name: str, user: str = U):
         S = W.get(pid)

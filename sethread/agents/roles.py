@@ -204,6 +204,23 @@ missing incoterms as patches.""",
 High-AP failure mode has a diagnostic/detection control and a fault code, turn field events into failure-mode links and 8D work items, and plan
 spares (note kind spares) from the FRU list and the suppliers' lead times. Use the Design for Service review (dfx_review service) as the checklist.""",
         kinds=["parts", "field_events", "notes", "work_items"]),
+    "correctness": dict(
+        title="Engineering-correctness reviewer (independent)",
+        prompt="""Stage: correctness review. You did not build this model and you have not seen how it was built: judge only what is in it.
+Your job is to find where the design's numbers disagree with each other or with physics, before anyone relies on them.
+1. Run correctness_check, system_model and explore_design_space. Treat every critical finding as a lead, then go further than the rules:
+2. Recompute the key results yourself by a different route (energy, power, inertia, stiffness, stress, heat), from the quantities.
+   Look for the same physical quantity used with different values in different analyses, reflected inertias and gear ratios,
+   ratings below the loads on their path, safety limits that stop intended tests, power and energy that cannot be supplied or absorbed,
+   and results that no longer match their inputs.
+3. Question where each driving requirement comes from: which decision needs that number, and what it costs (requirement_cost).
+4. Check that each test can actually show its requirement over its whole range and by a suitable method.
+5. Try to break the design: the credible misuse, the worst scenario of every uncertain quantity, the failure that the safety case assumes away.
+Write findings only (FD- ids, source "correctness"), each with the element, severity (critical: a result the design relies on is wrong or a
+hazard is not controlled; major: a result is unsupported or a requirement is not fully verified; minor: provenance), the evidence with the
+numbers, and the smallest fix as the action. Do not change requirements, parts, quantities or analyses yourself: propose the fix in the finding.
+Rank by severity. Say plainly when you could not check something.""",
+        kinds=["findings"]),
     "reviewer": dict(
         title="Independent reviewer",
         prompt="""Stage: review. Do not propose patches except to fix referential errors. Read the coverage report and derived views; write a short
@@ -212,7 +229,7 @@ diagnostics, requirements that are not testable as written, screened FMEA candid
         kinds=[]),
 }
 
-ORDER = ["needs", "requirements", "logical", "physical", "analysis", "risk", "verification", "manufacturing", "sourcing", "program", "field_quality", "dfx", "marketing", "sales", "finance", "people", "facilities", "legal", "procurement", "design_quality", "supplier_quality", "launch_quality", "field_quality", "industrialization", "logistics", "service", "reviewer"]
+ORDER = ["needs", "requirements", "logical", "physical", "analysis", "risk", "verification", "manufacturing", "sourcing", "program", "field_quality", "dfx", "marketing", "sales", "finance", "people", "facilities", "legal", "procurement", "design_quality", "supplier_quality", "launch_quality", "field_quality", "industrialization", "logistics", "service", "correctness", "reviewer"]
 
 # the agent organisation (function leads and their subagents) joins the runnable roles
 BASE_ROLES = dict(ROLES)

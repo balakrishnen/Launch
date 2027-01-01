@@ -1872,7 +1872,11 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
-gates: {}
+gates:
+  Commissioning:
+    date: '2027-01-26'
+    exit: Cell released for actuator characterisation; failure testing only after R-12 is closed
+    stage: Development
 phases: {}
 deliverables: {}
 fm_assessments:

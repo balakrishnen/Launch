@@ -183,6 +183,13 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    design with the system model, keeps the ones that meet the requirements in every scenario, returns the Pareto set,
    a weighted pick among feasible designs, the requirement that blocks an empty space, and what each requirement
    level costs. The options are generated and scored by physics instead of typed in and scored by judgement.
+2c. **An independent correctness agent and gates that listen to it.** The `correctness` role reviews the model
+   without seeing how it was built: it starts from the rule findings, recomputes key results by a different route,
+   questions where driving requirements come from, and writes findings only (no design edits). Unwaived critical
+   correctness findings hold every gate (`correctness_critical` exit criterion); a waiver needs a reason and stays on
+   record. The Engineering correctness page shows every finding, every quantity with its status badge (assumed,
+   sourced, measured, reviewed, derived) and where it is used, the system-model modes and the design-space trade-offs;
+   an assumption is promoted by giving its source, as a patch in the provenance log.
 3. **A watcher that works between sessions.** Every approved patch — from the agent, the table, a colleague or an
    OSLC client — triggers a triage: scorecard delta and the top new gaps, posted as a card with a one-click "ask the
    agent to close them". The model is never left silently inconsistent.
