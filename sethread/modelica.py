@@ -389,3 +389,206 @@ def form(model):
                      st.get("version", "not installed")])
     headers = ["Id", "Model", "Source", "Parameters from quantities", "Cases", "Checks", "OpenModelica"]
     return [("MODELICA MODELS (OPENMODELICA)", len(headers))], headers, [8, 34, 28, 44, 24, 20, 18], rows
+
+# ----------------------------------------------------------------------------------------------- diagram
+
+def _enum(v):
+    return v.get("name", "").split(".")[-1] if isinstance(v, dict) else v
+
+def _prim(g: dict) -> dict | None:
+    """A Modelica graphics record (positional, as getModelInstance gives it) as a plain dict."""
+    k, e = g.get("name"), g.get("elements") or []
+    try:
+        if k == "Rectangle":
+            return {"kind": "rect", "visible": e[0], "origin": e[1], "rotation": e[2], "lineColor": e[3], "fillColor": e[4], "pattern": _enum(e[5]),
+                    "fillPattern": _enum(e[6]), "thickness": e[7], "extent": e[9], "radius": e[10] if len(e) > 10 else 0}
+        if k == "Ellipse":
+            return {"kind": "ellipse", "visible": e[0], "origin": e[1], "rotation": e[2], "lineColor": e[3], "fillColor": e[4], "pattern": _enum(e[5]),
+                    "fillPattern": _enum(e[6]), "thickness": e[7], "extent": e[8], "startAngle": e[9] if len(e) > 9 else 0, "endAngle": e[10] if len(e) > 10 else 360}
+        if k == "Polygon":
+            return {"kind": "polygon", "visible": e[0], "origin": e[1], "rotation": e[2], "lineColor": e[3], "fillColor": e[4], "pattern": _enum(e[5]),
+                    "fillPattern": _enum(e[6]), "thickness": e[7], "points": e[8], "smooth": _enum(e[9]) if len(e) > 9 else "None"}
+        if k == "Line":
+            return {"kind": "line", "visible": e[0], "origin": e[1], "rotation": e[2], "points": e[3], "color": e[4], "pattern": _enum(e[5]),
+                    "thickness": e[6], "arrow": [_enum(a) for a in (e[7] or [])] if isinstance(e[7], list) else [], "smooth": _enum(e[9]) if len(e) > 9 else "None"}
+        if k == "Text":
+            return {"kind": "text", "visible": e[0], "origin": e[1], "rotation": e[2], "lineColor": e[3], "extent": e[8], "text": e[9], "fontSize": e[10],
+                    "textColor": e[11] if len(e) > 11 and e[11] not in (None, [], "") else e[3], "align": _enum(e[14]) if len(e) > 14 else "Center"}
+    except (IndexError, TypeError):
+        return None
+    return None
+
+def _icon(t: dict, seen=None) -> list:
+    """Icon graphics of a class, base classes first (Modelica icons are inherited through extends)."""
+    seen = seen or set()
+    if not isinstance(t, dict) or t.get("name") in seen:
+        return []
+    seen.add(t.get("name"))
+    out = []
+    for e in t.get("elements") or []:
+        if e.get("$kind") == "extends" and isinstance(e.get("baseClass"), dict):
+            out += _icon(e["baseClass"], seen)
+    for g in ((t.get("annotation") or {}).get("Icon") or {}).get("graphics") or []:
+        p = _prim(g) if isinstance(g, dict) else None
+        if p and p.get("visible", True) is not False:
+            out.append(p)
+    return out
+
+def _connectors(t: dict, seen=None) -> list:
+    """Connectors of a class with their placement in its icon, including inherited ones."""
+    seen = seen or set()
+    if not isinstance(t, dict) or t.get("name") in seen:
+        return []
+    seen.add(t.get("name"))
+    out = []
+    for e in t.get("elements") or []:
+        if e.get("$kind") == "extends" and isinstance(e.get("baseClass"), dict):
+            out += _connectors(e["baseClass"], seen)
+        elif e.get("$kind") == "component" and isinstance(e.get("type"), dict) and "connector" in (e["type"].get("restriction") or ""):
+            tr = ((e.get("annotation") or {}).get("Placement") or {}).get("transformation")
+            if tr and not ((e.get("prefixes") or {}).get("protected")):
+                out.append({"name": e["name"], "cls": e["type"].get("name"), "origin": tr.get("origin", [0, 0]), "extent": tr.get("extent", [[-10, -10], [10, 10]]),
+                            "rotation": tr.get("rotation", 0), "icon": _icon(e["type"])})
+    return out
+
+def _cref(c: dict) -> list[str]:
+    return [p.get("name") for p in (c or {}).get("parts", [])]
+
+def diagram(model: dict, mmid: str, root: str | None = None) -> dict:
+    """The model's diagram: each component with its library icon and connectors, and the connections, from
+    OpenModelica's instance tree (getModelInstance). Placements come from the model's annotations when it has them;
+    otherwise the studio lays the diagram out."""
+    import hashlib
+    txt, name = source(model, mmid, root)
+    wd = _workdir(root, mmid + "-diagram")
+    key = hashlib.sha1(txt.encode()).hexdigest()[:12]
+    cache = os.path.join(wd, f"instance-{key}.json")
+    if not os.path.exists(cache):
+        open(os.path.join(wd, f"{name}.mo"), "w").write(txt)
+        st = status()
+        log = _omc(f'loadModel(Modelica, {{"{st["msl"]}"}}); loadFile("{name}.mo");\n'
+                   f'writeFile("instance-{key}.json", getModelInstance({name}, prettyPrint=false)); getErrorString();\n', wd)
+        if not os.path.exists(cache) or os.path.getsize(cache) < 10:
+            return {"ok": False, "errors": _errors(log) or [log[-1500:]]}
+    inst = json.load(open(cache))
+    comps, params = [], {}
+    for e in inst.get("elements") or []:
+        if e.get("$kind") != "component" or not isinstance(e.get("type"), dict):
+            continue
+        t = e["type"]
+        r = t.get("restriction") or ""
+        if r in ("type", "record") or t.get("name") in ("Real", "Integer", "Boolean", "String"):
+            if (e.get("prefixes") or {}).get("variability") == "parameter":
+                params[e["name"]] = (e.get("value") or {}).get("binding", e.get("modifiers"))
+            continue
+        tr = ((e.get("annotation") or {}).get("Placement") or {}).get("transformation")
+        mods = e.get("modifiers") if isinstance(e.get("modifiers"), dict) else {}
+        comps.append({"name": e["name"], "cls": t.get("name"), "restriction": r, "comment": e.get("comment", ""),
+                      "icon": _icon(t), "ports": _connectors(t) if "connector" not in r else [],
+                      "placement": tr, "modifiers": {k: (v.get("$value") if isinstance(v, dict) else v) for k, v in mods.items()}})
+    conns = []
+    for c in inst.get("connections") or []:
+        a, b = _cref(c.get("lhs")), _cref(c.get("rhs"))
+        line = ((c.get("annotation") or {}).get("Line") or {})
+        conns.append({"a": a, "b": b, "points": line.get("points"), "color": line.get("color")})
+    dia = (inst.get("annotation") or {}).get("Diagram") or {}
+    return {"ok": True, "model": name, "components": comps, "connections": conns, "parameters": params,
+            "diagram_graphics": [p for p in (_prim(g) for g in dia.get("graphics") or [] if isinstance(g, dict)) if p],
+            "has_layout": all(c["placement"] for c in comps) and bool(comps)}
+
+def _statements(txt: str):
+    """(start, end) of each ';'-terminated statement at paren depth 0, skipping strings and comments."""
+    out, depth, i, s, n = [], 0, 0, 0, len(txt)
+    while i < n:
+        c = txt[i]
+        if txt.startswith("//", i):
+            j = txt.find("\n", i); i = n if j < 0 else j; continue
+        if txt.startswith("/*", i):
+            j = txt.find("*/", i + 2); i = n if j < 0 else j + 2; continue
+        if c == '"':
+            i += 1
+            while i < n and txt[i] != '"':
+                i += 2 if txt[i] == "\\" else 1
+            i += 1; continue
+        if c in "({[": depth += 1
+        elif c in ")}]": depth -= 1
+        elif c == ";" and depth == 0:
+            out.append((s, i)); s = i + 1
+        i += 1
+    return out
+
+def _balanced(txt: str, open_at: int) -> int:
+    """Index just after the ')' matching the '(' at open_at."""
+    depth = 0
+    for j in range(open_at, len(txt)):
+        if txt[j] == "(": depth += 1
+        elif txt[j] == ")":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return len(txt)
+
+def _set_annotation(stmt: str, key: str, value: str) -> str:
+    """Put key(...) = value into the statement's annotation(...), replacing an existing one."""
+    m = re.search(r"\bannotation\s*\(", stmt)
+    if not m:
+        return stmt.rstrip() + f" annotation({value})"
+    a0 = m.end() - 1; a1 = _balanced(stmt, a0)
+    inner = stmt[a0 + 1:a1 - 1]
+    k = re.search(rf"\b{key}\s*\(", inner)
+    if k:
+        e = _balanced(inner, k.end() - 1)
+        inner = inner[:k.start()] + value + inner[e:]
+    else:
+        inner = (inner.strip() + ", " if inner.strip() else "") + value
+    return stmt[:a0 + 1] + inner + stmt[a1 - 1:]
+
+def _fmt_pts(pts):
+    return "{" + ", ".join("{%g, %g}" % (p[0], p[1]) for p in pts) + "}"
+
+def save_layout(model: dict, mmid: str, root: str, layout: dict) -> str:
+    """Write Placement annotations for the components and Line annotations for the connections into the .mo file,
+    leaving everything else as written. Returns the new text."""
+    mm = model["modelica_models"][mmid]
+    if mm.get("system_model") or not mm.get("file"):
+        raise ValueError("only models kept in a .mo file can store a layout")
+    path = mm["file"] if os.path.isabs(mm["file"]) else os.path.join(root, mm["file"])
+    txt = open(path).read()
+    edits = []
+    decl = re.compile(r"^\s*(?:(?:parameter|constant|input|output|replaceable|inner|outer|final|flow|stream|discrete|protected|public)\s+)*[A-Za-z_][\w.]*(?:\s*\[[^\]]*\])?\s+([A-Za-z_]\w*)\b")
+    conn = re.compile(r"^\s*connect\s*\(\s*([\w.\[\]]+)\s*,\s*([\w.\[\]]+)\s*\)")
+    places = layout.get("placements") or {}
+    lines = {}
+    for ln in layout.get("lines") or []:
+        if ln:
+            lines[(".".join(ln["a"]), ".".join(ln["b"]))] = ln
+    for s, e in _statements(txt):
+        st = txt[s:e]
+        lead = len(st) - len(st.lstrip())
+        body = st[lead:]
+        # a leading comment belongs to the previous statement's whitespace; skip it
+        while body.startswith("//") or body.startswith("/*"):
+            cut = body.find("\n") + 1 if body.startswith("//") else body.find("*/") + 2
+            lead += cut + (len(body[cut:]) - len(body[cut:].lstrip())); body = st[lead:]
+        kw = re.match(r"^(?:(?:initial\s+)?equation|algorithm|protected|public)\b\s*", body)
+        if kw:
+            lead += kw.end(); body = st[lead:]
+        m = conn.match(body)
+        if m:
+            ln = lines.get((m.group(1), m.group(2))) or lines.get((m.group(2), m.group(1)))
+            if ln:
+                col = ln.get("color")
+                val = f"Line(points = {_fmt_pts(ln['points'])}" + (f", color = {{{col[0]}, {col[1]}, {col[2]}}}" if col else "") + ")"
+                edits.append((s + lead, e, _set_annotation(body, "Line", val)))
+            continue
+        m = decl.match(body)
+        if m and m.group(1) in places and not re.match(r"^\s*(model|block|package|connector|record|function|import|extends|equation|algorithm|within|end)\b", body):
+            p = places[m.group(1)]
+            (x0, y0), (x1, y1) = p["extent"]
+            val = (f"Placement(transformation(origin = {{{p['origin'][0]:g}, {p['origin'][1]:g}}}, extent = {{{{{x0:g}, {y0:g}}}, {{{x1:g}, {y1:g}}}}}"
+                   + (f", rotation = {p['rotation']:g}" if p.get("rotation") else "") + "))")
+            edits.append((s + lead, e, _set_annotation(body, "Placement", val)))
+    for s, e, rep in sorted(edits, key=lambda x: -x[0]):
+        txt = txt[:s] + rep + txt[e:]
+    open(path, "w").write(txt)
+    return txt

@@ -112,3 +112,33 @@ def test_api(tmp_path):
     assert c.put("/api/p/dx/modelica/MM-02/source", json={"text": bad}).json()["ok"]
     r = c.post("/api/p/dx/modelica/MM-02/run", json={}).json()
     assert r["ok"] is False and r["stage"] == "build"
+
+def test_diagram_icons_connectors_and_layout_round_trip(proj):
+    m = yaml.safe_load((proj / "model.yaml").read_text())
+    d = MO.diagram(m, "MM-02", str(proj))
+    assert d["ok"] and not d["has_layout"]
+    comps = {c["name"]: c for c in d["components"]}
+    assert comps["air"]["cls"] == "Modelica.Thermal.HeatTransfer.Components.HeatCapacitor" and comps["air"]["icon"]
+    wall = comps["wall"]
+    assert {p["name"] for p in wall["ports"]} == {"port_a", "port_b"}            # inherited from Element1D
+    assert any(p["kind"] == "text" and p["text"] == "%name" for p in wall["icon"])
+    assert len(d["connections"]) == 13 and ["wall", "port_b"] in [c["a"] for c in d["connections"]]
+    lay = {"placements": {c: {"origin": [i * 30, 0], "extent": [[-10, -10], [10, 10]], "rotation": 0} for i, c in enumerate(comps)},
+           "lines": [{"a": c["a"], "b": c["b"], "points": [[0, 0], [5, 0], [5, 5]], "color": [191, 0, 0]} for c in d["connections"]]}
+    txt = MO.save_layout(m, "MM-02", str(proj), lay)
+    assert txt.count("Placement(transformation(") == len(comps) and txt.count("annotation(Line(points") == 13
+    d2 = MO.diagram(m, "MM-02", str(proj))
+    assert d2["has_layout"] and all(c["points"] for c in d2["connections"])
+    r = MO.simulate(m, "MM-02", str(proj))                                      # the annotated file still builds and gives the same answer
+    assert r["ok"] and r["checks"][0]["value"] == pytest.approx(0.8231, abs=1e-3)
+    lay["placements"]["air"]["origin"] = [99, 7]                                  # saving again replaces, never duplicates
+    txt2 = MO.save_layout(m, "MM-02", str(proj), lay)
+    assert txt2.count("Placement(transformation(") == len(comps) and "origin = {99, 7}" in txt2
+
+def test_generated_model_diagram(proj):
+    m = yaml.safe_load((proj / "model.yaml").read_text())
+    d = MO.diagram(m, "MM-01", str(proj))
+    names = {c["name"] for c in d["components"]}
+    assert d["ok"] and {"ground", "driveHold", "torqueSensor", "excitation"} <= names and len(d["connections"]) >= 10
+    with pytest.raises(ValueError):
+        MO.save_layout(m, "MM-01", str(proj), {"placements": {}})

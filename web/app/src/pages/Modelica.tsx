@@ -1,11 +1,12 @@
 // Modelica models in OpenModelica: the source (generated from a system model, or authored), the parameters that come
 // from quantities, a run over every case with the worst case checked against requirements, plots of the outputs,
 // and a cross-check of each system model against OpenModelica's linearization. A run can be recorded as evidence.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Play, Save, ShieldAlert } from 'lucide-react'
 import { useProject } from '../state'
 import { P } from '../api'
 import { IdLink } from '../components/common'
+import { ModelicaDiagram, type MoDiagram, type MoComp } from '../components/ModelicaDiagram'
 
 const SERIES = ['var(--s3)', 'var(--s2)', 'var(--s1)', 'var(--s4)', 'var(--s5)', 'var(--s6)']
 const num = (v: any) => typeof v === 'number' ? (Math.abs(v) >= 1000 ? v.toLocaleString(undefined, { maximumFractionDigits: 0 }) : Number(v.toPrecision(4)).toString()) : String(v ?? '')
@@ -47,16 +48,23 @@ function Chart({ lines, xLabel, yLabel, logX, logY, height = 220 }: { lines: Lin
 }
 
 export function Modelica() {
+  const st_ok = useRef(false)
   const { pid, project } = useProject()
   const [v, setV] = useState<any>(null); const [err, setErr] = useState('')
   const [sel, setSel] = useState<string>('')
   const [src, setSrc] = useState<any>(null); const [text, setText] = useState('')
   const [run, setRun] = useState<any>(null); const [busy, setBusy] = useState('')
   const [xc, setXc] = useState<any>(null)
+  const [tab, setTab] = useState<'diagram' | 'text'>('diagram')
+  const [dia, setDia] = useState<MoDiagram | null>(null)
+  const [diaErr, setDiaErr] = useState('')
+  const [pick, setPick] = useState<MoComp | null>(null)
+  const loadDia = (id: string) => { setDia(null); setDiaErr(''); setPick(null); P(pid).get(`/modelica/${id}/diagram`).then((d: any) => d.ok ? setDia(d) : setDiaErr((d.errors || []).join('; '))).catch(e => setDiaErr(e.message)) }
   const load = () => P(pid).get('/modelica').then((r: any) => { setV(r); if (!sel && r.models.length) setSel(r.models[0].id) }).catch(e => setErr(e.message))
   useEffect(() => { load() }, [pid, project?.meta?.rev])
-  useEffect(() => { if (sel) { setRun(null); P(pid).get(`/modelica/${sel}/source`).then((s: any) => { setSrc(s); setText(s.text) }).catch(e => setErr(e.message)) } }, [sel, pid])
+  useEffect(() => { if (sel) { setRun(null); P(pid).get(`/modelica/${sel}/source`).then((s: any) => { setSrc(s); setText(s.text) }).catch(e => setErr(e.message)); if (st_ok.current) loadDia(sel) } }, [sel, pid]) // eslint-disable-line
   const mm = v?.models.find((m: any) => m.id === sel)
+  useEffect(() => { st_ok.current = !!v?.status?.available; if (v?.status?.available && sel && !dia && !diaErr) loadDia(sel) }, [v]) // eslint-disable-line
   const doRun = (record: boolean) => { setBusy(record ? 'record' : 'run'); setErr(''); P(pid).post(`/modelica/${sel}/run`, { record }).then((r: any) => { setRun(r); load() }).catch(e => setErr(e.message)).finally(() => setBusy('')) }
   const doXc = (smid: string) => { setBusy('xc'); setErr(''); P(pid).post(`/modelica/crosscheck/${smid}`, {}).then(setXc).catch(e => setErr(e.message)).finally(() => setBusy('')) }
   const result = run || mm?.last
@@ -76,14 +84,22 @@ export function Modelica() {
     </div>
 
     {mm && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14 }}>
-      <div className="card" style={{ minWidth: 0 }}>
-        <div className="row between"><h3 style={{ margin: 0 }}>{src?.model || mm.id}</h3>
+      <div className="card" style={{ minWidth: 0, gridColumn: tab === 'diagram' ? '1 / -1' : undefined }}>
+        <div className="row between"><div className="row" style={{ gap: 6 }}><h3 style={{ margin: 0 }}>{src?.model || mm.id}</h3>
+            <button className={'chip' + (tab === 'diagram' ? ' on' : '')} onClick={() => setTab('diagram')}>diagram</button><button className={'chip' + (tab === 'text' ? ' on' : '')} onClick={() => setTab('text')}>text</button></div>
           <span className="small muted">{mm.system_model ? <>generated from <IdLink id={mm.system_model} /></> : mm.file || 'inline source'}</span></div>
-        <textarea className="field mono" spellCheck={false} readOnly={!src?.editable} value={text} onChange={e => setText(e.target.value)}
-          style={{ width: '100%', minHeight: 360, fontSize: 12, lineHeight: 1.45, marginTop: 8, whiteSpace: 'pre', overflow: 'auto' }} />
+        {tab === 'diagram' && <div style={{ height: 520, marginTop: 8, border: '1px solid var(--line)', borderRadius: 6, overflow: 'hidden' }}>
+          {dia ? <ModelicaDiagram data={dia} picked={pick?.name} onPick={setPick} onSaveLayout={src?.editable ? (lay => P(pid).post(`/modelica/${sel}/layout`, lay).then((r: any) => { setText(r.text); setSrc({ ...src, text: r.text }); loadDia(sel) }).catch(e => setErr(e.message))) : undefined} />
+            : <div className="empty">{diaErr || 'Reading the model from OpenModelica…'}</div>}</div>}
+        {tab === 'diagram' && pick && <div className="card small" style={{ marginTop: 8, padding: 10 }}>
+          <div><b>{pick.name}</b> <span className="mono muted">{pick.cls}</span></div>{pick.comment && <div className="muted">{pick.comment}</div>}
+          <table className="dt" style={{ marginTop: 6 }}><tbody>{Object.entries(pick.modifiers || {}).filter(([, val]) => val !== null).map(([k, val]: any) => <tr key={k}><td className="mono">{k}</td><td className="mono">{String(val)}</td>
+            <td>{(src?.bindings || {})[String(val)] ? <><IdLink id={src.bindings[String(val)].quantity} /> = {num(src.bindings[String(val)].value)}</> : dia?.parameters?.[String(val)] !== undefined ? <span className="muted">= {String(dia.parameters[String(val)])}</span> : ''}</td></tr>)}</tbody></table></div>}
+        {tab === 'text' && <textarea className="field mono" spellCheck={false} readOnly={!src?.editable} value={text} onChange={e => setText(e.target.value)}
+          style={{ width: '100%', minHeight: 360, fontSize: 12, lineHeight: 1.45, marginTop: 8, whiteSpace: 'pre', overflow: 'auto' }} />}
         <div className="row between" style={{ marginTop: 6 }}>
           <span className="small muted">{src?.editable ? 'Edits save to the model file, versioned with the project.' : 'Generated: change the system model or its quantities.'}</span>
-          {src?.editable && <button className="btn sm" disabled={text === src.text} onClick={() => P(pid).put(`/modelica/${sel}/source`, { text }).then(() => setSrc({ ...src, text }))}><Save size={12} /> Save</button>}
+          {src?.editable && <button className="btn sm" disabled={text === src.text} onClick={() => P(pid).put(`/modelica/${sel}/source`, { text }).then(() => { setSrc({ ...src, text }); loadDia(sel) })}><Save size={12} /> Save</button>}
         </div>
         {src && Object.keys(src.bindings).length > 0 && <><h4 style={{ marginTop: 14 }}>Parameters from quantities</h4>
           <table className="dt"><thead><tr><th>Parameter</th><th>Quantity</th><th>Value (SI)</th></tr></thead><tbody>

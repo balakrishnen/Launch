@@ -1287,6 +1287,27 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
             r["recorded"] = p.get("patch_id")
         return r
 
+    @app.get("/api/p/{pid}/modelica/{mmid}/diagram")
+    def modelica_diagram(pid: str, mmid: str, user: str = U):
+        from .. import modelica as MO
+        S = W.get(pid); m = S.store.load()
+        if mmid not in (m.get("modelica_models") or {}): raise HTTPException(404)
+        try:
+            return MO.diagram(m, mmid, S.root)
+        except (RuntimeError, ValueError) as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/p/{pid}/modelica/{mmid}/layout")
+    def modelica_layout(pid: str, mmid: str, body: dict, user: str = U):
+        from .. import modelica as MO
+        S = W.get(pid); m = S.store.load()
+        try:
+            txt = MO.save_layout(m, mmid, S.root, body)
+        except (ValueError, KeyError) as e:
+            raise HTTPException(400, str(e))
+        S.emit("model_changed")
+        return {"ok": True, "text": txt}
+
     @app.post("/api/p/{pid}/modelica/crosscheck/{smid}")
     def modelica_crosscheck(pid: str, smid: str, user: str = U):
         from .. import modelica as MO
