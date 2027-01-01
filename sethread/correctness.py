@@ -1,0 +1,402 @@
+"""Engineering-correctness checks.
+
+Traceability says that every requirement reaches a test. It does not say that the numbers behind the
+design agree with each other or with physics. These checks run over the model like a compiler and
+report findings (CF-xx) with the evidence and the smallest fix. They never change the model.
+
+The model gains one collection, `quantities`: each is one physical value with its unit, the element it
+belongs to, a status (assumed, sourced, measured, reviewed) and a source. A quantity may be derived by a
+formula of other quantities. Constraints, simulations and tests can then be compared against one source
+of truth instead of each carrying its own copy of a number.
+
+    quantities:
+      Q-J-ROTOR: {name: RA-L motor rotor inertia, kind: inertia, of: P-DUT, value: 0.00045, unit: kg*m^2,
+                  status: assumed, source: "81 J at 600 rad/s", aliases: [J_rotor]}
+      Q-J-DUT:   {name: DUT-side inertia at the flange, kind: inertia, of: P-DUT, unit: kg*m^2,
+                  formula: "Q-J-ADPT + Q-J-ROTOR * Q-N^2", aliases: [J_dut]}
+
+Rules, each written from a real failure (the DX-500 review):
+  quantities     units and arithmetic of derived quantities; assumed values with no source
+  conflicts      a constraint input that disagrees with the quantity of the same name
+  recompute      constraints with a known evaluator, re-run with the model's quantities, against their requirements
+  ratings        a part on the load path rated below the load the requirements ask for
+  limits         a safety limit that stops a test (or a stated demand) from reaching its target
+  power          torque x speed asked of the cell against the power that can feed or absorb it
+  coverage       a test whose stated points cover only part of its requirement's range
+  methods        a verification method that cannot show what its requirement asks
+  literals       constraint inputs typed as bare numbers, with no quantity behind them
+"""
+from __future__ import annotations
+import math, re
+from . import units as U
+from .units import Q
+
+SEVERITY = ("critical", "major", "minor")
+STATUSES = ("assumed", "sourced", "measured", "reviewed")
+QREF = re.compile(r"\bQ-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+ATTR = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|>|<|==|=)\s*(-?[\d.]+(?:e-?\d+)?)\s*$")
+
+def _f(rule, sev, elements, title, evidence, fix):
+    return {"rule": rule, "severity": sev, "elements": elements, "title": title, "evidence": evidence, "fix": fix}
+
+def _num(x):
+    return f"{x:.4g}"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# quantities
+
+def resolve(model: dict) -> tuple[dict, list]:
+    """Evaluate every quantity to a Q in SI. Returns ({id: {"q","unit","stated","computed","el"}}, errors)."""
+    qs = model.get("quantities") or {}
+    out, errors, pending = {}, [], dict(qs)
+    for qid, el in qs.items():
+        if not el.get("formula"):
+            try:
+                out[qid] = {"q": Q.of(float(el["value"]), el.get("unit", "")), "unit": el.get("unit", ""), "stated": el.get("value"), "computed": None, "el": el}
+            except (U.UnitError, KeyError, TypeError, ValueError) as e:
+                errors.append((qid, str(e)))
+            pending.pop(qid, None)
+    for _ in range(len(pending) + 1):
+        progressed = False
+        for qid, el in list(pending.items()):
+            refs = QREF.findall(el["formula"])
+            if any(r not in out for r in refs if r in qs):
+                continue
+            missing = [r for r in refs if r not in qs]
+            if missing:
+                errors.append((qid, f"formula names unknown quantities {missing}")); pending.pop(qid); continue
+            expr, env = el["formula"], dict(U.FUNCS)
+            for i, r in enumerate(sorted(set(refs), key=len, reverse=True)):
+                expr = re.sub(re.escape(r) + r"(?![A-Za-z0-9-])", f"_q{i}", expr); env[f"_q{i}"] = out[r]["q"]
+            try:
+                val = eval(expr.replace("^", "**"), {"__builtins__": {}}, env)
+                val = val if isinstance(val, Q) else Q(val)
+                out[qid] = {"q": val, "unit": el.get("unit", ""), "stated": el.get("value"), "computed": val, "el": el}
+            except U.UnitError as e:
+                errors.append((qid, f"formula is dimensionally inconsistent: {e}"))
+            except Exception as e:  # a bad formula is a finding, not a crash
+                errors.append((qid, f"formula does not evaluate: {e}"))
+            pending.pop(qid); progressed = True
+        if not pending or not progressed:
+            break
+    for qid in pending:
+        errors.append((qid, "formula refers to itself through other quantities"))
+    return out, errors
+
+def _value_in(rq, unit):
+    try:
+        return rq["q"].to(unit)
+    except U.UnitError:
+        return None
+
+def check_quantities(model, R, errors):
+    f = []
+    for qid, msg in errors:
+        f.append(_f("quantities", "critical", [qid], f"{qid} cannot be evaluated", msg, "Fix the formula or the units of its inputs."))
+    for qid, r in R.items():
+        el = r["el"]
+        if r["computed"] is not None:
+            try:
+                got = r["q"].to(r["unit"]) if r["unit"] else r["q"].v
+            except U.UnitError as e:
+                f.append(_f("quantities", "critical", [qid], f"{qid} has the wrong units", f"{el['formula']} gives {U.dim_str(r['q'].d)}, declared {r['unit']}: {e}", "Correct the formula or the declared unit."))
+                continue
+            if r["stated"] is not None and not _close(got, float(r["stated"]), 0.02):
+                f.append(_f("quantities", "critical", [qid], f"{el.get('name', qid)}: stated {r['stated']} {r['unit']}, its own formula gives {_num(got)} {r['unit']}",
+                            f"{el['formula']} = {_num(got)} {r['unit']}", f"Use {_num(got)} {r['unit']}, or change the inputs that the stated value assumed."))
+        if el.get("status", "assumed") == "assumed" and not el.get("source") and not el.get("formula"):
+            f.append(_f("quantities", "minor", [qid], f"{el.get('name', qid)} is an assumption with no source", f"{el.get('value')} {el.get('unit', '')}, status assumed", "Give a source (datasheet, calculation, measurement) or have it reviewed."))
+    return f
+
+def _inputs(c):
+    v = c.get("inputs")
+    return v if isinstance(v, dict) else {}
+
+def _close(a, b, tol):
+    return abs(a - b) <= tol * max(abs(a), abs(b), 1e-12)
+
+def _aliases(R):
+    idx = {}
+    for qid, r in R.items():
+        for a in r["el"].get("aliases", []) or []:
+            idx.setdefault(a, []).append(qid)
+    return idx
+
+def check_conflicts(model, R):
+    f, idx = [], _aliases(R)
+    for cid, c in (model.get("constraints") or {}).items():
+        for name, lit in _inputs(c).items():
+            if not isinstance(lit, (int, float)) or name not in idx:
+                continue
+            for qid in idx[name]:
+                r = R[qid]; qv = _value_in(r, r["unit"]) if r["unit"] else r["q"].v
+                if qv is None or _close(float(lit), qv, 0.05):
+                    continue
+                f.append(_f("conflicts", "critical", [cid, qid], f"{cid} uses {name} = {lit}, but {qid} ({r['el'].get('name', qid)}) is {_num(qv)} {r['unit']}",
+                            f"{c['name']}: input {name} = {lit}; {qid}" + (f" = {r['el']['formula']}" if r['el'].get('formula') else "") + f" = {_num(qv)} {r['unit']}",
+                            f"Make {cid} read {qid} instead of a typed number, then re-check {', '.join(c.get('reqs', []))}."))
+    return f
+
+# ---------------------------------------------------------------------------------------------------------------------
+# constraint evaluators: known physics, so a constraint can be recomputed with consistent inputs
+
+def _torsional_series(x):
+    """Two-inertia torsional mode of a shaft line: springs in series between a load inertia and a DUT-side inertia.
+
+    Inputs: J_load, J_dut (kg*m^2); k_cpl (per coupling, n_cpl of them, default 2), k_ttx, k_shaft, k_extra (Nm/rad)."""
+    rigid_parts = [x[n] for n in ("k_ttx", "k_shaft", "k_extra") if n in x]
+    comp = sum(1.0 / k for k in rigid_parts) + (x.get("n_cpl", 2) / x["k_cpl"] if "k_cpl" in x else 0.0)
+    k = 1.0 / comp
+    inv_j = 1 / x["J_load"] + 1 / x["J_dut"]
+    f = math.sqrt(k * inv_j) / (2 * math.pi)
+    notes = {"series stiffness": f"{k / 1e3:.0f} kNm/rad"}
+    if rigid_parts and "k_cpl" in x:
+        k_r = 1.0 / sum(1.0 / k for k in rigid_parts)
+        notes["ceiling with infinitely stiff couplings"] = f"{math.sqrt(k_r * inv_j) / (2 * math.pi):.0f} Hz"
+    return {"f_tors_hz": f}, notes
+
+EVALUATORS = {"torsional_series": _torsional_series}
+
+def _req_limits(model, rids):
+    out = []
+    for rid in rids:
+        mt = ATTR.match((model.get("requirements", {}).get(rid) or {}).get("attr", "") or "")
+        if mt:
+            out.append((rid, mt.group(1), mt.group(2), float(mt.group(3))))
+    return out
+
+def _meets(v, op, lim):
+    return {">=": v >= lim, ">": v > lim, "<=": v <= lim, "<": v < lim, "==": abs(v - lim) < 1e-9, "=": abs(v - lim) < 1e-9}[op]
+
+def check_recompute(model, R):
+    f, idx = [], _aliases(R)
+    for cid, c in (model.get("constraints") or {}).items():
+        fn = EVALUATORS.get(c.get("evaluator", ""))
+        if not fn:
+            continue
+        lit = {}
+        for k, v in _inputs(c).items():
+            if isinstance(v, (int, float)):
+                lit[k] = float(v)
+            elif isinstance(v, str) and v in R:  # an input that names its quantity reads it directly
+                r = R[v]; qv = _value_in(r, r["unit"]) if r["unit"] else r["q"].v
+                if qv is not None:
+                    lit[k] = qv
+        cons = dict(lit); used = []
+        for k in lit:
+            if isinstance(_inputs(c).get(k), str):
+                continue
+            for qid in idx.get(k, []):
+                r = R[qid]; qv = _value_in(r, r["unit"]) if r["unit"] else r["q"].v
+                if qv is not None and not _close(qv, lit[k], 1e-6):
+                    cons[k] = qv; used.append(f"{k} = {_num(qv)} ({qid})")
+        try:
+            res_lit, _ = fn(lit); res, notes = fn(cons)
+        except (KeyError, ZeroDivisionError, ValueError) as e:
+            f.append(_f("recompute", "major", [cid], f"{cid} cannot be recomputed", str(e), "Give the evaluator all of its inputs.")); continue
+        for rid, key, op, lim in _req_limits(model, c.get("reqs", [])):
+            if key not in res:
+                continue
+            ok_lit, ok = _meets(res_lit[key], op, lim), _meets(res[key], op, lim)
+            extra = "; ".join(f"{k}: {v}" for k, v in notes.items())
+            if ok_lit and not ok:
+                f.append(_f("recompute", "critical", [cid, rid], f"{rid} is met only with inconsistent inputs: {key} = {_num(res[key])} against {op} {lim:g}",
+                            f"{c['name']}: {_num(res_lit[key])} with its typed inputs, {_num(res[key])} with {', '.join(used)}. {extra}",
+                            f"Re-open the decision behind {rid}: the design or the requirement has to change, not only the number."))
+            elif not ok:
+                f.append(_f("recompute", "critical", [cid, rid], f"{rid} is not met: {key} = {_num(res[key])} against {op} {lim:g}", f"{c['name']} recomputed. {extra}", f"Change the design or challenge {rid}."))
+            for sid, s in (model.get("simulations") or {}).items():
+                out = (s.get("outputs") or {}).get(key)
+                if rid in (s.get("requirements") or []) and isinstance(out, (int, float)) and not _close(out, res[key], 0.10):
+                    f.append(_f("recompute", "major", [sid, cid], f"{sid} reports {key} = {out:g}, the model's inputs now give {_num(res[key])}",
+                                f"{s['name']} ({s.get('date', '')}) was run before {', '.join(used) or 'the current inputs'}",
+                                f"Mark {sid} stale and re-run it with the current quantities."))
+    return f
+
+# ---------------------------------------------------------------------------------------------------------------------
+# load paths, ratings, limits, power
+
+def _load_path(model, kind_word="torque"):
+    adj = {}
+    for iid, i in (model.get("interfaces") or {}).items():
+        if kind_word in (i.get("kind") or ""):
+            adj.setdefault(i["a"], set()).add(i["b"]); adj.setdefault(i["b"], set()).add(i["a"])
+    return set(adj)
+
+def _demands(model, suffix="_nm"):
+    """Torque the requirements ask the cell to apply: attributes like load_peak_nm >= 600."""
+    out = []
+    for rid, r in (model.get("requirements") or {}).items():
+        mt = ATTR.match(r.get("attr", "") or "")
+        if mt and mt.group(1).endswith(suffix) and mt.group(2) in (">=", ">") and r.get("type") in ("PERF", "FUNC", "SAFE", "REL"):
+            out.append((rid, mt.group(1), float(mt.group(3))))
+    return out
+
+def check_ratings(model):
+    f, path, demands = [], _load_path(model), _demands(model)
+    if not demands:
+        return f
+    rid, key, top = max(demands, key=lambda d: d[2])
+    for pid in sorted(path):
+        a = (model.get("parts", {}).get(pid) or {}).get("attrs", {}) or {}
+        over = a.get("overload_nm")
+        for rk in ("fs_nm", "rated_nm"):
+            if isinstance(a.get(rk), (int, float)) and top > a[rk]:
+                sev = "critical" if isinstance(over, (int, float)) and top > over else "major"
+                f.append(_f("ratings", sev, [pid, rid], f"{pid} is rated {a[rk]:g} Nm but {rid} asks for {top:g} Nm through it ({top / a[rk]:.0%} of rating)",
+                            f"{model['parts'][pid]['name']}: {rk} = {a[rk]:g}" + (f", overload_nm = {over:g}" if over else ", no overload rating in the model"),
+                            "State the overload and dynamic limits and where accuracy applies, or size the part for the peak."))
+    return f
+
+def check_limits(model, R):
+    f = []
+    limits = {qid: r for qid, r in R.items() if r["el"].get("kind") == "torque_limit"}
+    if not limits:
+        return f
+    reqs = model.get("requirements") or {}
+    for lid, lr in limits.items():
+        lim = _value_in(lr, "Nm")
+        if lim is None:
+            continue
+        for qid, r in R.items():
+            if r["el"].get("kind") == "torque_demand":
+                v = _value_in(r, "Nm")
+                if v is not None and v > lim:
+                    f.append(_f("limits", "critical", [lid, qid], f"{r['el'].get('name', qid)} ({_num(v)} Nm) is above {lr['el'].get('name', lid)} ({_num(lim)} Nm): the test it is for cannot happen",
+                                f"{lid}" + (f" = {lr['el']['formula']}" if lr['el'].get('formula') else "") + f" = {_num(lim)} Nm; {qid} = {_num(v)} Nm",
+                                "Give that test its own, reviewed limiter setting and safety configuration."))
+        for tid, t in (model.get("tests") or {}).items():
+            if lid in ((t.get("attrs") or {}).get("bypasses") or []):
+                continue
+            for rid, r in reqs.items():
+                if tid not in (r.get("tests") or []):
+                    continue
+                mt = ATTR.match(r.get("attr", "") or "")
+                if mt and mt.group(1).endswith("_nm") and mt.group(2) in (">=", ">") and float(mt.group(3)) > lim:
+                    f.append(_f("limits", "critical", [tid, rid, lid], f"{tid} must reach {float(mt.group(3)):g} Nm for {rid}, but {lr['el'].get('name', lid)} stops the line at {_num(lim)} Nm",
+                                f"{t['name']}: {t.get('method', '')}", f"Say how {tid} bypasses or resets the limiter ({lid}) and what then limits the energy, as its own safety configuration."))
+    return f
+
+def check_power(model, R):
+    f = []
+    torques = _demands(model, "_nm")
+    speeds = _demands(model, "_rad_s")
+    if not torques or not speeds or (model.get("meta") or {}).get("envelopes"):
+        return f
+    t_rid, _, t = max(torques, key=lambda d: d[2]); w_rid, _, w = max(speeds, key=lambda d: d[2])
+    p = t * w
+    by_kind = {}
+    for qid, r in R.items():
+        by_kind.setdefault(r["el"].get("kind"), []).append((qid, r))
+    supplies = []
+    for qid, r in by_kind.get("power", []):
+        v = _value_in(r, "W"); v is not None and supplies.append((qid, v))
+    volts = {r["el"].get("of"): (qid, _value_in(r, "V")) for qid, r in by_kind.get("voltage", [])}
+    for qid, r in by_kind.get("current", []):
+        of = r["el"].get("of")
+        if of in volts and volts[of][1] is not None:
+            supplies.append((f"{volts[of][0]} x {qid}", volts[of][1] * _value_in(r, "A")))
+    for name, pw in supplies:
+        if p > pw:
+            f.append(_f("power", "major", [t_rid, w_rid], f"{t_rid} and {w_rid} together ask for {p / 1e3:.1f} kW; {name} provides {pw / 1e3:.1f} kW",
+                        f"{t:g} Nm x {w:g} rad/s = {p / 1e3:.1f} kW, with no operating envelope in the model", "Add a torque-speed-power envelope per DUT type (meta.envelopes), so that the corners the cell will never see are not read as required."))
+    return f
+
+# ---------------------------------------------------------------------------------------------------------------------
+# verification adequacy
+
+_U = r"(Nm|N·m|kN|rad/s|rpm|°C|Hz)"
+_N = r"[-+]?\d+(?:\.\d+)?"
+# a range that the requirement asks to be covered ("from 0.05 to 5 Nm", "across -10 to 45 °C"), not a tolerance band ("92-96 °C")
+_RANGE = re.compile(r"\b(?:from|across|over|throughout)\s+(" + _N + r")\s*(?:°C|Nm|N·m|kN|rad/s|rpm|Hz)?\s*(?:to|–|-)\s*(" + _N + r")\s*" + _U + r"\b")
+_SPAN = re.compile(r"(?<![\d.])(" + _N + r")\s*(?:to|–|-)\s*(" + _N + r")\s*" + _U + r"\b")
+_LIST = re.compile(r"(?<![\d.])(" + _N + r"(?:/" + _N + r")+)\s*" + _U + r"\b")
+_NUMU = re.compile(r"(?<![\d./])(" + _N + r")\s*" + _U + r"\b")
+
+def _norm(t):
+    return (t or "").replace("−", "-").replace("–", "-")
+
+def _points(text, unit):
+    t, pts = _norm(text), []
+    for a, b, u in _SPAN.findall(t):
+        if u == unit:
+            pts += [float(a), float(b)]
+    for grp, u in _LIST.findall(t):
+        if u == unit:
+            pts += [float(x) for x in grp.split("/")]
+    pts += [float(a) for a, u in _NUMU.findall(t) if u == unit]
+    if re.search(r"\bzero\b", t):
+        pts.append(0.0)
+    return pts
+
+def check_coverage(model):
+    f = []
+    tests = model.get("tests") or {}
+    for rid, r in (model.get("requirements") or {}).items():
+        mt = _RANGE.search(_norm(r.get("text", "")))
+        if not mt:
+            continue
+        lo, hi, unit = float(mt.group(1)), float(mt.group(2)), mt.group(3)
+        pts = []
+        for tid in r.get("tests", []) or []:
+            t = tests.get(tid) or {}
+            pts += _points(t.get("method", ""), unit) + [float(x) for x in (t.get("attrs") or {}).get("points", [])]
+        if not pts:
+            continue
+        if max(pts) < lo + 0.5 * (hi - lo) or min(pts) > lo + 0.5 * (hi - lo):
+            f.append(_f("coverage", "major", [rid] + list(r.get("tests", [])), f"{rid} covers {lo:g} to {hi:g} {unit}; its tests only reach {min(pts):g} to {max(pts):g} {unit}",
+                        f"{rid}: {r['text']}", f"Add test points across the range (low end, middle, {hi:g} {unit}) to {', '.join(r.get('tests', []))}."))
+    return f
+
+# requirement words -> words that a suitable verification must contain
+_METHODS = [
+    (r"critical speed", r"critical[- ]speed|rotordynamic|run-?up|campbell", "a lateral critical speed needs a rotordynamic analysis or a run-up test, not a torsional modal test"),
+    (r"fatigue|survive .* years", r"fatigue|goodman|endurance|life|cycles", "fatigue needs a fatigue analysis or endurance test"),
+    (r"contain", r"contain|witness|burst|impact|fragment|propagation|runaway|thermal|crush|nail", "containment needs an impact or burst test, or an analysis against test data"),
+    (r"gauge r&r", r"r&r|operators|repeats", "gauge R&R needs repeats across operators and parts"),
+]
+
+def check_methods(model):
+    f = []
+    tests = model.get("tests") or {}
+    for rid, r in (model.get("requirements") or {}).items():
+        text = (r.get("text") or "").lower()
+        for need, ok, why in _METHODS:
+            if not re.search(need, text):
+                continue
+            meths = " ".join(((tests.get(t) or {}).get("name", "") + " " + (tests.get(t) or {}).get("method", "")).lower() for t in r.get("tests", []) or [])
+            sims = " ".join((s.get("name", "") + " " + s.get("tool", "")).lower() for s in (model.get("simulations") or {}).values() if rid in (s.get("requirements") or []))
+            if meths and not re.search(ok, meths + " " + sims):
+                f.append(_f("methods", "major", [rid] + list(r.get("tests", [])), f"{rid}: the linked verification cannot show it ({why})",
+                            f"{', '.join(r.get('tests', []))}: {meths.strip()}", "Add a verification that can, or change the verification method."))
+    return f
+
+def check_literals(model, R):
+    idx = _aliases(R); bare = []
+    for cid, c in (model.get("constraints") or {}).items():
+        for name, v in _inputs(c).items():
+            if isinstance(v, (int, float)) and name not in idx:
+                bare.append(f"{cid}.{name}")
+    if not bare:
+        return []
+    return [_f("literals", "minor", sorted({b.split('.')[0] for b in bare}), f"{len(bare)} constraint inputs are typed numbers with no quantity behind them",
+               ", ".join(bare[:12]) + (" …" if len(bare) > 12 else ""), "Turn each into a quantity with a unit and a source, so that every analysis shares it.")]
+
+# ---------------------------------------------------------------------------------------------------------------------
+
+def check(model: dict) -> list[dict]:
+    R, errors = resolve(model)
+    out = (check_quantities(model, R, errors) + check_conflicts(model, R) + check_recompute(model, R) + check_ratings(model)
+           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R))
+    out.sort(key=lambda x: (SEVERITY.index(x["severity"]), x["rule"]))
+    for i, x in enumerate(out, 1):
+        x["id"] = f"CF-{i:02d}"
+    return out
+
+def summary(findings: list[dict]) -> dict:
+    return {s: sum(1 for x in findings if x["severity"] == s) for s in SEVERITY}
+
+def form(model):
+    rows = [[x["id"], x["severity"], x["rule"], x["title"], ", ".join(x["elements"]), x["evidence"], x["fix"]] for x in check(model)]
+    headers = ["Finding", "Severity", "Rule", "What is wrong", "Elements", "Evidence", "Smallest fix"]
+    return [("ENGINEERING CORRECTNESS", len(headers))], headers, [7, 8, 9, 40, 14, 40, 32], rows

@@ -3,6 +3,7 @@
   sethread init <dir> --name "Product"          new project (model.yaml + docs/)
   sethread check [dir]                          validate + coverage report
   sethread eval [dir] [--min 80]                quality scorecard (CI gate)
+  sethread correctness [dir] [--json]            engineering-correctness findings; exit 1 on any critical
   sethread derive [dir] <fmea|vm|cert|disc|gaps|trace>
   sethread build [dir] [--docx]                 sysml + views + docs (+ Word)
   sethread patches [dir] [--status staged]      list patches
@@ -22,7 +23,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"correctness","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -44,6 +45,18 @@ def cmd_eval(a):
     st = _store(a.dir); sc = quality.scorecard(st.load(), st)
     print(json.dumps(sc if a.verbose else {k: sc[k] for k in ("overall", "grade", "dimensions", "gaps")}, indent=1, ensure_ascii=False))
     sys.exit(0 if sc["overall"] >= a.min else 1)
+
+def cmd_correctness(a):
+    """Physics and consistency checks over the model; exit 1 if any finding is critical (a CI gate like eval)."""
+    from . import correctness as C
+    fs = C.check(_store(a.dir).load())
+    if a.json:
+        print(json.dumps(fs, indent=1, ensure_ascii=False))
+    else:
+        for x in fs:
+            print(f"{x['id']} {x['severity']:8} [{x['rule']}] {x['title']}\n    evidence: {x['evidence']}\n    fix: {x['fix']}")
+        print(json.dumps(C.summary(fs)))
+    sys.exit(1 if any(x["severity"] == "critical" for x in fs) else 0)
 
 def cmd_derive(a):
     m = _store(a.dir).load()
@@ -169,6 +182,7 @@ def main(argv=None):
     s = sp.add_parser("init"); s.add_argument("dir"); s.add_argument("--name", required=True); s.add_argument("--description"); s.add_argument("--system", help="part id of the system of interest"); s.set_defaults(f=cmd_init)
     s = sp.add_parser("check"); s.add_argument("dir", nargs="?", default="."); s.set_defaults(f=cmd_check)
     s = sp.add_parser("eval"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--min", type=int, default=0); s.add_argument("--verbose", action="store_true"); s.set_defaults(f=cmd_eval)
+    s = sp.add_parser("correctness"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_correctness)
     s = sp.add_parser("derive"); s.add_argument("dir"); s.add_argument("what", choices=["fmea", "vm", "cert", "disc", "gaps", "trace", "screened", "unassessed"]); s.set_defaults(f=cmd_derive)
     s = sp.add_parser("build"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--docx", action="store_true"); s.set_defaults(f=cmd_build)
     s = sp.add_parser("patches"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--status"); s.set_defaults(f=cmd_patches)

@@ -659,6 +659,8 @@ from . import ops as _OPS
 FORMS.update(_OPS.FORMS)   # eco, work_orders, purchase_orders
 from . import maturity as _MAT
 FORMS.update(_MAT.FORMS)   # trl, cda
+from . import correctness as _COR
+FORMS["correctness"] = ("Engineering correctness", "Consistency of quantities, physics, ratings, limits and verification coverage across the model (Launch correctness checks)", _COR.form)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

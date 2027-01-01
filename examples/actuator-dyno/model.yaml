@@ -1396,6 +1396,7 @@ constraints:
   C-01:
     name: First torsional mode
     formula: f = (1/2π) sqrt(k_series (1/J_load + 1/J_dut)); 1/k_series = 2/k_cpl + 1/k_ttx + 1/k_shaft
+    evaluator: torsional_series
     inputs:
       k_cpl: 140000
       k_ttx: 800000
@@ -2630,3 +2631,138 @@ claims: {}
 notes: {}
 program:
   stage: Development
+quantities:
+  Q-J-LOAD:
+    name: Load motor rotor inertia
+    kind: inertia
+    of: P-LOAD
+    value: 0.18
+    unit: kg*m^2
+    status: sourced
+    source: torque motor catalog, 600 Nm frame
+    aliases: [J_load]
+  Q-J-ADPT:
+    name: RA-L adapter plate and DUT output flange inertia
+    kind: inertia
+    of: P-ADPT
+    value: 0.008
+    unit: kg*m^2
+    status: assumed
+    source: CAD mass properties of the RA-L adapter, estimated
+  Q-N-RAL:
+    name: RA-L gear reduction
+    kind: ratio
+    of: P-DUT
+    variant: RA-L
+    value: 15
+    unit: '1'
+    status: sourced
+    source: RA-L actuator specification (reference design)
+  Q-W-ROTOR:
+    name: RA-L motor rotor speed at 40 rad/s output
+    kind: speed
+    of: P-DUT
+    variant: RA-L
+    formula: Q-W-OUT * Q-N-RAL
+    value: 600
+    unit: rad/s
+  Q-W-OUT:
+    name: Highest output speed
+    kind: speed
+    of: P-DUT
+    value: 40
+    unit: rad/s
+    status: sourced
+    source: R-02
+  Q-E-ROTOR:
+    name: RA-L rotor stored energy at full speed
+    kind: energy
+    of: P-DUT
+    variant: RA-L
+    value: 81
+    unit: J
+    status: assumed
+    source: containment energy budget (design paper, section 8)
+  Q-J-ROTOR:
+    name: RA-L motor rotor inertia
+    kind: inertia
+    of: P-DUT
+    variant: RA-L
+    formula: 2 * Q-E-ROTOR / Q-W-ROTOR^2
+    unit: kg*m^2
+    aliases: [J_rotor]
+  Q-J-DUT:
+    name: DUT-side inertia at the shaft-line flange (adapter plus reflected rotor)
+    kind: inertia
+    of: P-DUT
+    variant: RA-L
+    formula: Q-J-ADPT + Q-J-ROTOR * Q-N-RAL^2
+    unit: kg*m^2
+    aliases: [J_dut]
+    note: rigid-gearbox bound; a compliant gearbox splits this into two modes
+  Q-T-PEAK-RAL:
+    name: RA-L peak output torque
+    kind: torque
+    of: P-DUT
+    variant: RA-L
+    value: 250
+    unit: Nm
+    status: sourced
+    source: actuator family sizing basis
+  Q-T-IMPACT-RAL:
+    name: RA-L impact test torque
+    kind: torque_demand
+    of: P-DUT
+    variant: RA-L
+    value: 375
+    unit: Nm
+    status: sourced
+    source: UC-05 impact and run-to-failure
+  Q-T-SLIP:
+    name: Slip clutch setting for the RA-L
+    kind: torque_limit
+    of: P-SLIP
+    variant: RA-L
+    formula: 1.2 * Q-T-PEAK-RAL
+    unit: Nm
+    source: AD-03 (1.2 x DUT peak)
+  Q-M-FRAG:
+    name: Containment design fragment mass
+    kind: mass
+    of: P-GUARD
+    value: 100
+    unit: g
+    status: assumed
+    source: containment basis
+  Q-V-FRAG:
+    name: Containment design fragment speed
+    kind: speed
+    of: P-GUARD
+    value: 50
+    unit: m/s
+    status: assumed
+    source: containment basis
+  Q-E-FRAG:
+    name: Containment design energy
+    kind: energy
+    of: P-GUARD
+    formula: 0.5 * Q-M-FRAG * Q-V-FRAG^2
+    value: 250
+    unit: J
+    source: R-12 containment basis
+  Q-V-DUT:
+    name: DUT supply voltage
+    kind: voltage
+    of: P-DUTPS
+    value: 48
+    unit: V
+    status: sourced
+    source: R-20
+  Q-I-DUT:
+    name: DUT supply current
+    kind: current
+    of: P-DUTPS
+    value: 100
+    unit: A
+    status: sourced
+    source: R-20

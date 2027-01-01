@@ -163,6 +163,16 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    discipline with typical causes and controls; standard test methods with default severities. Companies add their
    own under `<project>/library/*.yaml`, merged over the built-ins. Agents use the library as prompts and must still
    tie every item to a real element.
+2a. **Engineering correctness, not only traceability.** A model can trace every requirement to a test and still
+   predict the wrong physics. `correctness.py` checks the numbers behind the design: one `quantities` collection
+   (value, unit, owning element, status assumed/sourced/measured/reviewed, source, optional formula) shared by every
+   analysis; units and arithmetic of derived quantities; constraint inputs that disagree with the quantity of the same
+   name; constraints with a known evaluator re-run on consistent inputs against their requirements (and stale
+   simulations); parts on the load path rated below the load; safety limits that stop a test from reaching its target;
+   torque x speed against the power that feeds it; tests that cover only part of a requirement's range; methods that
+   cannot show what the requirement asks. `launch correctness [dir]` exits 1 on any critical finding (a CI gate), and
+   the Engineering correctness form shows the same findings. The DX-500 example is the acceptance test: the checks
+   raise all six errors that two independent reviews found by hand.
 3. **A watcher that works between sessions.** Every approved patch — from the agent, the table, a colleague or an
    OSLC client — triggers a triage: scorecard delta and the top new gaps, posted as a card with a one-click "ask the
    agent to close them". The model is never left silently inconsistent.

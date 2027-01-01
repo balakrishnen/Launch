@@ -41,7 +41,9 @@ KINDS: dict[str, dict[str, Any]] = {
     "interfaces": dict(req=["name", "a", "b", "items", "kind", "funcs"], opt={"attrs": {}, "owner_a": "", "owner_b": "", "icd": {}, "pins": [], "approvals": {}}, refs={"a": "parts", "b": "parts", "funcs": "functions"}),
     "states": dict(req=["name"], opt={}, refs={}),
     "transitions": dict(req=["frm", "to", "trigger", "func"], opt={"guard": "", "sensor": None}, refs={"frm": "states", "to": "states", "func": "functions", "sensor": "parts"}),
-    "constraints": dict(req=["name", "formula", "reqs", "tests"], opt={"inputs": []}, refs={"reqs": "requirements", "tests": "tests"}),
+    "constraints": dict(req=["name", "formula", "reqs", "tests"], opt={"inputs": [], "evaluator": ""}, refs={"reqs": "requirements", "tests": "tests"}),
+    # one physical value with its unit and provenance, shared by every analysis (see correctness.py)
+    "quantities": dict(req=["name", "kind", "unit"], opt={"value": None, "formula": "", "of": None, "status": "assumed", "source": "", "aliases": [], "variant": "", "note": ""}, refs={}),
     "trades": dict(req=["name", "options", "criteria"], opt={"question": "", "recommendation": "", "affects": [], "elements": [], "weights": [], "criteria_meta": {}, "scores": {}, "raw": {}, "evidence": {}, "datum": None,
                                                            "decision": "", "rationale": "", "status": "open", "decided_by": "", "date": "", "owner_team": None}, refs={"affects": "requirements", "owner_team": "teams"}),
     "arch_decisions": dict(req=["title", "decision", "rationale", "reqs"], opt={"trade": None, "consequences": [], "change_from": "", "concerns": []}, refs={"reqs": "requirements", "trade": "trades"}),
@@ -138,7 +140,7 @@ LIFECYCLE = ["Concept", "Development", "Production", "Utilization", "Support", "
 PROCESSES = [
     ("Business or mission analysis", "Concept", ["stakeholders", "moes"]),
     ("Stakeholder needs and requirements definition", "Concept", ["needs", "actors", "use_cases", "scenarios"]),
-    ("System requirements definition", "Development", ["regulations", "requirements", "constraints"]),
+    ("System requirements definition", "Development", ["regulations", "requirements", "constraints", "quantities"]),
     ("System architecture definition", "Development", ["functions", "logical_components", "logical_interfaces", "nodes", "interfaces", "states", "transitions", "arch_decisions"]),
     ("Design definition", "Development", ["parts", "cad_models", "attachments"]),
     ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "dfx_reviews", "claims"]),
