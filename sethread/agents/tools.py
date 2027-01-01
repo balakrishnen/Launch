@@ -323,12 +323,43 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
         except (RuntimeError, KeyError, ValueError) as e:
             return _txt({"error": str(e)})
 
+    @tool("sysml", "SysML v2 files in the project's sysml/ folder, checked against the OMG standard library. action: analyze (diagnostics and every requirement constraint evaluated: met / not met / no value) | read (name) | write (name, text: saves the file and returns its diagnostics, so fix errors and write again) | generate (write the Launch model out as SysML v2; overwrite=true replaces files) | sync_preview (the changes the text would make in the Launch model).", {"action": str, "name": str, "text": str, "overwrite": bool})
+    async def sysml(args):
+        import os as _os
+        from ..sysmlv2 import semantics as SEM, bridge as BR
+        d = _os.path.join(store.root, "sysml"); _os.makedirs(d, exist_ok=True)
+        def files():
+            return {f: open(_os.path.join(d, f), encoding="utf-8").read() for f in sorted(_os.listdir(d)) if f.endswith(".sysml")}
+        act = args.get("action") or "analyze"
+        name = _os.path.basename(args.get("name") or "")
+        if act == "read":
+            p = _os.path.join(d, name)
+            return _txt({"text": open(p, encoding="utf-8").read()} if _os.path.exists(p) else {"error": f"no file {name}", "files": sorted(files())})
+        if act == "generate":
+            out = BR.export(store.load()); written = []
+            for k, v in out.items():
+                if _os.path.exists(_os.path.join(d, k)) and not args.get("overwrite"):
+                    continue
+                open(_os.path.join(d, k), "w", encoding="utf-8").write(v); written.append(k)
+            return _txt({"written": written})
+        if act == "write":
+            if not name.endswith(".sysml"):
+                return _txt({"error": "name must end in .sysml"})
+            open(_os.path.join(d, name), "w", encoding="utf-8").write(args.get("text") or "")
+        fs = files()
+        ws = SEM.analyse(fs)
+        if act == "sync_preview":
+            return _txt(BR.read(store.load(), fs, ws))
+        diags = [x for x in ws.diags if act != "write" or x["file"] == name]
+        return _txt({"summary": ws.summary(), "diagnostics": diags[:80],
+                     "requirements": [{"req": (r.req.short or "") + " " + (r.req.name or ""), "status": r.status, "detail": r.detail, "by": r.by.name if r.by is not None else None} for r in ws.results]})
+
     @tool("simulate_fmu", "Run an FMU and evaluate constraints. checks: {constraint_id: {output, op, limit}}", {"fmu": str, "stop_time": float, "inputs": dict, "checks": dict})
     async def simulate_fmu(args):
         res = adapters.FmuAdapter().evaluate(store.load(), fmu=args["fmu"], stop_time=args.get("stop_time") or 10.0, inputs=args.get("inputs") or {}, checks=args.get("checks") or {})
         return _txt(res)
 
-    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, run_modelica, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
+    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, run_modelica, sysml, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
     server = create_sdk_mcp_server(name="sethread", version="0.1.0", tools=tools)
     names = [f"mcp__sethread__{t.name}" for t in tools]
     return server, names

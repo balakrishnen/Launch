@@ -1085,6 +1085,154 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
                 dss.append({"id": dsid, "error": str(e)})
         return {"summary": COR.summary(fs), "findings": fs, "quantities": COR.quantity_table(m), "system_models": sms, "design_spaces": dss}
 
+    # ---- SysML v2 studio: .sysml files in the project's sysml/ folder, analysed against the standard library
+    def _sysml_dir(S):
+        d = os.path.join(S.root, "sysml")
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def _sysml_files(S, overrides: dict | None = None) -> dict:
+        d = _sysml_dir(S)
+        files = {}
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".sysml"):
+                files[f] = open(os.path.join(d, f), encoding="utf-8").read()
+        for k, v in (overrides or {}).items():
+            if v is None:
+                files.pop(k, None)
+            else:
+                files[k] = v
+        return files
+
+    def _sysml_name(name: str) -> str:
+        name = os.path.basename(name or "")
+        if not name.endswith(".sysml") or name.startswith("."):
+            raise HTTPException(400, "file names end in .sysml")
+        return name
+
+    def _sysml_launch_overlay(m: dict, ws) -> dict:
+        """Launch's view of elements whose short name is a Launch id: what it is and what the checks found."""
+        from .. import correctness as COR
+        kinds = {k: v for k, v in m.items() if isinstance(v, dict)}
+        shorts = {n.short for r in ws.roots.values() for n in r.walk() if getattr(n, "short", None)}
+        try:
+            finds = COR.check(m)
+        except Exception:
+            finds = []
+        out = {}
+        for sid in shorts:
+            kind = next((k for k, v in kinds.items() if sid in v and k not in ("meta",)), None)
+            if not kind:
+                continue
+            el = kinds[kind][sid]
+            fs = [f for f in finds if sid in f.get("elements", []) and not f.get("waived")]
+            out[sid] = {"kind": kind, "title": el.get("name") or el.get("text", "")[:80] if isinstance(el, dict) else "",
+                        "findings": [{"id": f["id"], "severity": f["severity"], "title": f["title"]} for f in fs[:6]]}
+        return out
+
+    @app.get("/api/p/{pid}/sysml")
+    def sysml_files(pid: str, user: str = U):
+        S = W.get(pid)
+        files = _sysml_files(S)
+        return {"files": [{"name": k, "lines": v.count("\n") + 1} for k, v in files.items()], "dir": "sysml/"}
+
+    @app.get("/api/p/{pid}/sysml/file")
+    def sysml_read(pid: str, name: str, user: str = U):
+        S = W.get(pid); name = _sysml_name(name)
+        p = os.path.join(_sysml_dir(S), name)
+        if not os.path.exists(p): raise HTTPException(404)
+        return {"name": name, "text": open(p, encoding="utf-8").read()}
+
+    @app.put("/api/p/{pid}/sysml/file")
+    def sysml_write(pid: str, body: dict, user: str = U):
+        S = W.get(pid); name = _sysml_name(body.get("name"))
+        open(os.path.join(_sysml_dir(S), name), "w", encoding="utf-8").write(body.get("text") or "")
+        if body.get("rename") and body["rename"] != name:
+            old = os.path.join(_sysml_dir(S), _sysml_name(body["rename"]))
+            if os.path.exists(old): os.remove(old)
+        return {"ok": True, "name": name}
+
+    @app.delete("/api/p/{pid}/sysml/file")
+    def sysml_delete(pid: str, name: str, user: str = U):
+        S = W.get(pid); p = os.path.join(_sysml_dir(S), _sysml_name(name))
+        if os.path.exists(p): os.remove(p)
+        return {"ok": True}
+
+    @app.post("/api/p/{pid}/sysml/analyze")
+    def sysml_analyze(pid: str, body: dict | None = None, user: str = U):
+        from ..sysmlv2 import semantics as SEM, views as SV
+        S = W.get(pid); body = body or {}
+        files = _sysml_files(S, body.get("files"))
+        ws = SEM.analyse(files)
+        syms = sorted({(n.name, SV.label_kind(n)) for r in ws.roots.values() for n in r.walk() if n.name and n.kind not in ("doc", "comment", "import", "file")})
+        m = S.store.load()
+        return {"summary": ws.summary(), "diagnostics": ws.diags, "outline": SV.outline(ws), "candidates": SV.candidates(ws),
+                "requirements": [{"id": SV.nid(r.req), "name": r.req.name, "short": r.req.short, "status": r.status, "detail": r.detail,
+                                  "by": r.by.name if r.by is not None else None, **SV._pos(ws, r.req)} for r in ws.results],
+                "symbols": [{"label": a, "kind": b} for a, b in syms], "launch": _sysml_launch_overlay(m, ws)}
+
+    @app.post("/api/p/{pid}/sysml/view")
+    def sysml_view(pid: str, body: dict, user: str = U):
+        from ..sysmlv2 import semantics as SEM, views as SV
+        S = W.get(pid)
+        ws = SEM.analyse(_sysml_files(S, body.get("files")))
+        v = body.get("view", "general")
+        if v == "general": return SV.general(ws, body.get("scope"), set(body["kinds"]) if body.get("kinds") else None, body.get("focus"), set(body["hide"]) if body.get("hide") is not None else None)
+        if v == "interconnection": return SV.interconnection(ws, body["root"])
+        if v == "action": return SV.action_flow(ws, body["root"])
+        if v == "state": return SV.state_machine(ws, body["root"])
+        if v == "requirements": return SV.requirements(ws)
+        raise HTTPException(400, f"unknown view {v}")
+
+    @app.post("/api/p/{pid}/sysml/edit")
+    def sysml_edit(pid: str, body: dict, user: str = U):
+        """A diagram or outline edit, applied to the text: rename, delete, add, set_value, connect."""
+        from ..sysmlv2 import semantics as SEM, edits as ED
+        S = W.get(pid)
+        ws = SEM.analyse(_sysml_files(S, body.get("files")))
+        a = body.get("args") or {}
+        try:
+            op = body.get("op")
+            if op == "rename": out = ED.rename(ws, a["id"], a["name"])
+            elif op == "delete": out = ED.delete(ws, a["id"])
+            elif op == "set_value": out = ED.set_value(ws, a["id"], a.get("value", ""))
+            elif op == "connect": out = ED.connect(ws, a["owner"], a["a"], a["b"], a.get("interface"))
+            elif op == "add": out = ED.add(ws, a.get("parent"), a["text"] if a.get("text") else ED.snippet(a["kind"], **{k: v for k, v in a.items() if k not in ("kind", "parent", "text")}))
+            else: raise HTTPException(400, f"unknown edit {op}")
+        except (ED.EditError, KeyError) as e:
+            raise HTTPException(400, str(e))
+        return {"files": out}
+
+    @app.post("/api/p/{pid}/sysml/generate")
+    def sysml_generate(pid: str, body: dict | None = None, user: str = U):
+        """Write the Launch model out as SysML v2 files (ids kept as short names)."""
+        from ..sysmlv2 import bridge as BR
+        S = W.get(pid); d = _sysml_dir(S)
+        files = BR.export(S.store.load())
+        written = []
+        for k, v in files.items():
+            p = os.path.join(d, k)
+            if os.path.exists(p) and not (body or {}).get("overwrite"):
+                continue
+            open(p, "w", encoding="utf-8").write(v); written.append(k)
+        return {"written": written, "skipped": [k for k in files if k not in written]}
+
+    @app.post("/api/p/{pid}/sysml/sync")
+    def sysml_sync(pid: str, body: dict | None = None, user: str = U):
+        """Bring the Launch model in line with the SysML text: preview the patch, or apply it (a person approves)."""
+        from ..sysmlv2 import bridge as BR, semantics as SEM
+        S = W.get(pid); body = body or {}
+        files = _sysml_files(S, body.get("files"))
+        ws = SEM.analyse(files)
+        errs = [d for d in ws.diags if d["severity"] == "error"]
+        r = BR.read(S.store.load(), files, ws)
+        if body.get("apply"):
+            if errs: raise HTTPException(400, f"fix the {len(errs)} error(s) in the SysML first")
+            if not r["ops"]: return {**r, "applied": False}
+            res = human_patch(pid, HumanPatch(ops=r["ops"], rationale=f"Sync from SysML v2 ({len(r['ops'])} changes)", apply=bool(body.get("approve", True))), user)
+            return {**r, "applied": True, "patch": res}
+        return {**r, "errors": len(errs)}
+
     # ---- Modelica models in OpenModelica: source, run by case, cross-check against Launch's system model, record as evidence
     @app.get("/api/p/{pid}/modelica")
     def modelica_list(pid: str, user: str = U):

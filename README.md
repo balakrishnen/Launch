@@ -198,6 +198,27 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    response surface with its best point, and for robust designs the S/N per control factor, the recommended settings
    (robustness factors by S/N, adjustment factors to reach a nominal target) and a confirmation run on the system
    model. `launch doe`, the Design of experiments form and the agents' `analyse_experiment` tool.
+2g. **SysML v2 studio.** `.sysml` files in the project's `sysml/` folder, edited as text or on diagrams, one model.
+   - *Language:* an error-recovering parser for the SysML v2 textual notation that reads all 96 example models of the
+     OMG SysML-v2-Release and all 58 Systems and Domain Library files with no syntax errors. Names resolve against the
+     real standard library (bundled, EPL-2.0): ISQ and SI quantity types, Parts, Ports, Items and the other bases.
+   - *Checks as you type:* unknown names, duplicates, typing by the wrong kind, redefinitions of nothing, port
+     directions that need a conjugate (~), units that do not match the type (MassValue = 3 [m]), arithmetic that adds
+     unlike units.
+   - *Requirements evaluated on real values:* every `require constraint` is computed with the subject bound to the part
+     that satisfies it, redefinitions winning over defaults, calc defs called (sqrt, min, max, ...). Each requirement
+     shows met, not met with the numbers, or the value that is missing.
+   - *Views:* general (scoped to the open package, or focused on the selection and its neighbours), interconnection with
+     ports and connections, action flow, state transition, requirements with satisfy and verify; laid out with ELK.
+   - *Diagram edits are text edits:* rename (every reference, every file), set an attribute value, add from the
+     palette, delete, drag a connection between two ports.
+   - *The thread:* `Generate` writes the Launch model out as valid SysML v2 with every id as the short name, quantities
+     as typed attributes with units, and measured or predicted values (test runs, system model, simulations, gauge R&R,
+     tolerance stacks) on the system so requirements are checked in SysML itself. `Sync` turns text changes back into a
+     patch (parts, quantities, requirements, interfaces, functions, states); nothing in Launch is deleted by a sync.
+     Launch's correctness findings show on the elements they concern.
+   - `launch sysml [--generate] [--sync]`, the SysML v2 studio page and the agents' `sysml` tool (analyze, read,
+     write with diagnostics back, generate, sync preview).
 2f. **OpenModelica as the 1D modeling environment.** A `modelica_models` entry is either generated from a system
    model (`system_model: SM-01`) or authored (`file: modelica/DX500Enclosure.mo`). Its parameters are bound to
    quantities, it runs over named cases (parameter overrides), its outputs are reduced to metrics (max, min, final,

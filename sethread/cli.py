@@ -7,6 +7,7 @@
   sethread sysmodel [dir] [--id SM-01] [--modelica out.mo] [--run]   natural modes, checks; Modelica export
   sethread explore [dir] [--id DS-01] [--json]   design-space exploration: feasible set, Pareto, pick, requirement cost
   sethread doe [dir] [--id EX-01] [--json]       designed experiments: run matrix, effects, surface, robust settings
+  sethread sysml [dir] [--generate] [--sync] [--json]   check SysML v2 files in sysml/ against the standard library; requirement constraints evaluated
   sethread modelica [dir] [--id MM-02] [--record] [--status] [--json]   run Modelica models in OpenModelica, check, record
   sethread stack [dir] [--id TS-01] [--json]     tolerance stacks: worst case, RSS, Monte Carlo yield and Cpk
   sethread life [dir] [--id LD-01] [--json]      Weibull life analysis and reliability demonstration plan
@@ -30,7 +31,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"correctness","sysmodel","modelica","explore","doe","stack","life","grr","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"correctness","sysmodel","modelica","sysml","explore","doe","stack","life","grr","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -125,6 +126,30 @@ def cmd_doe(a):
                 print(f"  predicted S/N {x['robust']['predicted_sn']:.2f} dB" + (f"; confirmation S/N {x['confirmation']['sn']:.2f} dB, worst {x['confirmation']['worst']:.4g}" if x.get('confirmation') else ""))
             if "surface" in x:
                 print(f"  surface R2 {x['surface']['r2']:.3f}, best {x['surface']['best_actual']} -> {x['surface']['best_predicted']:.4g}")
+
+def cmd_sysml(a):
+    from .sysmlv2 import semantics as SEM, bridge as BR
+    st = _store(a.dir); d = os.path.join(st.root, "sysml"); os.makedirs(d, exist_ok=True)
+    if a.generate:
+        for k, v in BR.export(st.load()).items():
+            open(os.path.join(d, k), "w", encoding="utf-8").write(v); print(f"wrote sysml/{k}")
+    files = {f: open(os.path.join(d, f), encoding="utf-8").read() for f in sorted(os.listdir(d)) if f.endswith(".sysml")}
+    if not files:
+        print("no .sysml files in sysml/ (use --generate to write the Launch model out)"); return
+    ws = SEM.analyse(files)
+    if a.json:
+        print(json.dumps({"summary": ws.summary(), "diagnostics": ws.diags, "requirements": [{"req": r.req.short or r.req.name, "status": r.status, "detail": r.detail} for r in ws.results]}, indent=1)); return
+    for x in ws.diags:
+        if x["severity"] != "info" or x["code"] == "requirement":
+            print(f"{x['file']}:{x['line']}:{x['col']}: {x['severity']}: {x['message']}")
+    for r in ws.results:
+        print(f"  {(r.req.short or '') + ' ' + (r.req.name or ''):30} {r.status:9} {r.detail}")
+    s = ws.summary(); print(f"{s['diagnostics']['error']} errors, {s['diagnostics']['warning']} warnings; requirements {s['requirements']}")
+    if a.sync:
+        r = BR.read(st.load(), files, ws)
+        print(json.dumps(r["summary"])); [print("  ", o) for o in r["ops"]]
+    if s["diagnostics"]["error"]:
+        sys.exit(1)
 
 def cmd_modelica(a):
     from . import modelica as MO
@@ -296,6 +321,7 @@ def main(argv=None):
     s = sp.add_parser("sysmodel"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--modelica"); s.add_argument("--run", action="store_true"); s.set_defaults(f=cmd_sysmodel)
     s = sp.add_parser("explore"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_explore)
     s = sp.add_parser("doe"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doe)
+    s = sp.add_parser("sysml"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--generate", action="store_true"); s.add_argument("--sync", action="store_true"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_sysml)
     s = sp.add_parser("modelica"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--record", action="store_true"); s.add_argument("--status", action="store_true"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_modelica)
     for name, modname, kind in (("stack", "tolerance", "stacks"), ("life", "reliability", "life_data"), ("grr", "msa", "msa_studies")):
         s = sp.add_parser(name); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=_robust_cmd(modname, kind))

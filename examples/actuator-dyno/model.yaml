@@ -4113,7 +4113,7 @@ quantities:
     note: ''
   Q-P-DUT-LOSS:
     name: DUT losses at continuous duty
-    kind: power
+    kind: heat_flow
     of: P-DUT
     variant: RA-L
     value: 250
@@ -4126,7 +4126,7 @@ quantities:
     note: ''
   Q-Q-HEAT:
     name: Enclosure heater capacity
-    kind: power
+    kind: heat_flow
     of: P-THERM
     value: 800
     unit: W
@@ -4139,7 +4139,7 @@ quantities:
     note: ''
   Q-Q-COOL:
     name: Enclosure chilled-water coil capacity
-    kind: power
+    kind: heat_flow
     of: P-CHILL
     value: 600
     unit: W
