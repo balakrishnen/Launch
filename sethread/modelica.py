@@ -111,7 +111,8 @@ def _omc(script: str, wd: str, timeout: int = 600) -> str:
         raise RuntimeError(st["reason"])
     open(os.path.join(wd, "run.mos"), "w").write(script)
     # the C compiler and make that omc calls live next to it in a conda/packaged install
-    env = dict(os.environ, OPENMODELICALIBRARY=st["library_path"], PATH=os.path.dirname(st["omc"]) + os.pathsep + os.environ.get("PATH", ""))
+    from . import molibs
+    env = dict(os.environ, OPENMODELICALIBRARY=os.pathsep.join(dict.fromkeys([st["library_path"], molibs.user_dir()])), PATH=os.path.dirname(st["omc"]) + os.pathsep + os.environ.get("PATH", ""))
     p = subprocess.run([st["omc"], "run.mos"], cwd=wd, capture_output=True, text=True, timeout=timeout, env=env)
     return p.stdout + p.stderr
 
@@ -204,7 +205,12 @@ def _build(name: str, txt: str, wd: str, opts: str, filt: str, fixed: dict) -> t
     if os.path.exists(exe):
         os.remove(exe)          # never run a stale executable when the new build fails
     st = status()
-    log = _omc(f'loadModel(Modelica, {{"{st["msl"]}"}}); getErrorString();\n' + files +
+    from .molibs import load_lines, missing
+    miss = missing(txt)
+    if miss:
+        return None, "Error: this model uses libraries that are not installed: " + ", ".join(f"{n} {v}" for n, v in miss) + \
+            " (install with: launch modelica --install " + " --install ".join(f"{n}@{v}" for n, v in miss) + ")"
+    log = _omc(load_lines(txt, st["msl"]) + files +
                f'buildModel({target}{", " + opts if opts else ""}, outputFormat="csv", variableFilter="{filt}"); getErrorString();\n', bd)
     return (exe if os.path.exists(exe) else None), log
 
@@ -279,7 +285,8 @@ def linearize(model: dict, mmid_or_smid: str, root: str | None = None) -> dict:
     for f in glob.glob(os.path.join(wd, "linearized_model.py")):
         os.remove(f)
     st = status()
-    log = _omc(f'loadModel(Modelica, {{"{st["msl"]}"}}); loadFile("{name}.mo"); setCommandLineOptions("--linearizationDumpLanguage=python");\n'
+    from .molibs import load_lines
+    log = _omc(load_lines(txt, st["msl"]) + f'loadFile("{name}.mo"); setCommandLineOptions("--linearizationDumpLanguage=python");\n'
                f'linearize({name}, stopTime=0.0); getErrorString();\n', wd)
     path = os.path.join(wd, "linearized_model.py")
     if not os.path.exists(path):
@@ -469,7 +476,8 @@ def diagram(model: dict, mmid: str, root: str | None = None) -> dict:
     if not os.path.exists(cache):
         open(os.path.join(wd, f"{name}.mo"), "w").write(txt)
         st = status()
-        log = _omc(f'loadModel(Modelica, {{"{st["msl"]}"}}); loadFile("{name}.mo");\n'
+        from .molibs import load_lines
+        log = _omc(load_lines(txt, st["msl"]) + f'loadFile("{name}.mo");\n'
                    f'writeFile("instance-{key}.json", getModelInstance({name}, prettyPrint=false)); getErrorString();\n', wd)
         if not os.path.exists(cache) or os.path.getsize(cache) < 10:
             return {"ok": False, "errors": _errors(log) or [log[-1500:]]}

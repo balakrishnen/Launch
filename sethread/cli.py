@@ -155,6 +155,25 @@ def cmd_modelica(a):
     from . import modelica as MO
     if a.status:
         print(json.dumps(MO.status(), indent=1)); return
+    if a.libs is not None or a.install or a.uninstall:
+        from . import molibs as L
+        if a.install:
+            n, _, v = a.install.partition("@")
+            for x in L.install(n, v or None, log=lambda t: print("  " + t)):
+                print(f"installed {x['name']} {x['version']} ({x['sha'][:8]}), licence {x['license'] or 'not found'}: {x['license_note']}"
+                      + (f"; ships compiled code for {', '.join(x['binaries'])}" if x.get("binaries") else ""))
+            return
+        if a.uninstall:
+            n, _, v = a.uninstall.partition("@")
+            print("removed" if L.uninstall(n, v) else "not installed (only libraries in the Launch folder can be removed)"); return
+        s = L.summary(); q = (a.libs or "").lower()
+        inst = {(x["name"], x["version"]) for x in s["installed"]}
+        for x in s["libraries"]:
+            if q and q not in (x["name"] + " " + x["description"] + " " + x["domain"]).lower():
+                continue
+            have = ", ".join(f"{i['version'] or '-'} ({i['where']})" for i in x["installed"])
+            print(f"{x['name']:28} {x['latest'] or '-':16} {x['domain']:28} {x['description'][:60]}" + (f"  [installed {have}]" if have else ""))
+        return
     st = _store(a.dir); m = st.load()
     ids = [a.id] if a.id else list(m.get("modelica_models") or {})
     bad = False
@@ -322,7 +341,9 @@ def main(argv=None):
     s = sp.add_parser("explore"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_explore)
     s = sp.add_parser("doe"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doe)
     s = sp.add_parser("sysml"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--generate", action="store_true"); s.add_argument("--sync", action="store_true"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_sysml)
-    s = sp.add_parser("modelica"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--record", action="store_true"); s.add_argument("--status", action="store_true"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_modelica)
+    s = sp.add_parser("modelica"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--record", action="store_true"); s.add_argument("--status", action="store_true"); s.add_argument("--json", action="store_true")
+    s.add_argument("--libs", nargs="?", const="", help="list the Modelica library catalog (optionally filtered)"); s.add_argument("--install", metavar="NAME[@VERSION]"); s.add_argument("--uninstall", metavar="NAME@VERSION")
+    s.set_defaults(f=cmd_modelica)
     for name, modname, kind in (("stack", "tolerance", "stacks"), ("life", "reliability", "life_data"), ("grr", "msa", "msa_studies")):
         s = sp.add_parser(name); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=_robust_cmd(modname, kind))
     s = sp.add_parser("derive"); s.add_argument("dir"); s.add_argument("what", choices=["fmea", "vm", "cert", "disc", "gaps", "trace", "screened", "unassessed"]); s.set_defaults(f=cmd_derive)

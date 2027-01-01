@@ -323,6 +323,27 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
         except (RuntimeError, KeyError, ValueError) as e:
             return _txt({"error": str(e)})
 
+    @tool("modelica_libraries", "Modelica libraries (198 in the catalog, from OpenModelica's package registry, installed from pinned commits with what they use). action: search (query: name, domain or topic) | installed | install (name, version optional: installs it and its dependencies, reports the licence) | browse (name, package optional: the classes in a package with their connectors) | find (name, query: class names containing it). To use a library in a model, add it to the model's uses() annotation.", {"action": str, "name": str, "version": str, "package": str, "query": str})
+    async def modelica_libraries(args):
+        from .. import molibs as L
+        act = args.get("action") or "search"
+        try:
+            if act == "installed":
+                return _txt(L.summary()["installed"])
+            if act == "install":
+                return _txt([{k: x[k] for k in ("name", "version", "sha", "license", "license_note", "binaries")} for x in L.install(args["name"], args.get("version") or None)] or "already installed")
+            if act == "browse":
+                r = L.browse(args["name"], args.get("version") or None, args.get("package") or None)
+                return _txt([{k: i[k] for k in ("cls", "kind", "comment", "partial", "ports")} for i in r["items"]])
+            if act == "find":
+                q = (args.get("query") or "").lower()
+                return _txt([c for c in L.classes(args["name"], args.get("version") or None) if q in c.lower()][:100])
+            q = (args.get("query") or "").lower()
+            return _txt([{k: x[k] for k in ("name", "latest", "domain", "description", "uses")} | {"installed": [i["version"] for i in x["installed"]]}
+                         for x in L.summary()["libraries"] if not q or q in (x["name"] + " " + x["description"] + " " + x["domain"]).lower()][:60])
+        except (KeyError, RuntimeError, ValueError) as e:
+            return _txt({"error": str(e)})
+
     @tool("sysml", "SysML v2 files in the project's sysml/ folder, checked against the OMG standard library. action: analyze (diagnostics and every requirement constraint evaluated: met / not met / no value) | read (name) | write (name, text: saves the file and returns its diagnostics, so fix errors and write again) | generate (write the Launch model out as SysML v2; overwrite=true replaces files) | sync_preview (the changes the text would make in the Launch model).", {"action": str, "name": str, "text": str, "overwrite": bool})
     async def sysml(args):
         import os as _os
@@ -359,7 +380,7 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
         res = adapters.FmuAdapter().evaluate(store.load(), fmu=args["fmu"], stop_time=args.get("stop_time") or 10.0, inputs=args.get("inputs") or {}, checks=args.get("checks") or {})
         return _txt(res)
 
-    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, run_modelica, sysml, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
+    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, run_modelica, modelica_libraries, sysml, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
     server = create_sdk_mcp_server(name="sethread", version="0.1.0", tools=tools)
     names = [f"mcp__sethread__{t.name}" for t in tools]
     return server, names

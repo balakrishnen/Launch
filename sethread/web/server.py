@@ -1238,6 +1238,39 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         return {**r, "errors": len(errs)}
 
     # ---- Modelica models in OpenModelica: source, run by case, cross-check against Launch's system model, record as evidence
+    @app.get("/api/modelica/libraries")
+    def molibs_list(user: str = U):
+        from .. import molibs as L
+        return L.summary()
+
+    @app.post("/api/modelica/libraries/install")
+    def molibs_install(body: dict, user: str = U):
+        from .. import molibs as L
+        try:
+            done = L.install(body["name"], body.get("version"))
+        except (KeyError, RuntimeError, ValueError) as e:
+            raise HTTPException(400, str(e).strip("'\""))
+        return {"installed": done, "summary": L.summary()}
+
+    @app.post("/api/modelica/libraries/uninstall")
+    def molibs_uninstall(body: dict, user: str = U):
+        from .. import molibs as L
+        return {"removed": L.uninstall(body["name"], body["version"]), "summary": L.summary()}
+
+    @app.get("/api/modelica/libraries/browse")
+    def molibs_browse(name: str, version: str | None = None, pkg: str | None = None, user: str = U):
+        from .. import molibs as L
+        try:
+            return L.browse(name, version, pkg)
+        except (KeyError, ValueError, RuntimeError) as e:
+            raise HTTPException(400, str(e).strip("'\""))
+
+    @app.get("/api/modelica/libraries/search")
+    def molibs_search(name: str, q: str, version: str | None = None, user: str = U):
+        from .. import molibs as L
+        ql = q.lower()
+        return {"matches": [c for c in L.classes(name, version) if ql in c.lower()][:200]}
+
     @app.get("/api/p/{pid}/modelica")
     def modelica_list(pid: str, user: str = U):
         from .. import modelica as MO
