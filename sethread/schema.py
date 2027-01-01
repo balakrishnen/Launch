@@ -48,6 +48,12 @@ KINDS: dict[str, dict[str, Any]] = {
     "system_models": dict(req=["name", "chain"], opt={"domain": "rotational", "sensor": None, "input": None, "damping": 0.02, "checks": []}, refs={"chain": "parts", "sensor": "parts", "input": "parts"}),
     # designed experiments on the system model or on hardware, incl. robust parameter design (see doe.py)
     "experiments": dict(req=["name", "factors", "responses"], opt={"purpose": "screening", "system_model": None, "design": "fractional", "resolution": 4, "center": 3, "runs": None, "seed": 1, "noise": {}, "results": [], "test": None}, refs={"system_model": "system_models", "test": "tests"}),
+    # tolerance stacks: worst case, RSS and Monte Carlo against a requirement (see tolerance.py)
+    "stacks": dict(req=["name", "contributors"], opt={"req": None, "unit": "mm", "limit": None, "lower": None, "absolute": False, "capability": 1.33, "note": ""}, refs={"req": "requirements"}),
+    # life test data: Weibull fit, reliability at the mission with confidence, demonstration plan (see reliability.py)
+    "life_data": dict(req=["name", "unit"], opt={"item": None, "failures": [], "suspensions": [], "req": None, "target": {}, "demo": {}, "acceleration": {}, "source": ""}, refs={"item": "parts", "req": "requirements"}),
+    # measurement system analysis: crossed gauge R&R by ANOVA (see msa.py)
+    "msa_studies": dict(req=["name", "data"], opt={"test": None, "req": None, "characteristic": "", "unit": "", "tolerance": None, "source": ""}, refs={"test": "tests", "req": "requirements"}),
     # design variables scored by a system model, filtered by requirements (see dse.py)
     "design_spaces": dict(req=["name", "system_model", "variables"], opt={"uncertain": {}, "objectives": [], "constraints": [], "weights": {}}, refs={"system_model": "system_models", "constraints": "requirements"}),
     "trades": dict(req=["name", "options", "criteria"], opt={"question": "", "recommendation": "", "affects": [], "elements": [], "weights": [], "criteria_meta": {}, "scores": {}, "raw": {}, "evidence": {}, "datum": None,
@@ -149,7 +155,7 @@ PROCESSES = [
     ("System requirements definition", "Development", ["regulations", "requirements", "constraints", "quantities"]),
     ("System architecture definition", "Development", ["functions", "logical_components", "logical_interfaces", "nodes", "interfaces", "states", "transitions", "arch_decisions"]),
     ("Design definition", "Development", ["parts", "cad_models", "attachments"]),
-    ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "system_models", "design_spaces", "experiments", "dfx_reviews", "claims"]),
+    ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "system_models", "design_spaces", "experiments", "stacks", "life_data", "msa_studies", "dfx_reviews", "claims"]),
     ("Implementation", "Development", ["suppliers", "quotes"]),
     ("Integration", "Development", []),
     ("Verification", "Development", ["tests", "test_runs"]),

@@ -198,6 +198,14 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    response surface with its best point, and for robust designs the S/N per control factor, the recommended settings
    (robustness factors by S/N, adjustment factors to reach a nominal target) and a confirmation run on the system
    model. `launch doe`, the Design of experiments form and the agents' `analyse_experiment` tool.
+2e. **Tolerance stacks, reliability and gauge R&R.** A `stacks` entry lists contributors (nominal, tolerance,
+   sensitivity, normal or uniform, or a quantity id) against a requirement's limit: worst case, RSS, Monte Carlo
+   yield and Cpk, and each contributor's share of the variance. `life_data` fits a Weibull by maximum likelihood with
+   suspensions, converts accelerated test time (Arrhenius or inverse power), gives reliability at the mission with a
+   likelihood-ratio lower bound and B10, and sizes the demonstration test (Lipson, zero or few failures).
+   `msa_studies` runs a crossed gauge R&R by ANOVA (AIAG) with %GRR of tolerance and total variation and distinct
+   categories. All three feed the correctness rule `robustness`. `launch stack`, `launch life`, `launch grr`, their
+   forms and the agents' `robustness_analysis` tool.
 3. **A watcher that works between sessions.** Every approved patch — from the agent, the table, a colleague or an
    OSLC client — triggers a triage: scorecard delta and the top new gaps, posted as a card with a one-click "ask the
    agent to close them". The model is never left silently inconsistent.

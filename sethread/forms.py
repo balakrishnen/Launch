@@ -662,6 +662,10 @@ FORMS.update(_MAT.FORMS)   # trl, cda
 from . import correctness as _COR
 from . import sysmodel as _SYS, dse as _DSE, doe as _DOE
 FORMS["doe"] = ("Design of experiments and robust design", "Run matrix, effects with aliases and significance, response surface, robust settings by S/N and the confirmation run", _DOE.form)
+from . import tolerance as _TOL, reliability as _REL, msa as _MSA
+FORMS["tolerance"] = ("Tolerance stack analysis", "Worst case, RSS and Monte Carlo for each stack, with yield, Cpk and each contributor's share of the variance", _TOL.form)
+FORMS["reliability"] = ("Reliability: Weibull and demonstration", "Weibull fit of life data with suspensions, reliability at the mission with a lower confidence bound, B10, and the demonstration test size", _REL.form)
+FORMS["msa"] = ("Gauge R&R (measurement system analysis)", "Crossed gauge R&R by ANOVA: repeatability, reproducibility, %GRR of tolerance and total variation, distinct categories", _MSA.form)
 FORMS["system_model"] = ("System model: natural modes", "Natural frequencies of the executable system model, what moves in each, and the requirement checks", _SYS.form)
 FORMS["design_space"] = ("Design-space exploration", "Every design scored by the system model, feasibility, Pareto set, weighted pick and what each requirement costs", _DSE.form)
 FORMS["correctness"] = ("Engineering correctness", "Consistency of quantities, physics, ratings, limits and verification coverage across the model (Launch correctness checks)", _COR.form)

@@ -27,6 +27,7 @@ Rules, each written from a real failure (the DX-500 review):
   literals       constraint inputs typed as bare numbers, with no quantity behind them
   sysmodel       system-model requirement checks, parts with no data, chain steps with no interface
   experiments    factors that name no quantity, response-surface experiments on two levels, robust designs without noise
+  robustness     tolerance stacks over their limit, life data short of its target, gauges that cannot measure to R&R
 """
 from __future__ import annotations
 import math, re
@@ -435,12 +436,63 @@ def check_experiments(model):
             f.append(_f("experiments", "major", [exid], f"{exid} is a robust design with no noise factors", "robustness is judged against noise", "Add the quantities the design cannot control as noise factors."))
     return f
 
+def check_robustness(model):
+    """Tolerance stacks, life data and gauge studies judged against their requirements."""
+    from . import tolerance as TOL, reliability as REL, msa as MSA
+    f = []
+    for tsid in (model.get("stacks") or {}):
+        try:
+            a = TOL.analyse(model, tsid, n=40000)
+        except (ValueError, KeyError) as e:
+            f.append(_f("robustness", "critical", [tsid], f"{tsid} cannot be analysed: {e}", "a stack with a broken contributor gives no answer", "Fix the contributor (a quantity id or a nominal and tolerance).")); continue
+        els = [tsid] + ([a["req"]] if a["req"] else [])
+        top = a["contributors"][0]
+        if not a["meets_rss"]:
+            f.append(_f("robustness", "critical", els, f"{tsid} exceeds its limit even statistically: RSS {a['rss_max']:.4g} {a['unit']} against {a['upper']:g}",
+                        f"Monte Carlo yield {a['yield']:.1%}, Cpk {a['cpk']:.2f}; {top['name']} is {top['share']:.0%} of the variance", f"Tighten {top['name']} or change the datum scheme (dowels, a single locating pilot)."))
+        elif not a["meets_worst_case"]:
+            f.append(_f("robustness", "major", els, f"{tsid} meets its limit by RSS ({a['rss_max']:.4g} {a['unit']}) but not worst case ({a['worst_max']:.4g} against {a['upper']:g})",
+                        f"Cpk {a['cpk']:.2f}; {top['name']} is {top['share']:.0%} of the variance", f"Accept statistically with a capability check at build, or tighten {top['name']}."))
+        elif not a["meets_capability"]:
+            f.append(_f("robustness", "major", els, f"{tsid} Cpk {a['cpk']:.2f} is below the {a['capability_asked']:g} asked", "", f"Tighten {top['name']}."))
+    for ldid in (model.get("life_data") or {}):
+        try:
+            a = REL.analyse(model, ldid)
+        except (ValueError, KeyError) as e:
+            f.append(_f("robustness", "minor", [ldid], f"{ldid} cannot be fitted: {e}", "", "Add failures or give demo.beta for a Weibayes plan.")); continue
+        if a.get("meets") is False:
+            tg = a["target"]; els = [ldid] + [x for x in (a["item"], a["req"]) if x]
+            sev = "critical" if a["reliability_at_mission"] < tg.get("reliability", 0.9) else "major"
+            demo = a.get("demo")
+            f.append(_f("robustness", sev, els, f"{ldid}: reliability at {tg['mission']:g} {a['unit']} is {a['reliability_at_mission']:.3f} (lower {tg.get('confidence', 0.9):.0%} bound {a['lower_reliability']:.3f}) against {tg.get('reliability', 0.9):g}",
+                        f"Weibull beta {a['beta']:.2f}, eta {a['eta']:.4g} {a['unit']} from {a['n_failures']} failures and {a['n_suspensions']} suspensions",
+                        ("The design falls short: change it." if sev == "critical" else "The estimate meets the target but the data cannot show it with the confidence asked: ")
+                        + (f"run the demonstration ({demo['units']} units, {demo['test_length']:g} x the mission, {demo.get('failures_allowed', 0)} failures allowed)." if demo and sev == "major" else "")))
+    for sid in (model.get("msa_studies") or {}):
+        try:
+            a = MSA.analyse(model, sid)
+        except (ValueError, KeyError) as e:
+            f.append(_f("robustness", "major", [sid], f"{sid} cannot be analysed: {e}", "", "Complete the study data.")); continue
+        els = [sid] + [x for x in (a["test"], a["req"]) if x]
+        if not a["meets"]:
+            f.append(_f("robustness", "critical", els, f"{sid}: gauge R&R is {a['basis']:.1f} % against {a['limit']:g} %", "results measured with this gauge cannot tell good from bad parts",
+                        "Fix the larger of repeatability and reproducibility first (" + ("repeatability" if a["sd_repeatability"] >= a["sd_reproducibility"] else "reproducibility") + " here)."))
+        elif not a["ndc_ok"]:
+            f.append(_f("robustness", "major", els, f"{sid}: only {a['ndc']} distinct categories", "the gauge cannot resolve the part variation", "Use more varied parts or a finer gauge."))
+    # requirements that ask for gauge R&R or reliability with nothing to show it
+    studied = {x.get("req") for k in ("msa_studies", "life_data") for x in (model.get(k) or {}).values()}
+    for rid, r in (model.get("requirements") or {}).items():
+        attr = (r.get("attr") or "").lower()
+        if "grr" in attr and rid not in studied:
+            f.append(_f("robustness", "minor", [rid], f"{rid} asks for gauge R&R but no study is attached", "", "Add an msa_studies entry with the TST readings."))
+    return f
+
 # ---------------------------------------------------------------------------------------------------------------------
 
 def check(model: dict) -> list[dict]:
     R, errors = resolve(model)
     out = (check_quantities(model, R, errors) + check_conflicts(model, R) + check_recompute(model, R) + check_ratings(model)
-           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model) + check_experiments(model))
+           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model) + check_experiments(model) + check_robustness(model))
     out.sort(key=lambda x: (SEVERITY.index(x["severity"]), x["rule"]))
     waivers = ((model.get("meta") or {}).get("correctness_waivers") or {})
     for i, x in enumerate(out, 1):

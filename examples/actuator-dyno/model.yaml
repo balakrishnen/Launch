@@ -2931,3 +2931,72 @@ experiments:
       coupling_k: {quantity: Q-K-CPL, levels: [140000, 1200000]}
     responses:
       - {metric: lowest_stand_mode_hz, goal: larger}
+stacks:
+  TS-01:
+    name: Parallel offset of the DUT output axis to the shaft line after a changeover
+    req: R-07
+    unit: mm
+    absolute: true
+    contributors:
+    - {name: Adapter plate pilot on the torque flange, H7/h6 on diameter 100 (half the 0 to 57 um clearance), nominal: 0, tol: 0.0143, dist: uniform, part: P-ADPT}
+    - {name: DUT output pilot in the adapter, H7/h6 on diameter 80 (half the 0 to 49 um clearance), nominal: 0, tol: 0.0123, dist: uniform, part: P-ADPT}
+    - {name: Kinematic mount repeatability (ball-groove), nominal: 0, tol: 0.005, dist: normal, part: P-KIN}
+    - {name: Fixture locator squareness projected to the flange, nominal: 0, tol: 0.008, dist: normal, part: P-KIN}
+    - {name: Pedestal bearing radial runout, nominal: 0, tol: 0.005, dist: normal, part: P-PED}
+    - {name: Torque flange rotor runout (datasheet), nominal: 0, tol: 0.006, dist: normal, part: P-TTX}
+    capability: 1.33
+life_data:
+  LD-01:
+    name: Bellows coupling, reversing torque endurance, accelerated at 600 Nm against 400 Nm in use
+    item: P-CPL
+    unit: h
+    source: illustrative bench data; replace with the supplier's endurance report or TST-15 results
+    failures: [2150, 2900, 3400, 3950]
+    suspensions: [4500, 4500, 4500, 4500]
+    req: R-17
+    target: {reliability: 0.9, mission: 17520, confidence: 0.9}
+    acceleration: {model: inverse_power, s_test: 600, s_use: 400, n: 6}
+    demo: {beta: 2.5, test_length: 1.5, failures_allowed: 0}
+msa_studies:
+  MSA-01:
+    name: Peak torque gauge R&R, 10 actuators x 3 operators x 3 repeats
+    test: TST-17
+    req: R-19
+    characteristic: RA-L peak torque
+    unit: Nm
+    tolerance: 30
+    source: illustrative readings; replace with the TST-17 study
+    data:
+      A:
+        U01: [247.34, 247.8, 247.73]
+        U02: [262.55, 263.48, 263.06]
+        U03: [242.8, 242.87, 243.33]
+        U04: [236.91, 236.55, 237.23]
+        U05: [244.35, 244.01, 244.19]
+        U06: [256.48, 256.0, 256.25]
+        U07: [257.8, 258.33, 258.64]
+        U08: [250.71, 251.27, 250.75]
+        U09: [244.29, 244.17, 243.93]
+        U10: [262.3, 262.06, 262.59]
+      B:
+        U01: [247.81, 248.21, 247.28]
+        U02: [263.34, 262.93, 263.1]
+        U03: [243.33, 243.94, 243.88]
+        U04: [237.36, 237.07, 236.16]
+        U05: [244.69, 244.48, 244.45]
+        U06: [256.88, 257.14, 256.82]
+        U07: [258.45, 258.34, 258.74]
+        U08: [251.73, 251.53, 251.5]
+        U09: [244.37, 244.1, 244.86]
+        U10: [262.88, 262.03, 262.42]
+      C:
+        U01: [247.84, 247.87, 247.27]
+        U02: [263.44, 263.15, 262.99]
+        U03: [243.05, 242.61, 243.38]
+        U04: [237.3, 237.0, 236.3]
+        U05: [244.59, 243.96, 243.43]
+        U06: [256.54, 255.48, 256.47]
+        U07: [258.66, 258.67, 259.26]
+        U08: [251.28, 250.7, 251.26]
+        U09: [244.47, 244.03, 243.62]
+        U10: [262.24, 262.13, 262.23]

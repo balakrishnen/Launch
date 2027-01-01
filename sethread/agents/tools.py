@@ -5,7 +5,7 @@ import json, os, time
 from typing import Any
 from claude_agent_sdk import tool, create_sdk_mcp_server
 from ..store import Store, Patch, Op
-from .. import schema, derive, adapters, quality, library, lifecycle, trades as TRADES, correctness as CORR, sysmodel as SYSM, dse as DSE, doe as DOE
+from .. import schema, derive, adapters, quality, library, lifecycle, trades as TRADES, correctness as CORR, sysmodel as SYSM, dse as DSE, doe as DOE, tolerance as TOL, reliability as REL, msa as MSA
 
 def _txt(obj) -> dict:
     return {"content": [{"type": "text", "text": obj if isinstance(obj, str) else json.dumps(obj, indent=1, ensure_ascii=False, default=str)}]}
@@ -289,12 +289,26 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
                 out[i] = {"error": str(e)}
         return _txt(out)
 
+    @tool("robustness_analysis", "Analyse tolerance stacks (stacks), life data (life_data: Weibull fit, reliability at the mission with a lower confidence bound, demonstration test size) and gauge R&R studies (msa_studies). kind: stacks | life_data | msa_studies; id optional.", {"kind": str, "id": str})
+    async def robustness_analysis(args):
+        mod = {"stacks": TOL, "life_data": REL, "msa_studies": MSA}.get(args.get("kind") or "")
+        if not mod:
+            return _txt({"error": "kind must be stacks, life_data or msa_studies"})
+        m = store.load(); ids = [args["id"]] if args.get("id") else list(m.get(args["kind"]) or {})
+        out = {}
+        for i in ids:
+            try:
+                out[i] = mod.analyse(m, i)
+            except (ValueError, KeyError) as e:
+                out[i] = {"error": str(e)}
+        return _txt(out)
+
     @tool("simulate_fmu", "Run an FMU and evaluate constraints. checks: {constraint_id: {output, op, limit}}", {"fmu": str, "stop_time": float, "inputs": dict, "checks": dict})
     async def simulate_fmu(args):
         res = adapters.FmuAdapter().evaluate(store.load(), fmu=args["fmu"], stop_time=args.get("stop_time") or 10.0, inputs=args.get("inputs") or {}, checks=args.get("checks") or {})
         return _txt(res)
 
-    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
+    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
     server = create_sdk_mcp_server(name="sethread", version="0.1.0", tools=tools)
     names = [f"mcp__sethread__{t.name}" for t in tools]
     return server, names

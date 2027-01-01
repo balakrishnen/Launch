@@ -7,6 +7,9 @@
   sethread sysmodel [dir] [--id SM-01] [--modelica out.mo] [--run]   natural modes, checks; Modelica export
   sethread explore [dir] [--id DS-01] [--json]   design-space exploration: feasible set, Pareto, pick, requirement cost
   sethread doe [dir] [--id EX-01] [--json]       designed experiments: run matrix, effects, surface, robust settings
+  sethread stack [dir] [--id TS-01] [--json]     tolerance stacks: worst case, RSS, Monte Carlo yield and Cpk
+  sethread life [dir] [--id LD-01] [--json]      Weibull life analysis and reliability demonstration plan
+  sethread grr [dir] [--id MSA-01] [--json]      gauge R&R by ANOVA
   sethread derive [dir] <fmea|vm|cert|disc|gaps|trace>
   sethread build [dir] [--docx]                 sysml + views + docs (+ Word)
   sethread patches [dir] [--status staged]      list patches
@@ -26,7 +29,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"correctness","sysmodel","explore","doe","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"correctness","sysmodel","explore","doe","stack","life","grr","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -117,6 +120,20 @@ def cmd_doe(a):
                 print(f"  predicted S/N {x['robust']['predicted_sn']:.2f} dB" + (f"; confirmation S/N {x['confirmation']['sn']:.2f} dB, worst {x['confirmation']['worst']:.4g}" if x.get('confirmation') else ""))
             if "surface" in x:
                 print(f"  surface R2 {x['surface']['r2']:.3f}, best {x['surface']['best_actual']} -> {x['surface']['best_predicted']:.4g}")
+
+def _robust_cmd(modname, kind):
+    def run(a):
+        import importlib
+        mod = importlib.import_module(f"sethread.{modname}")
+        m = _store(a.dir).load()
+        for i in ([a.id] if a.id else list(m.get(kind) or {})):
+            r = mod.analyse(m, i)
+            if a.json:
+                print(json.dumps(r, indent=1, default=float)); continue
+            title, headers, widths, rows = mod.form({**m, kind: {i: m[kind][i]}})
+            for row in rows:
+                print("  ".join(str(c) for c in row[1:] if c != ""))
+    return run
 
 def cmd_derive(a):
     m = _store(a.dir).load()
@@ -246,6 +263,8 @@ def main(argv=None):
     s = sp.add_parser("sysmodel"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--modelica"); s.add_argument("--run", action="store_true"); s.set_defaults(f=cmd_sysmodel)
     s = sp.add_parser("explore"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_explore)
     s = sp.add_parser("doe"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doe)
+    for name, modname, kind in (("stack", "tolerance", "stacks"), ("life", "reliability", "life_data"), ("grr", "msa", "msa_studies")):
+        s = sp.add_parser(name); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=_robust_cmd(modname, kind))
     s = sp.add_parser("derive"); s.add_argument("dir"); s.add_argument("what", choices=["fmea", "vm", "cert", "disc", "gaps", "trace", "screened", "unassessed"]); s.set_defaults(f=cmd_derive)
     s = sp.add_parser("build"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--docx", action="store_true"); s.set_defaults(f=cmd_build)
     s = sp.add_parser("patches"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--status"); s.set_defaults(f=cmd_patches)
