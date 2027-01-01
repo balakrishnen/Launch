@@ -198,6 +198,18 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    response surface with its best point, and for robust designs the S/N per control factor, the recommended settings
    (robustness factors by S/N, adjustment factors to reach a nominal target) and a confirmation run on the system
    model. `launch doe`, the Design of experiments form and the agents' `analyse_experiment` tool.
+2f. **OpenModelica as the 1D modeling environment.** A `modelica_models` entry is either generated from a system
+   model (`system_model: SM-01`) or authored (`file: modelica/DX500Enclosure.mo`). Its parameters are bound to
+   quantities, it runs over named cases (parameter overrides), its outputs are reduced to metrics (max, min, final,
+   mean, max_abs_dev from a reference, after a settling time) and the worst case is checked against requirements.
+   The model is built once and run per case with `-override`; parameters omc evaluated at compile time (which it
+   would silently ignore at run time) are found in the model's init.xml and get a rebuilt variant instead. Generated
+   models are linearized in omc and every natural frequency is checked against Launch's own eigen-analysis
+   (`launch sysmodel --run`). A run can be recorded as a `simulations` entry with the quantity values it used; the
+   correctness rule `modelica` flags a record whose inputs have since changed and a record that fails its
+   requirement. `launch modelica [--record]`, the Modelica page (source editor, parameters from quantities, runs by
+   case with plots, the cross-check and FRF overlay) and the agents' `run_modelica` tool. Install with
+   `scripts/install_openmodelica.sh` (conda-forge and GitHub only).
 2e. **Tolerance stacks, reliability and gauge R&R.** A `stacks` entry lists contributors (nominal, tolerance,
    sensitivity, normal or uniform, or a quantity id) against a requirement's limit: worst case, RSS, Monte Carlo
    yield and Cpk, and each contributor's share of the variance. `life_data` fits a Weibull by maximum likelihood with

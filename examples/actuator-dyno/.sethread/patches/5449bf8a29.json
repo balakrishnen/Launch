@@ -1,0 +1,32 @@
+{
+  "ops": [
+    {
+      "op": "add",
+      "kind": "simulations",
+      "id": "SIM-MM-01",
+      "value": {
+        "name": "Shaft line, generated from SM-01 and cross-checked in OpenModelica",
+        "tool": "OpenModelica v1.27.2-cmake (MSL 4.0.0)",
+        "modelica_model": "MM-01",
+        "element": "F-02",
+        "inputs": {},
+        "outputs": {
+          "peak_torque_nm": 2.829446
+        },
+        "requirements": [],
+        "file": "",
+        "status": "done",
+        "date": "2027-01-01",
+        "notes": ""
+      }
+    }
+  ],
+  "author": "cli",
+  "rationale": "Record MM-01 run (OpenModelica v1.27.2-cmake (MSL 4.0.0))",
+  "sources": [
+    "openmodelica"
+  ],
+  "id": "5449bf8a29",
+  "created": 1798825563.292679,
+  "status": "applied"
+}

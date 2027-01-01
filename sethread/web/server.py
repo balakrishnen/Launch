@@ -1085,6 +1085,66 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
                 dss.append({"id": dsid, "error": str(e)})
         return {"summary": COR.summary(fs), "findings": fs, "quantities": COR.quantity_table(m), "system_models": sms, "design_spaces": dss}
 
+    # ---- Modelica models in OpenModelica: source, run by case, cross-check against Launch's system model, record as evidence
+    @app.get("/api/p/{pid}/modelica")
+    def modelica_list(pid: str, user: str = U):
+        from .. import modelica as MO
+        S = W.get(pid); m = S.store.load()
+        out = []
+        for mmid, mm in (m.get("modelica_models") or {}).items():
+            last = MO.last_result(S.root, mmid)
+            if last:
+                for x in last.get("cases", {}).values():
+                    x.pop("series", None); x.pop("t", None)
+            out.append({"id": mmid, **{k: mm.get(k) for k in ("name", "system_model", "file", "parameters", "cases", "outputs", "checks", "element")}, "last": last})
+        return {"status": MO.status(), "models": out, "system_models": list(m.get("system_models") or {})}
+
+    @app.get("/api/p/{pid}/modelica/{mmid}/source")
+    def modelica_source(pid: str, mmid: str, user: str = U):
+        from .. import modelica as MO
+        S = W.get(pid); m = S.store.load()
+        if mmid not in (m.get("modelica_models") or {}): raise HTTPException(404)
+        txt, name = MO.source(m, mmid, S.root)
+        mm = m["modelica_models"][mmid]
+        return {"text": txt, "model": name, "editable": bool(mm.get("file") or mm.get("source")) and not mm.get("system_model"), "bindings": MO.bindings(m, mmid)}
+
+    @app.put("/api/p/{pid}/modelica/{mmid}/source")
+    def modelica_save(pid: str, mmid: str, body: dict, user: str = U):
+        """Save edited Modelica text. A file-backed model is written to its file (the file is the source of truth and is
+        versioned with the project); an inline model is changed by a patch."""
+        S = W.get(pid); m = S.store.load(); mm = (m.get("modelica_models") or {}).get(mmid)
+        if not mm or mm.get("system_model"): raise HTTPException(400, "generated models are edited through their system model")
+        if mm.get("file"):
+            path = os.path.normpath(os.path.join(S.root, mm["file"]))
+            if not path.startswith(os.path.abspath(S.root)): raise HTTPException(400, "file outside the project")
+            open(path, "w").write(body["text"]); S.emit("model_changed")
+            return {"ok": True, "file": mm["file"]}
+        return human_patch(pid, HumanPatch(ops=[{"op": "update", "kind": "modelica_models", "id": mmid, "value": {"source": body["text"]}}], rationale=f"Edit {mmid} Modelica source", apply=True), user)
+
+    @app.post("/api/p/{pid}/modelica/{mmid}/run")
+    def modelica_run(pid: str, mmid: str, body: dict | None = None, user: str = U):
+        from .. import modelica as MO
+        S = W.get(pid); m = S.store.load()
+        if mmid not in (m.get("modelica_models") or {}): raise HTTPException(404)
+        try:
+            r = MO.simulate(m, mmid, S.root)
+        except (RuntimeError, KeyError, ValueError) as e:
+            raise HTTPException(400, str(e))
+        if r.get("ok") and (body or {}).get("record"):
+            p = human_patch(pid, HumanPatch(ops=MO.record_ops(m, mmid, r), rationale=f"Record {mmid} run ({r['tool']})", apply=True), user)
+            r["recorded"] = p.get("patch_id")
+        return r
+
+    @app.post("/api/p/{pid}/modelica/crosscheck/{smid}")
+    def modelica_crosscheck(pid: str, smid: str, user: str = U):
+        from .. import modelica as MO
+        S = W.get(pid); m = S.store.load()
+        if smid not in (m.get("system_models") or {}): raise HTTPException(404)
+        try:
+            return MO.crosscheck(m, smid, S.root)
+        except RuntimeError as e:
+            raise HTTPException(400, str(e))
+
     @app.post("/api/p/{pid}/correctness/waive")
     def correctness_waive(pid: str, body: dict, user: str = U):
         """A person accepts a finding with a reason. It stays listed, marked waived, and stops holding the gates. Empty reason removes the waiver."""

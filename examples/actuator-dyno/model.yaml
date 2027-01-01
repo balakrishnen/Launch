@@ -2,8 +2,9 @@ meta:
   name: DX-500 actuator dynamometer cell
   version: Commissioning
   method: OOSEM
-  description: 'Rotary dynamometer test cell for humanoid robot actuators: load motor, inline torque transducers, torsionally stiff shaft line, modular quick-change DUT fixtures, thermal enclosure, containment
-    guarding and safety PLC. Tests torque, speed, thermal, durability, back-drive, efficiency and failure. Fictional.'
+  description: 'Rotary dynamometer test cell for humanoid robot actuators: load motor, inline torque transducers, torsionally
+    stiff shaft line, modular quick-change DUT fixtures, thermal enclosure, containment guarding and safety PLC. Tests torque,
+    speed, thermal, durability, back-drive, efficiency and failure. Fictional.'
   system: P-DX
   stage: Development
   company: Kinetra Robotics test lab (fictional)
@@ -13,7 +14,8 @@ meta:
       lo: 80
       mode: 140
       hi: 150
-      basis: 'Disc-pack coupling torsional stiffness: catalog value is for new packs at rated torque; lower at small angles and after wear-in'
+      basis: 'Disc-pack coupling torsional stiffness: catalog value is for new packs at rated torque; lower at small angles
+        and after wear-in'
     P-TTX.k_knm_rad:
       dist: normal
       sd_pct: 5
@@ -35,26 +37,32 @@ stakeholders:
     name: Actuator test engineers
     description: Run characterisation, durability and failure tests on RA-S/M/L actuators
     concerns: measurement fidelity, changeover time, automation
+    role: ''
   STK-DES:
     name: Actuator design teams
     description: Need trustworthy torque, efficiency and thermal data to close requirements
     concerns: accuracy, traceability, turnaround
+    role: ''
   STK-LAB:
     name: Lab operations and technicians
     description: Build, maintain and operate the cells 24/7
     concerns: uptime, serviceability, safety
+    role: ''
   STK-EHS:
     name: Environment, health and safety
     description: Approves high-energy rotating equipment in the lab
     concerns: containment, interlocks, risk assessment
+    role: ''
   STK-MFG:
     name: Manufacturing (EoL)
     description: Will copy the cell for end-of-line test
     concerns: cycle time, gauge R&R, cost per stand
+    role: ''
   STK-SW:
     name: Test software and data
     description: Automated sequences, limits, data pipeline
     concerns: operating envelope, synchronised data, APIs
+    role: ''
 moes:
   MOE-01:
     name: Measurement fidelity
@@ -79,50 +87,62 @@ needs:
     stk: STK-DES
     text: Measure peak and continuous torque and speed of every rotary actuator type
     moe: MOE-02
+    program: false
   N-02:
     stk: STK-DES
     text: Measure back-drive torque below 1.5 Nm on the same cell that applies 375 Nm
     moe: MOE-01
+    program: false
   N-03:
     stk: STK-DES
     text: Measure efficiency maps and thermal behaviour at 40 °C
     moe: MOE-01
+    program: false
   N-04:
     stk: STK-TEST
     text: Run torque-bandwidth chirps up to 200 Hz without the stand's own resonance in the data
     moe: MOE-01
+    program: false
   N-05:
     stk: STK-TEST
     text: Run unattended durability for weeks with automatic limits
     moe: MOE-04
+    program: false
   N-06:
     stk: STK-TEST
     text: Swap between actuator types quickly without losing alignment
     moe: MOE-03
+    program: false
   N-07:
     stk: STK-TEST
     text: Apply impact torque and run to failure without hurting anyone or the load machine
     moe: MOE-05
+    program: false
   N-08:
     stk: STK-EHS
     text: Nobody can reach rotating parts while energised
     moe: MOE-05
+    program: false
   N-09:
     stk: STK-LAB
     text: Service bearings, couplings and sensors without re-aligning the whole line
     moe: MOE-04
+    program: false
   N-10:
     stk: STK-SW
     text: Every channel time-aligned and tagged with the unit, fixture and calibration
     moe: MOE-01
+    program: false
   N-11:
     stk: STK-MFG
     text: A design we can copy for end-of-line test
     moe: MOE-06
+    program: false
   N-12:
     stk: STK-TEST
     text: Test the linear ankle and wrist actuators without a second lab cell
     moe: MOE-02
+    program: false
 actors:
   AC-TECH:
     name: Lab technician
@@ -145,6 +165,8 @@ use_cases:
     - N-01
     - N-03
     - N-10
+    includes: []
+    params: {}
   UC-02:
     name: Measure back-drive torque
     actors:
@@ -152,6 +174,8 @@ use_cases:
     - AC-DUT
     needs:
     - N-02
+    includes: []
+    params: {}
   UC-03:
     name: Torque-bandwidth chirp with output locked
     actors:
@@ -159,6 +183,8 @@ use_cases:
     - AC-DUT
     needs:
     - N-04
+    includes: []
+    params: {}
   UC-04:
     name: Unattended durability at 3× speed
     actors:
@@ -166,6 +192,8 @@ use_cases:
     - AC-DUT
     needs:
     - N-05
+    includes: []
+    params: {}
   UC-05:
     name: Impact torque and run-to-failure
     actors:
@@ -173,18 +201,24 @@ use_cases:
     - AC-DUT
     needs:
     - N-07
+    includes: []
+    params: {}
   UC-06:
     name: Change over to another actuator type
     actors:
     - AC-TECH
     needs:
     - N-06
+    includes: []
+    params: {}
   UC-07:
     name: Service and re-align
     actors:
     - AC-TECH
     needs:
     - N-09
+    includes: []
+    params: {}
   UC-08:
     name: Thermal step at 40 °C
     actors:
@@ -192,6 +226,8 @@ use_cases:
     - AC-DUT
     needs:
     - N-03
+    includes: []
+    params: {}
   UC-09:
     name: Test a linear actuator (LA-S, LA-L)
     actors:
@@ -199,6 +235,8 @@ use_cases:
     - AC-DUT
     needs:
     - N-12
+    includes: []
+    params: {}
 regulations:
   REG-12100:
     name: ISO 12100:2010 risk assessment and risk reduction
@@ -253,6 +291,17 @@ requirements:
     regs: []
     uc: []
     attr: load_peak_nm >= 600
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-02:
     type: PERF
     text: The cell shall run the DUT flange from 0 to 40 rad/s (382 rpm) with speed ripple <= 0.5 %.
@@ -264,6 +313,17 @@ requirements:
     regs: []
     uc: []
     attr: speed_rad_s >= 40
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-03:
     type: PERF
     text: Torque shall be measured within ±0.1 % of 500 Nm full scale (±0.5 Nm), traceable to ISO/IEC 17025.
@@ -276,6 +336,17 @@ requirements:
     - REG-17025
     uc: []
     attr: torque_err_nm <= 0.5
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-04:
     type: PERF
     text: Back-drive torque shall be measured from 0.05 to 5 Nm with resolution <= 0.01 Nm and noise <= 0.02 Nm rms.
@@ -287,9 +358,21 @@ requirements:
     regs: []
     uc: []
     attr: low_torque_noise_nm <= 0.02
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-05:
     type: PERF
-    text: The first torsional mode of the shaft line shall be >= 400 Hz (2× the highest chirp frequency) with the heaviest DUT adapter.
+    text: The first torsional mode of the shaft line shall be >= 400 Hz (2× the highest chirp frequency) with the heaviest
+      DUT adapter.
     verify: analysis
     tests:
     - TST-05
@@ -299,8 +382,19 @@ requirements:
     uc: []
     attr: f_tors_hz >= 400
     predict:
-      expr: (1 / (2 * 3.1416)) * ((1000 / (1 / P-CPL.k_knm_rad + 1 / P-TTX.k_knm_rad + 1 / P-SHAFT.k_knm_rad + 1 / P-CPL.k_knm_rad)) * (1 / P-LOAD.j_kgm2 + 1 / P-ADPT.j_kgm2)) ** 0.5
+      expr: (1 / (2 * 3.1416)) * ((1000 / (1 / P-CPL.k_knm_rad + 1 / P-TTX.k_knm_rad + 1 / P-SHAFT.k_knm_rad + 1 / P-CPL.k_knm_rad))
+        * (1 / P-LOAD.j_kgm2 + 1 / P-ADPT.j_kgm2)) ** 0.5
       basis: 'Two-inertia torsional model: load motor and DUT side joined by two couplings, transducer and shaft in series'
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
   R-06:
     type: PERF
     text: Lateral critical speed of the shaft line shall be >= 3× the maximum test speed.
@@ -312,6 +406,17 @@ requirements:
     regs: []
     uc: []
     attr: crit_speed_ratio >= 3
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-07:
     type: PERF
     text: Shaft-line alignment shall be within 0.05 mm parallel and 0.05 mrad angular, held after a changeover.
@@ -324,9 +429,21 @@ requirements:
     regs: []
     uc: []
     attr: misalign_mm <= 0.05
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-08:
     type: PERF
-    text: Efficiency shall be measured within ±0.5 points from electrical power (power analyser) and mechanical power (torque × speed), synchronised.
+    text: Efficiency shall be measured within ±0.5 points from electrical power (power analyser) and mechanical power (torque
+      × speed), synchronised.
     verify: test
     tests:
     - TST-07
@@ -336,6 +453,17 @@ requirements:
     regs: []
     uc: []
     attr: eff_uncert_pts <= 0.5
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-09:
     type: PERF
     text: The thermal enclosure shall hold the DUT ambient at 40 ± 1 °C in still air (< 0.2 m/s at the DUT).
@@ -347,9 +475,21 @@ requirements:
     regs: []
     uc: []
     attr: t_dev_c <= 1
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-10:
     type: PERF
-    text: All channels (torque, speeds, currents, voltages, temperatures, DUT EtherCAT state) shall be sampled at >= 10 kHz on one clock, skew <= 10 µs.
+    text: All channels (torque, speeds, currents, voltages, temperatures, DUT EtherCAT state) shall be sampled at >= 10 kHz
+      on one clock, skew <= 10 µs.
     verify: test
     tests:
     - TST-09
@@ -358,6 +498,17 @@ requirements:
     regs: []
     uc: []
     attr: skew_us <= 10
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-11:
     type: MAINT
     text: Changeover between RA-S, RA-M and RA-L shall take <= 15 min with alignment kept within R-07.
@@ -369,9 +520,21 @@ requirements:
     regs: []
     uc: []
     attr: changeover_min <= 15
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-12:
     type: SAFE
-    text: Guarding shall contain fragments from a failed DUT (gear or flange burst) at the maximum stored energy, per ISO 14120.
+    text: Guarding shall contain fragments from a failed DUT (gear or flange burst) at the maximum stored energy, per ISO
+      14120.
     verify: analysis
     tests:
     - TST-11
@@ -383,9 +546,21 @@ requirements:
     - REG-12100
     uc: []
     attr: containment = pass
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-13:
     type: SAFE
-    text: Guard doors shall be interlocked with guard locking; opening is possible only at safe standstill of both machines; PL d.
+    text: Guard doors shall be interlocked with guard locking; opening is possible only at safe standstill of both machines;
+      PL d.
     verify: test
     tests:
     - TST-12
@@ -397,6 +572,17 @@ requirements:
     - REG-OSHA
     uc: []
     attr: interlock_pl = d
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-14:
     type: SAFE
     text: Emergency stop shall bring both the load machine and the DUT to a stop (category 1) within 300 ms; STO on both drives.
@@ -410,9 +596,21 @@ requirements:
     - REG-13849
     uc: []
     attr: estop_ms <= 300
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-15:
     type: SAFE
-    text: Torque and speed limits per DUT type shall be enforced in the safety PLC (safe speed and a shear-pin or slip clutch for torque), independent of the sequencer.
+    text: Torque and speed limits per DUT type shall be enforced in the safety PLC (safe speed and a shear-pin or slip clutch
+      for torque), independent of the sequencer.
     verify: test
     tests:
     - TST-13
@@ -422,9 +620,21 @@ requirements:
     - REG-13849
     uc: []
     attr: limit_trip = yes
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-16:
     type: SAFE
-    text: Lockout/tagout points shall isolate mains, the regenerative DC bus and DUT 48 V; stored energy discharged in <= 60 s.
+    text: Lockout/tagout points shall isolate mains, the regenerative DC bus and DUT 48 V; stored energy discharged in <=
+      60 s.
     verify: inspection
     tests:
     - TST-14
@@ -435,9 +645,21 @@ requirements:
     - REG-NFPA79
     uc: []
     attr: discharge_s <= 60
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-17:
     type: REL
-    text: Bearings, couplings and the transducer shall survive 2 years of 24/7 durability duty with reversing torque (fatigue safety factor >= 2 on shafts, Goodman).
+    text: Bearings, couplings and the transducer shall survive 2 years of 24/7 durability duty with reversing torque (fatigue
+      safety factor >= 2 on shafts, Goodman).
     verify: analysis
     tests:
     - TST-15
@@ -446,6 +668,17 @@ requirements:
     regs: []
     uc: []
     attr: sf_fatigue >= 2
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-18:
     type: REL
     text: Scheduled availability shall be >= 90 % over a quarter of 24/7 operation.
@@ -457,6 +690,17 @@ requirements:
     regs: []
     uc: []
     attr: availability_pct >= 90
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-19:
     type: PERF
     text: Gauge R&R for peak torque and back-drive torque shall be <= 10 % of tolerance.
@@ -469,9 +713,21 @@ requirements:
     regs: []
     uc: []
     attr: grr_pct <= 10
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-20:
     type: IFACE
-    text: The DUT shall be powered from a bidirectional 48 V, 100 A supply and commanded over EtherCAT by the cell's real-time controller.
+    text: The DUT shall be powered from a bidirectional 48 V, 100 A supply and commanded over EtherCAT by the cell's real-time
+      controller.
     verify: test
     tests:
     - TST-09
@@ -481,6 +737,17 @@ requirements:
     regs: []
     uc: []
     attr: dut_supply_a >= 100
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-21:
     type: PERF
     text: Regenerated load power shall return to the building DC bus; heat into the lab <= 3 kW at full continuous load.
@@ -492,9 +759,21 @@ requirements:
     regs: []
     uc: []
     attr: lab_heat_kw <= 3
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-23:
     type: PERF
-    text: 'A linear load module on the same bedplate and control system shall test LA-S and LA-L: up to 10 kN push/pull, 250 mm/s, force within ±0.1 % of 10 kN.'
+    text: 'A linear load module on the same bedplate and control system shall test LA-S and LA-L: up to 10 kN push/pull, 250
+      mm/s, force within ±0.1 % of 10 kN.'
     verify: test
     tests:
     - TST-20
@@ -503,10 +782,21 @@ requirements:
     regs: []
     uc: []
     attr: lin_force_kn >= 10
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-24:
     type: IFACE
-    text: Modules (load, measurement, DUT fixture, linear load, thermal) shall mount to common datums on the bedplate and share one connector panel and one safety zone, so a module can be added or swapped
-      without re-validating the others.
+    text: Modules (load, measurement, DUT fixture, linear load, thermal) shall mount to common datums on the bedplate and
+      share one connector panel and one safety zone, so a module can be added or swapped without re-validating the others.
     verify: inspection
     tests:
     - TST-21
@@ -516,6 +806,17 @@ requirements:
     regs: []
     uc: []
     attr: module_interfaces = common
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
   R-22:
     type: MFG
     text: The installed cost of one cell shall be <= $420k.
@@ -527,6 +828,17 @@ requirements:
     regs: []
     uc: []
     attr: cell_cost_usd <= 420000
+    attrs: {}
+    parent: null
+    related: []
+    priority: ''
+    status: null
+    owner: ''
+    rev: 1
+    changed: ''
+    reviewed: ''
+    derive: {}
+    predict: {}
 functions:
   F-01:
     name: Apply and absorb load torque
@@ -827,6 +1139,10 @@ parts:
     context: false
     make_buy: make
     owner_team: null
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-BASE:
     name: Cast-iron T-slot bedplate 2000 × 800 × 200 mm
     type: Bedplate
@@ -840,6 +1156,9 @@ parts:
     make_buy: buy
     owner_team: TM-MECH
     supplier: SUP-01
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-ISO:
     name: Air-spring isolation mounts (4), 3 Hz
     type: Isolation mounts
@@ -851,6 +1170,9 @@ parts:
     make_buy: buy
     owner_team: TM-MECH
     supplier: SUP-01
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-LOAD:
     name: 'Load machine: direct-drive torque motor 600 Nm peak, 400 Nm cont., 500 rpm, water-cooled'
     type: Load motor
@@ -864,6 +1186,9 @@ parts:
     make_buy: buy
     owner_team: TM-ELEC
     supplier: SUP-02
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-LDRV:
     name: Regenerative load drive, 4-quadrant, DC-bus return
     type: Load drive
@@ -875,6 +1200,9 @@ parts:
     make_buy: buy
     owner_team: TM-ELEC
     supplier: SUP-02
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-SHAFT:
     name: Intermediate shaft (4340, Ø60 mm, short) with machined flange faces
     type: Shaft
@@ -887,6 +1215,9 @@ parts:
     make_buy: make
     owner_team: TM-MECH
     supplier: SUP-03
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-CPL:
     name: Disc-pack couplings (2), torsionally stiff, 800 Nm
     type: Disc couplings
@@ -899,6 +1230,9 @@ parts:
     make_buy: buy
     owner_team: TM-MECH
     supplier: SUP-04
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-PED:
     name: Bearing pedestal with preloaded angular-contact pair
     type: Pedestal
@@ -910,6 +1244,9 @@ parts:
     make_buy: make
     owner_team: TM-MECH
     supplier: SUP-03
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-TTX:
     name: Inline torque flange 500 Nm, 0.05 % class, speed/angle output
     type: Torque transducer
@@ -923,6 +1260,9 @@ parts:
     make_buy: buy
     owner_team: TM-MEAS
     supplier: SUP-05
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-TTL:
     name: Low-range torque transducer 10 Nm (back-drive module, swaps in)
     type: Low-range transducer
@@ -935,6 +1275,9 @@ parts:
     make_buy: buy
     owner_team: TM-MEAS
     supplier: SUP-05
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-RENC:
     name: Reference encoder 23-bit on the DUT side
     type: Reference encoder
@@ -945,6 +1288,10 @@ parts:
     context: false
     make_buy: buy
     owner_team: TM-MEAS
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-ADPT:
     name: DUT adapter plates (RA-S, RA-M, RA-L) with dowelled flanges
     type: Adapter plates
@@ -957,6 +1304,9 @@ parts:
     make_buy: make
     owner_team: TM-MECH
     supplier: SUP-03
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-KIN:
     name: Kinematic quick-change mount (3-ball/vee, clamped) on an angle plate
     type: Kinematic mount
@@ -968,6 +1318,9 @@ parts:
     make_buy: make
     owner_team: TM-MECH
     supplier: SUP-03
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-LOCK:
     name: Output lock and torque-reaction arm for locked-output tests
     type: Output lock
@@ -979,6 +1332,9 @@ parts:
     make_buy: make
     owner_team: TM-MECH
     supplier: SUP-03
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-SLIP:
     name: Torque-limiting slip clutch set at 1.2× DUT peak (per adapter)
     type: Slip clutch
@@ -990,6 +1346,9 @@ parts:
     make_buy: buy
     owner_team: TM-MECH
     supplier: SUP-04
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-THERM:
     name: Thermal enclosure around the DUT, -10 to 60 °C, low-velocity air
     type: Thermal enclosure
@@ -1001,6 +1360,9 @@ parts:
     make_buy: buy
     owner_team: TM-MECH
     supplier: SUP-06
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-GUARD:
     name: 'Containment guarding: 6 mm steel lower shell, 12 mm polycarbonate doors, guard locking'
     type: Guarding
@@ -1012,6 +1374,9 @@ parts:
     make_buy: make
     owner_team: TM-SAFE
     supplier: SUP-07
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-SPLC:
     name: Safety PLC, door switches with guard locking, e-stops, safe speed monitor
     type: Safety PLC
@@ -1023,6 +1388,9 @@ parts:
     make_buy: buy
     owner_team: TM-SAFE
     supplier: SUP-08
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-CHILL:
     name: Chiller for load motor and enclosure, 8 kW
     type: Chiller
@@ -1034,6 +1402,9 @@ parts:
     make_buy: buy
     owner_team: TM-MECH
     supplier: SUP-06
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-RTC:
     name: Real-time controller, EtherCAT master for load drive and DUT, 10 kHz
     type: Real-time controller
@@ -1045,6 +1416,9 @@ parts:
     make_buy: buy
     owner_team: TM-ELEC
     supplier: SUP-09
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-DAQ:
     name: 'DAQ: strain, thermocouples, analog, all on the controller''s clock'
     type: DAQ
@@ -1056,6 +1430,9 @@ parts:
     make_buy: buy
     owner_team: TM-ELEC
     supplier: SUP-09
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-PA:
     name: Power analyser, 4 channels, 0.05 % basic accuracy
     type: Power analyser
@@ -1066,6 +1443,10 @@ parts:
     context: false
     make_buy: buy
     owner_team: TM-MEAS
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-DUTPS:
     name: Bidirectional DUT supply 0-60 V, ±100 A
     type: DUT supply
@@ -1076,6 +1457,10 @@ parts:
     context: false
     make_buy: buy
     owner_team: TM-ELEC
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-LINMOD:
     name: 'Linear load module: ball-screw load actuator 10 kN, 250 mm/s, inline load cell, linear encoder, on its own sub-plate'
     type: Linear load module
@@ -1088,6 +1473,9 @@ parts:
     make_buy: make
     owner_team: TM-MECH
     supplier: SUP-03
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-PANEL:
     name: Module connector panel (power, EtherCAT, sensors, safety) with coded connectors
     type: Connector panel
@@ -1098,6 +1486,10 @@ parts:
     context: false
     make_buy: make
     owner_team: TM-ELEC
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-SW:
     name: Test sequencer, limits, data pipeline to the test data system
     type: Test software
@@ -1107,6 +1499,10 @@ parts:
     context: false
     make_buy: make
     owner_team: TM-SW
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
   P-DUT:
     name: Actuator under test (RA-S, RA-M, RA-L)
     type: DUT
@@ -1116,6 +1512,10 @@ parts:
     context: true
     make_buy: make
     owner_team: null
+    supplier: null
+    lifecycle: active
+    ppap: {}
+    plm: {}
 nodes: {}
 interfaces:
   IF-01:
@@ -1129,6 +1529,12 @@ interfaces:
     funcs:
     - F-01
     - F-02
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-02:
     name: Coupling 2 → torque flange
     a: P-CPL
@@ -1140,6 +1546,12 @@ interfaces:
     funcs:
     - F-02
     - F-03
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-03:
     name: Shaft line → DUT adapter
     a: P-SHAFT
@@ -1151,6 +1563,12 @@ interfaces:
     funcs:
     - F-02
     - F-06
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-04:
     name: Adapter → actuator output flange
     a: P-ADPT
@@ -1162,6 +1580,12 @@ interfaces:
     kind: mechanical torque
     funcs:
     - F-06
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-05:
     name: Kinematic mount → bedplate
     a: P-KIN
@@ -1174,6 +1598,12 @@ interfaces:
     funcs:
     - F-06
     - F-16
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-06:
     name: Pedestal and load motor → bedplate
     a: P-PED
@@ -1186,6 +1616,12 @@ interfaces:
     funcs:
     - F-16
     - F-02
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-07:
     name: Cell ↔ DUT power and EtherCAT
     a: P-RTC
@@ -1199,6 +1635,12 @@ interfaces:
     funcs:
     - F-09
     - F-13
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-08:
     name: Safety PLC ↔ load drive and DUT
     a: P-SPLC
@@ -1211,6 +1653,12 @@ interfaces:
     funcs:
     - F-13
     - F-14
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-09:
     name: Torque flange → DAQ
     a: P-TTX
@@ -1222,6 +1670,12 @@ interfaces:
     funcs:
     - F-03
     - F-10
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-11:
     name: Linear module sub-plate → bedplate datums
     a: P-LINMOD
@@ -1233,6 +1687,12 @@ interfaces:
     funcs:
     - F-17
     - F-18
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-12:
     name: Modules → connector panel
     a: P-PANEL
@@ -1246,6 +1706,12 @@ interfaces:
     funcs:
     - F-18
     - F-14
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
   IF-10:
     name: Load drive → building DC bus
     a: P-LDRV
@@ -1257,6 +1723,12 @@ interfaces:
     funcs:
     - F-01
     - F-15
+    attrs: {}
+    owner_a: ''
+    owner_b: ''
+    icd: {}
+    pins: []
+    approvals: {}
 scenarios:
   SC-01:
     uc: UC-01
@@ -1272,6 +1744,10 @@ scenarios:
     - F-11
     concurrent:
     - F-15
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-02:
     uc: UC-02
     name: 'Back-drive: fit low-range module, DUT unpowered, slow rotation both ways'
@@ -1281,6 +1757,11 @@ scenarios:
     - F-01
     - F-04
     - F-10
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-03:
     uc: UC-03
     name: 'Bandwidth: lock output, chirp 1-200 Hz on DUT torque command'
@@ -1289,6 +1770,11 @@ scenarios:
     - F-09
     - F-03
     - F-10
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-04:
     uc: UC-04
     name: 'Durability overnight: loop duty profile, limits, auto-stop'
@@ -1301,6 +1787,10 @@ scenarios:
     concurrent:
     - F-15
     - F-08
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-05:
     uc: UC-05
     name: Impact and run-to-failure inside containment
@@ -1310,6 +1800,11 @@ scenarios:
     - F-01
     - F-03
     - F-12
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-06:
     uc: UC-06
     name: 'Changeover: safe standstill, swap adapter on kinematic mount, load limits, alignment check'
@@ -1319,6 +1814,11 @@ scenarios:
     - F-18
     - F-14
     - F-02
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-07:
     uc: UC-07
     name: 'Service: LOTO, replace coupling discs, re-align, re-validate'
@@ -1326,6 +1826,11 @@ scenarios:
     - F-13
     - F-02
     - F-16
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-08:
     uc: UC-08
     name: Thermal step at 40 °C
@@ -1334,6 +1839,11 @@ scenarios:
     - F-09
     - F-01
     - F-10
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
   SC-09:
     uc: UC-09
     name: 'Linear actuator: fit linear module, push/pull force-speed sweep'
@@ -1343,6 +1853,11 @@ scenarios:
     - F-17
     - F-09
     - F-10
+    concurrent: []
+    kind: nominal
+    triggers: []
+    response: ''
+    ends_in: null
 states:
   S-OFF:
     name: De-energised (LOTO possible)
@@ -1418,6 +1933,7 @@ constraints:
     - R-12
     tests:
     - TST-11
+    evaluator: ''
   C-03:
     name: Low-torque noise
     formula: noise = FS × noise_fraction; 500 Nm flange at 0.02 % → 0.1 Nm >> 0.02 Nm
@@ -1428,6 +1944,7 @@ constraints:
     - R-04
     tests:
     - TST-04
+    evaluator: ''
   C-04:
     name: Shaft fatigue (Goodman)
     formula: SF = 1 / (τa/Se + τm/Su) >= 2 at ±400 Nm reversing
@@ -1438,6 +1955,7 @@ constraints:
     - R-17
     tests:
     - TST-15
+    evaluator: ''
 trades:
   TD-00:
     name: 'Cell architecture: one modular cell vs dedicated cells per actuator type vs rotary cell + separate linear rig'
@@ -1509,6 +2027,12 @@ trades:
     status: decided
     decision: Modular cell (rotary line + linear module on one bedplate)
     owner_team: TM-MECH
+    recommendation: ''
+    evidence: {}
+    datum: null
+    rationale: ''
+    decided_by: ''
+    date: ''
   TD-01:
     name: 'Load machine: direct-drive torque motor vs servo motor with gearbox'
     question: Stiffness and fidelity, or cost?
@@ -1563,6 +2087,12 @@ trades:
     status: decided
     decision: Direct-drive torque motor
     owner_team: TM-ELEC
+    recommendation: ''
+    evidence: {}
+    datum: null
+    rationale: ''
+    decided_by: ''
+    date: ''
   TD-02:
     name: 'Back-drive measurement: swap-in 10 Nm transducer vs dual-range flange vs separate bench'
     question: How do we measure 0.05 Nm on a line built for 600 Nm?
@@ -1624,6 +2154,13 @@ trades:
     - P-TTX
     status: open
     owner_team: TM-MEAS
+    recommendation: ''
+    evidence: {}
+    datum: null
+    decision: ''
+    rationale: ''
+    decided_by: ''
+    date: ''
   TD-03:
     name: 'Coupling: disc-pack vs bellows vs rigid with flexure pedestal'
     question: Which coupling gives the torsional stiffness for a 400 Hz first mode while tolerating changeover misalignment?
@@ -1681,11 +2218,21 @@ trades:
     - P-CPL
     status: open
     owner_team: TM-MECH
+    recommendation: ''
+    scores: {}
+    evidence: {}
+    datum: null
+    decision: ''
+    rationale: ''
+    decided_by: ''
+    date: ''
 arch_decisions:
   AD-00:
     title: Modular architecture with common datums
-    decision: Five modules (structure, load, measurement, DUT fixture, linear load) plus thermal and safety; each mounts to bedplate datums and the connector panel
-    rationale: One cell covers five actuator types at a third of the cost of dedicated cells; a module can be upgraded without re-validating the rest
+    decision: Five modules (structure, load, measurement, DUT fixture, linear load) plus thermal and safety; each mounts to
+      bedplate datums and the connector panel
+    rationale: One cell covers five actuator types at a third of the cost of dedicated cells; a module can be upgraded without
+      re-validating the rest
     reqs:
     - R-24
     - R-22
@@ -1694,6 +2241,8 @@ arch_decisions:
     consequences:
     - safety configuration selected by module and adapter ID
     - measurement module ranges chosen per test (TD-02)
+    change_from: ''
+    concerns: []
   AD-01:
     title: Direct-drive load machine
     decision: 600 Nm torque motor on the bedplate, no gearbox
@@ -1702,6 +2251,9 @@ arch_decisions:
     - R-05
     - R-03
     trade: TD-01
+    consequences: []
+    change_from: ''
+    concerns: []
   AD-02:
     title: One modular cell for all rotary types
     decision: Kinematic quick-change mount and dowelled adapters per type; same shaft line
@@ -1712,18 +2264,29 @@ arch_decisions:
     consequences:
     - adapter inertia varies by type
     - limits per type loaded into the safety PLC
+    trade: null
+    change_from: ''
+    concerns: []
   AD-03:
     title: Independent mechanical torque limit
     decision: Slip clutch per adapter at 1.2× DUT peak in addition to software and safety-PLC limits
     rationale: A load-motor fault can apply 600 Nm to a 30 Nm RA-S; software limits are not enough
     reqs:
     - R-15
+    trade: null
+    consequences: []
+    change_from: ''
+    concerns: []
   AD-04:
     title: Containment designed for the DUT, not the load motor
     decision: Steel lower shell around the DUT zone, polycarbonate doors above; load motor outside the containment zone
     rationale: Failure testing is on the DUT; stored energy there sets the guard
     reqs:
     - R-12
+    trade: null
+    consequences: []
+    change_from: ''
+    concerns: []
 tests:
   TST-01:
     name: Load torque capability
@@ -1732,6 +2295,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-02:
     name: Speed range and ripple
     method: 0-40 rad/s sweep with reference encoder
@@ -1739,6 +2308,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-03:
     name: Torque accuracy
     method: Calibration arm with traceable masses, 10 points up and down
@@ -1746,6 +2321,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-MEAS
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-04:
     name: Low-torque noise and resolution
     method: Back-drive module; 60 s at zero and 0.5 Nm
@@ -1753,6 +2334,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-MEAS
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-05:
     name: Shaft-line modal test
     method: Impact hammer and chirp through the load motor; heaviest adapter
@@ -1760,6 +2347,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-06:
     name: Alignment
     method: Laser shaft alignment after install and after changeover
@@ -1767,6 +2360,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-07:
     name: Efficiency uncertainty
     method: GUM budget plus back-to-back check with a reference motor
@@ -1774,6 +2373,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-MEAS
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-08:
     name: Enclosure temperature and air speed
     method: 9-point thermocouple grid and hot-wire anemometer
@@ -1781,6 +2386,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-09:
     name: Channel synchronisation
     method: Common step injected on all channels
@@ -1788,6 +2399,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-10:
     name: Changeover
     method: Three technicians, RA-S to RA-L and back, with alignment check
@@ -1795,6 +2412,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-11:
     name: Containment analysis and witness-plate test
     method: Fragment energy analysis; witness plate at the doors on a deliberate flange burst
@@ -1802,6 +2425,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-SAFE
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-12:
     name: Interlocks and e-stop
     method: Open each door in every state; e-stop timing
@@ -1809,6 +2438,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-SAFE
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-13:
     name: Independent limits
     method: Force over-torque and over-speed with sequencer disabled
@@ -1816,6 +2451,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-SAFE
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-14:
     name: LOTO and stored energy
     method: Procedure walk-through; DC bus discharge time
@@ -1823,6 +2464,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-SAFE
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-15:
     name: Fatigue analysis
     method: Goodman on shaft, key, bolts at ±400 Nm
@@ -1830,6 +2477,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-16:
     name: Availability over a quarter
     method: Log of scheduled vs available hours
@@ -1837,6 +2490,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-17:
     name: Gauge R&R
     method: 10 actuators × 3 operators × 3 repeats, peak and back-drive torque
@@ -1844,6 +2503,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-MEAS
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-18:
     name: Heat into the lab
     method: Chiller and room energy balance at full load
@@ -1851,6 +2516,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-19:
     name: Installed cost
     method: PO totals and install labour
@@ -1858,6 +2529,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-20:
     name: Linear module force and speed
     method: Reference load cell; LA-L at 10 kN push and pull
@@ -1865,6 +2542,12 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
   TST-21:
     name: Module interface audit
     method: Swap each module; check datums, connectors and safety configuration
@@ -1872,11 +2555,20 @@ tests:
     passfail: meets requirement attribute
     status: planned
     owner_team: TM-TEST
+    attrs: {}
+    units: ''
+    kind: test
+    result: ''
+    result_rev: null
+    samples: ''
 gates:
   Commissioning:
     date: '2027-01-26'
     exit: Cell released for actuator characterisation; failure testing only after R-12 is closed
     stage: Development
+    criteria: {}
+    status: planned
+    phase: null
 phases: {}
 deliverables: {}
 fm_assessments:
@@ -1892,6 +2584,12 @@ fm_assessments:
     controls: Containment analysis at max stored energy; steel shell at DUT zone; polycarbonate replacement schedule
     tests:
     - TST-11
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-12-degraded:
     element: F-12
     guide: degraded
@@ -1904,6 +2602,12 @@ fm_assessments:
     controls: Door frame backed on three sides
     tests:
     - TST-11
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-13-loss:
     element: F-13
     guide: loss
@@ -1916,6 +2620,12 @@ fm_assessments:
     controls: Guard locking released only at safe standstill of both machines; PL d
     tests:
     - TST-12
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-13-unintended:
     element: F-13
     guide: unintended
@@ -1928,6 +2638,12 @@ fm_assessments:
     controls: Arming requires operator action outside the guard
     tests:
     - TST-12
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-14-loss:
     element: F-14
     guide: loss
@@ -1940,6 +2656,12 @@ fm_assessments:
     controls: Adapter ID read by the safety PLC; slip clutch per adapter
     tests:
     - TST-13
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-14-degraded:
     element: F-14
     guide: degraded
@@ -1952,6 +2674,12 @@ fm_assessments:
     controls: Clutch slip torque checked monthly
     tests:
     - TST-13
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-02-degraded:
     element: F-02
     guide: degraded
@@ -1964,6 +2692,12 @@ fm_assessments:
     controls: Modal test with each adapter; TD-03
     tests:
     - TST-05
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-02-intermittent:
     element: F-02
     guide: intermittent
@@ -1976,6 +2710,12 @@ fm_assessments:
     controls: Alignment check in the changeover procedure
     tests:
     - TST-06
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-02-loss:
     element: F-02
     guide: loss
@@ -1988,6 +2728,12 @@ fm_assessments:
     controls: Keyless shrink discs; Goodman SF >= 2
     tests:
     - TST-15
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-03-wrong_value:
     element: F-03
     guide: wrong value
@@ -2000,6 +2746,12 @@ fm_assessments:
     controls: Calibration due date blocks arming; flange temperature logged
     tests:
     - TST-03
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-03-loss:
     element: F-03
     guide: loss
@@ -2012,6 +2764,12 @@ fm_assessments:
     controls: Impact tests limited to 600 Nm (120 % FS); overload log
     tests:
     - TST-01
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-04-degraded:
     element: F-04
     guide: degraded
@@ -2024,6 +2782,12 @@ fm_assessments:
     controls: 'TD-02: low-range module'
     tests:
     - TST-04
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-04-loss:
     element: F-04
     guide: loss
@@ -2036,6 +2800,12 @@ fm_assessments:
     controls: Module presence read by the safety PLC; torque limit 8 Nm with module fitted
     tests:
     - TST-13
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-06-degraded:
     element: F-06
     guide: degraded
@@ -2049,6 +2819,12 @@ fm_assessments:
     tests:
     - TST-10
     - TST-06
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-08-wrong_value:
     element: F-08
     guide: wrong value
@@ -2061,6 +2837,12 @@ fm_assessments:
     controls: Diffuser; air speed < 0.2 m/s measured
     tests:
     - TST-08
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-10-wrong_timing:
     element: F-10
     guide: wrong timing
@@ -2073,6 +2855,12 @@ fm_assessments:
     controls: Hardware sync from the real-time controller
     tests:
     - TST-09
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
   FA-F-15-loss:
     element: F-15
     guide: loss
@@ -2085,6 +2873,12 @@ fm_assessments:
     controls: Coolant flow interlock; filter PM
     tests:
     - TST-16
+    ncr: ''
+    actions: []
+    revised: {}
+    history: ''
+    filter: ''
+    char: ''
 teams:
   TM-MECH:
     name: Test stand mechanical design
@@ -2110,6 +2904,10 @@ teams:
     - LC-FIX
     - LC-STRUCT
     - LC-ENV
+    focus: ''
+    unit: null
+    unit_path: []
+    moes: []
   TM-ELEC:
     name: Test stand electrical and controls
     kind: subsystem
@@ -2126,6 +2924,10 @@ teams:
     lcs:
     - LC-LOAD
     - LC-CTRL
+    focus: ''
+    unit: null
+    unit_path: []
+    moes: []
   TM-MEAS:
     name: Measurement and calibration
     kind: functional
@@ -2140,6 +2942,10 @@ teams:
     - P-PA
     moes:
     - MOE-01
+    discipline: ''
+    unit: null
+    unit_path: []
+    lcs: []
   TM-SAFE:
     name: Machine safety
     kind: functional
@@ -2154,6 +2960,9 @@ teams:
     - LC-SAFE
     moes:
     - MOE-05
+    discipline: ''
+    unit: null
+    unit_path: []
   TM-SW:
     name: Test software and data
     kind: subsystem
@@ -2163,6 +2972,11 @@ teams:
     discipline: software
     parts:
     - P-SW
+    focus: ''
+    unit: null
+    unit_path: []
+    lcs: []
+    moes: []
   TM-TEST:
     name: Actuator test engineering (users)
     kind: functional
@@ -2173,6 +2987,11 @@ teams:
     moes:
     - MOE-02
     - MOE-03
+    discipline: ''
+    unit: null
+    unit_path: []
+    parts: []
+    lcs: []
   TM-LAB:
     name: Lab operations
     kind: functional
@@ -2182,6 +3001,11 @@ teams:
     focus: facilities
     moes:
     - MOE-04
+    discipline: ''
+    unit: null
+    unit_path: []
+    parts: []
+    lcs: []
   TM-SC:
     name: Procurement
     kind: functional
@@ -2191,6 +3015,11 @@ teams:
     focus: procurement
     moes:
     - MOE-06
+    discipline: ''
+    unit: null
+    unit_path: []
+    parts: []
+    lcs: []
 process_steps:
   PS-01:
     name: Set and level the bedplate on isolation mounts
@@ -2204,6 +3033,13 @@ process_steps:
     tooling_usd: 0
     controls: Precision level; flatness map
     seq: 10
+    output: null
+    characteristics: []
+    eol_test: null
+    type: ''
+    machine: ''
+    parallel: 1
+    operators: null
   PS-02:
     name: Install load motor and pedestal; rough alignment
     order: 2
@@ -2216,6 +3052,13 @@ process_steps:
     tooling_usd: 0
     controls: Torque-controlled bolts
     seq: 20
+    output: null
+    characteristics: []
+    eol_test: null
+    type: ''
+    machine: ''
+    parallel: 1
+    operators: null
   PS-03:
     name: Install shaft line and transducer; laser alignment; dowel
     order: 3
@@ -2239,6 +3082,12 @@ process_steps:
       control: Procedure
       reaction: Re-shim; re-check
       sc: CC
+    output: null
+    eol_test: null
+    type: ''
+    machine: ''
+    parallel: 1
+    operators: null
   PS-04:
     name: Guarding, safety PLC, validation of safety functions
     order: 4
@@ -2251,6 +3100,13 @@ process_steps:
     tooling_usd: 0
     controls: Safety validation plan per ISO 13849-2
     seq: 40
+    output: null
+    characteristics: []
+    eol_test: null
+    type: ''
+    machine: ''
+    parallel: 1
+    operators: null
   PS-05:
     name: Calibrate torque channels in place
     order: 5
@@ -2263,6 +3119,13 @@ process_steps:
     tooling_usd: 6000
     controls: Traceable calibration arm
     seq: 50
+    output: null
+    characteristics: []
+    eol_test: null
+    type: ''
+    machine: ''
+    parallel: 1
+    operators: null
 suppliers:
   SUP-01:
     name: Bedplate and isolation supplier
@@ -2273,6 +3136,8 @@ suppliers:
     risk: 10-week lead time for cast iron
     owner: TM-SC
     lead_time_d: 70
+    country: ''
+    second_source: null
   SUP-02:
     name: Torque motor and drive maker
     parts:
@@ -2282,6 +3147,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 84
+    country: ''
+    second_source: null
   SUP-03:
     name: Local machine shop
     parts:
@@ -2294,6 +3161,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 21
+    country: ''
+    second_source: null
   SUP-04:
     name: Coupling and clutch distributor
     parts:
@@ -2303,6 +3172,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 28
+    country: ''
+    second_source: null
   SUP-05:
     name: Torque transducer maker
     parts:
@@ -2312,6 +3183,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 42
+    country: ''
+    second_source: null
   SUP-06:
     name: Thermal enclosure and chiller supplier
     parts:
@@ -2321,6 +3194,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 56
+    country: ''
+    second_source: null
   SUP-07:
     name: Guarding fabricator (weldments, polycarbonate)
     parts:
@@ -2329,6 +3204,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 35
+    country: ''
+    second_source: null
   SUP-08:
     name: Safety integrator
     parts:
@@ -2337,6 +3214,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 42
+    country: ''
+    second_source: null
   SUP-09:
     name: Real-time controller and DAQ vendor
     parts:
@@ -2346,6 +3225,8 @@ suppliers:
     risk: ''
     owner: TM-SC
     lead_time_d: 35
+    country: ''
+    second_source: null
 work_items:
   WI-01:
     title: 'First torsional mode 352 Hz vs 400: decide TD-03 (coupling)'
@@ -2357,6 +3238,9 @@ work_items:
     - R-05
     - RUN-05
     - TD-03
+    due: ''
+    gate: null
+    notes: ''
   WI-02:
     title: 'Back-drive noise 0.1 Nm with the 500 Nm flange: decide TD-02'
     owner: TM-MEAS
@@ -2367,6 +3251,9 @@ work_items:
     - R-04
     - RUN-04
     - TD-02
+    due: ''
+    gate: null
+    notes: ''
   WI-03:
     title: 'Changeover 24 min vs 15: pre-aligned adapter cartridges'
     owner: TM-MECH
@@ -2376,6 +3263,9 @@ work_items:
     links:
     - R-11
     - RUN-10
+    due: ''
+    gate: null
+    notes: ''
   WI-04:
     title: Safety PLC reads the adapter ID to load per-type limits
     owner: TM-SAFE
@@ -2385,6 +3275,9 @@ work_items:
     links:
     - R-15
     - FA-F-14-loss
+    due: ''
+    gate: null
+    notes: ''
 findings:
   FD-01:
     title: Catalog coupling stiffness is for rated torque; at chirp amplitudes the measured mode implies about 40 % lower
@@ -2394,6 +3287,9 @@ findings:
     source: RV-01
     owner: TM-MECH
     action: Measure coupling stiffness at small angles; consider bellows or rigid + flexure
+    due: ''
+    gate: null
+    closed: ''
   FD-02:
     title: No independent torque limit when the back-drive module is fitted
     severity: major
@@ -2402,6 +3298,9 @@ findings:
     source: RV-01
     owner: TM-SAFE
     action: Module presence switch to the safety PLC; 8 Nm limit
+    due: ''
+    gate: null
+    closed: ''
   FD-03:
     title: 'Load motor outside containment: confirm its own burst energy is negligible'
     severity: minor
@@ -2409,6 +3308,10 @@ findings:
     element: AD-04
     source: RV-01
     owner: TM-SAFE
+    action: ''
+    due: ''
+    gate: null
+    closed: ''
 handoffs: {}
 field_events: {}
 risks:
@@ -2422,6 +3325,13 @@ risks:
     status: open
     links:
     - R-05
+    category: ''
+    cause: ''
+    consequence: ''
+    response: ''
+    residual_prob: null
+    residual_impact: null
+    review: ''
   RK-02:
     title: Fragment escape during failure testing
     prob: 1
@@ -2432,6 +3342,13 @@ risks:
     status: open
     links:
     - R-12
+    category: ''
+    cause: ''
+    consequence: ''
+    response: ''
+    residual_prob: null
+    residual_impact: null
+    review: ''
   RK-04:
     title: 'Linear module shares the safety zone: rotary limits applied to a linear DUT'
     prob: 2
@@ -2443,6 +3360,13 @@ risks:
     links:
     - R-24
     - R-15
+    category: ''
+    cause: ''
+    consequence: ''
+    response: ''
+    residual_prob: null
+    residual_impact: null
+    review: ''
   RK-03:
     title: Second cell for EoL copies unresolved problems
     prob: 3
@@ -2453,6 +3377,13 @@ risks:
     status: open
     links:
     - R-22
+    category: ''
+    cause: ''
+    consequence: ''
+    response: ''
+    residual_prob: null
+    residual_impact: null
+    review: ''
 reviews:
   RV-01:
     name: Commissioning design review
@@ -2469,6 +3400,7 @@ reviews:
     - FD-02
     - FD-03
     decision: release for characterisation; no failure testing until R-12 is closed
+    notes: ''
 tables: {}
 test_runs:
   RUN-01:
@@ -2477,18 +3409,45 @@ test_runs:
     result: pass
     metrics:
       load_peak_nm: 612
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
   RUN-02:
     test: TST-02
     date: '2027-01-18'
     result: pass
     metrics:
       speed_rad_s: 41.5
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
   RUN-03:
     test: TST-03
     date: '2027-01-19'
     result: pass
     metrics:
       torque_err_nm: 0.31
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
   RUN-04:
     test: TST-04
     date: '2027-01-19'
@@ -2496,6 +3455,14 @@ test_runs:
     metrics:
       low_torque_noise_nm: 0.1
     notes: 500 Nm flange; back-drive module not yet delivered
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    rev: null
+    station: ''
   RUN-05:
     test: TST-05
     date: '2027-01-20'
@@ -2503,6 +3470,14 @@ test_runs:
     metrics:
       f_tors_hz: 352
     notes: RA-L adapter; coupling stiffness lower than catalog at small amplitude
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    rev: null
+    station: ''
   RUN-06:
     test: TST-05
     date: '2027-01-21'
@@ -2510,24 +3485,59 @@ test_runs:
     metrics:
       f_tors_hz: 361
     notes: RA-M adapter
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    rev: null
+    station: ''
   RUN-07:
     test: TST-06
     date: '2027-01-17'
     result: pass
     metrics:
       misalign_mm: 0.03
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
   RUN-08:
     test: TST-09
     date: '2027-01-22'
     result: pass
     metrics:
       skew_us: 4
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
   RUN-09:
     test: TST-12
     date: '2027-01-23'
     result: pass
     metrics:
       estop_ms: 240
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
   RUN-10:
     test: TST-10
     date: '2027-01-24'
@@ -2535,12 +3545,29 @@ test_runs:
     metrics:
       changeover_min: 24
     notes: Alignment check is 11 of the 24 minutes
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    rev: null
+    station: ''
   RUN-11:
     test: TST-08
     date: '2027-01-24'
     result: pass
     metrics:
       t_dev_c: 0.7
+    unit: ''
+    operator: ''
+    data: ''
+    channels: []
+    limits: {}
+    checks: []
+    notes: ''
+    rev: null
+    station: ''
 simulations:
   SIM-01:
     name: Shaft-line torsional and lateral modes
@@ -2558,6 +3585,8 @@ simulations:
     date: '2026-12-08'
     owner_team: TM-MECH
     notes: Used catalog coupling stiffness; measured mode is 352 Hz (FD-01).
+    modelica_model: null
+    file: ''
   SIM-02:
     name: Bedplate and pedestal stiffness under 600 Nm reaction
     tool: Ansys Mechanical
@@ -2569,6 +3598,10 @@ simulations:
     status: done
     date: '2026-12-09'
     owner_team: TM-MECH
+    modelica_model: null
+    inputs: {}
+    file: ''
+    notes: ''
   SIM-03:
     name: Shaft fatigue (Goodman) at ±400 Nm
     tool: Hand calculation + FEA
@@ -2580,6 +3613,49 @@ simulations:
     status: done
     date: '2026-12-10'
     owner_team: TM-MECH
+    modelica_model: null
+    inputs: {}
+    file: ''
+    notes: ''
+  SIM-MM-01:
+    name: Shaft line, generated from SM-01 and cross-checked in OpenModelica
+    tool: OpenModelica v1.27.2-cmake (MSL 4.0.0)
+    modelica_model: MM-01
+    element: F-02
+    inputs: {}
+    outputs:
+      peak_torque_nm: 2.829446
+    requirements: []
+    file: ''
+    status: done
+    date: '2027-01-01'
+    notes: ''
+    owner_team: null
+  SIM-MM-02:
+    name: Thermal enclosure holding the DUT ambient at 40 degC while the DUT duty-cycles
+    tool: OpenModelica v1.27.2-cmake (MSL 4.0.0)
+    modelica_model: MM-02
+    element: P-THERM
+    inputs:
+      Q-C-ENCL: 45000.0
+      Q-G-ENCL: 6.0
+      Q-C-DUT-TH: 7000.0
+      Q-G-DUT-AIR: 8.0
+      Q-P-DUT-LOSS: 250.0
+      Q-Q-HEAT: 800.0
+      Q-Q-COOL: 600.0
+    outputs:
+      t_dev_c: 0.823121
+      t_dut_max_c: 105.76494
+      q_heat_peak_w: 800.0
+      q_cool_peak_w: 412.101269
+    requirements:
+    - R-09
+    file: modelica/DX500Enclosure.mo
+    status: done
+    date: '2027-01-01'
+    notes: 'R-09 t_dev_c 0.8231 <= 1 worst case ''hot lab, heavy duty'': met'
+    owner_team: null
 attachments: {}
 dfx_reviews: {}
 cad_models: {}
@@ -2605,6 +3681,7 @@ cdas:
       kind: test_run
       test: TST-05
       key: f_tors_hz
+    rationale: ''
   CDA-02:
     name: Low-torque noise
     unit: Nm
@@ -2618,6 +3695,7 @@ cdas:
       kind: test_run
       test: TST-04
       key: low_torque_noise_nm
+    rationale: ''
   CDA-03:
     name: Changeover time
     unit: min
@@ -2631,6 +3709,7 @@ cdas:
       kind: test_run
       test: TST-10
       key: changeover_min
+    rationale: ''
 claims: {}
 notes: {}
 program:
@@ -2645,7 +3724,11 @@ quantities:
     unit: kg*m^2
     status: sourced
     source: torque motor catalog, 600 Nm frame
-    aliases: [J_load]
+    aliases:
+    - J_load
+    formula: ''
+    variant: ''
+    note: ''
   Q-J-ADPT:
     name: RA-L adapter plate and DUT output flange inertia
     role: inertia
@@ -2655,6 +3738,10 @@ quantities:
     unit: kg*m^2
     status: assumed
     source: CAD mass properties of the RA-L adapter, estimated
+    formula: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-N-RAL:
     name: RA-L gear reduction
     role: ratio
@@ -2665,6 +3752,9 @@ quantities:
     unit: '1'
     status: sourced
     source: RA-L actuator specification (reference design)
+    formula: ''
+    aliases: []
+    note: ''
   Q-W-ROTOR:
     name: RA-L motor rotor speed at 40 rad/s output
     kind: speed
@@ -2673,6 +3763,11 @@ quantities:
     formula: Q-W-OUT * Q-N-RAL
     value: 600
     unit: rad/s
+    role: ''
+    status: assumed
+    source: ''
+    aliases: []
+    note: ''
   Q-W-OUT:
     name: Highest output speed
     kind: speed
@@ -2681,6 +3776,11 @@ quantities:
     unit: rad/s
     status: sourced
     source: R-02
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-E-ROTOR:
     name: RA-L rotor stored energy at full speed
     kind: energy
@@ -2690,6 +3790,10 @@ quantities:
     unit: J
     status: assumed
     source: containment energy budget (design paper, section 8)
+    formula: ''
+    role: ''
+    aliases: []
+    note: ''
   Q-J-ROTOR:
     name: RA-L motor rotor inertia
     role: rotor_inertia
@@ -2698,7 +3802,12 @@ quantities:
     variant: RA-L
     formula: 2 * Q-E-ROTOR / Q-W-ROTOR^2
     unit: kg*m^2
-    aliases: [J_rotor]
+    aliases:
+    - J_rotor
+    value: null
+    status: assumed
+    source: ''
+    note: ''
   Q-J-DUT:
     name: DUT-side inertia at the shaft-line flange (adapter plus reflected rotor)
     kind: inertia
@@ -2706,8 +3815,13 @@ quantities:
     variant: RA-L
     formula: Q-J-ADPT + Q-J-ROTOR * Q-N-RAL^2
     unit: kg*m^2
-    aliases: [J_dut]
+    aliases:
+    - J_dut
     note: rigid-gearbox bound; a compliant gearbox splits this into two modes
+    value: null
+    role: ''
+    status: assumed
+    source: ''
   Q-T-PEAK-RAL:
     name: RA-L peak output torque
     kind: torque
@@ -2717,6 +3831,10 @@ quantities:
     unit: Nm
     status: sourced
     source: actuator family sizing basis
+    formula: ''
+    role: ''
+    aliases: []
+    note: ''
   Q-T-IMPACT-RAL:
     name: RA-L impact test torque
     kind: torque_demand
@@ -2726,6 +3844,10 @@ quantities:
     unit: Nm
     status: sourced
     source: UC-05 impact and run-to-failure
+    formula: ''
+    role: ''
+    aliases: []
+    note: ''
   Q-T-SLIP:
     name: Slip clutch setting for the RA-L
     kind: torque_limit
@@ -2734,6 +3856,11 @@ quantities:
     formula: 1.2 * Q-T-PEAK-RAL
     unit: Nm
     source: AD-03 (1.2 x DUT peak)
+    value: null
+    role: ''
+    status: assumed
+    aliases: []
+    note: ''
   Q-M-FRAG:
     name: Containment design fragment mass
     kind: mass
@@ -2742,6 +3869,11 @@ quantities:
     unit: g
     status: assumed
     source: containment basis
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-V-FRAG:
     name: Containment design fragment speed
     kind: speed
@@ -2750,6 +3882,11 @@ quantities:
     unit: m/s
     status: assumed
     source: containment basis
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-E-FRAG:
     name: Containment design energy
     kind: energy
@@ -2758,6 +3895,11 @@ quantities:
     value: 250
     unit: J
     source: R-12 containment basis
+    role: ''
+    status: assumed
+    aliases: []
+    variant: ''
+    note: ''
   Q-V-DUT:
     name: DUT supply voltage
     kind: voltage
@@ -2766,6 +3908,11 @@ quantities:
     unit: V
     status: sourced
     source: R-20
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-I-DUT:
     name: DUT supply current
     kind: current
@@ -2774,6 +3921,11 @@ quantities:
     unit: A
     status: sourced
     source: R-20
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-J-CPL:
     name: Disc-pack coupling inertia, each
     kind: inertia
@@ -2783,6 +3935,10 @@ quantities:
     unit: kg*m^2
     status: sourced
     source: coupling catalog, 800 Nm size
+    formula: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-K-CPL:
     name: Disc-pack coupling torsional stiffness, each
     kind: stiffness
@@ -2792,7 +3948,11 @@ quantities:
     unit: Nm/rad
     status: sourced
     source: coupling catalog at rated torque (FD-01 says lower at chirp amplitudes)
-    aliases: [k_cpl]
+    aliases:
+    - k_cpl
+    formula: ''
+    variant: ''
+    note: ''
   Q-G-STEEL:
     name: Shear modulus of 4340 steel
     kind: modulus
@@ -2800,6 +3960,12 @@ quantities:
     unit: GPa
     status: sourced
     source: handbook
+    formula: ''
+    of: null
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-D-SHAFT:
     name: Intermediate shaft diameter
     kind: length
@@ -2808,6 +3974,11 @@ quantities:
     unit: mm
     status: sourced
     source: P-SHAFT drawing
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-L-SHAFT:
     name: Intermediate shaft free length between the coupling hubs
     kind: length
@@ -2816,6 +3987,11 @@ quantities:
     unit: mm
     status: sourced
     source: P-SHAFT drawing
+    formula: ''
+    role: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-K-SHAFT:
     name: Intermediate shaft torsional stiffness
     kind: stiffness
@@ -2824,7 +4000,12 @@ quantities:
     formula: Q-G-STEEL * pi * Q-D-SHAFT^4 / (32 * Q-L-SHAFT)
     value: 600000
     unit: Nm/rad
-    aliases: [k_shaft]
+    aliases:
+    - k_shaft
+    status: assumed
+    source: ''
+    variant: ''
+    note: ''
   Q-K-TTX:
     name: Torque flange torsional stiffness
     kind: stiffness
@@ -2834,7 +4015,11 @@ quantities:
     unit: Nm/rad
     status: assumed
     source: design paper assumption, to be confirmed on the flange datasheet
-    aliases: [k_ttx]
+    aliases:
+    - k_ttx
+    formula: ''
+    variant: ''
+    note: ''
   Q-J-TTX:
     name: Torque flange rotor inertia
     kind: inertia
@@ -2844,6 +4029,10 @@ quantities:
     unit: kg*m^2
     status: assumed
     source: estimated from flange mass
+    formula: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-J-SLIP:
     name: Slip clutch inertia
     kind: inertia
@@ -2853,6 +4042,10 @@ quantities:
     unit: kg*m^2
     status: assumed
     source: estimated from clutch mass
+    formula: ''
+    aliases: []
+    variant: ''
+    note: ''
   Q-K-GEAR:
     name: RA-L gearbox torsional stiffness at the output
     kind: stiffness
@@ -2863,16 +4056,119 @@ quantities:
     unit: Nm/rad
     status: assumed
     source: typical for a strain-wave or planetary gearbox of this size; range 30 to 200 kNm/rad until the actuator team confirms
+    formula: ''
+    aliases: []
+    note: ''
+  Q-C-ENCL:
+    name: Heat capacity seen by the enclosure air (air, fixture, liner)
+    kind: heat_capacity
+    of: P-THERM
+    value: 45000
+    unit: J/K
+    status: assumed
+    note: 40 kg steel fixture (18 kJ/K), aluminium liner and plates (~20 kJ/K), air and margin
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    variant: ''
+  Q-G-ENCL:
+    name: Enclosure wall and leakage conductance to the lab
+    kind: thermal_conductance
+    of: P-THERM
+    value: 6
+    unit: W/K
+    status: assumed
+    note: about 3 m2 of 50 mm insulated panel plus door-seal leakage
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    variant: ''
+  Q-C-DUT-TH:
+    name: DUT housing heat capacity
+    kind: heat_capacity
+    of: P-DUT
+    variant: RA-L
+    value: 7000
+    unit: J/K
+    status: assumed
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    note: ''
+  Q-G-DUT-AIR:
+    name: DUT housing to air and fixture conductance (still air)
+    kind: thermal_conductance
+    of: P-DUT
+    value: 8
+    unit: W/K
+    status: assumed
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    variant: ''
+    note: ''
+  Q-P-DUT-LOSS:
+    name: DUT losses at continuous duty
+    kind: power
+    of: P-DUT
+    variant: RA-L
+    value: 250
+    unit: W
+    status: assumed
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    note: ''
+  Q-Q-HEAT:
+    name: Enclosure heater capacity
+    kind: power
+    of: P-THERM
+    value: 800
+    unit: W
+    status: assumed
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    variant: ''
+    note: ''
+  Q-Q-COOL:
+    name: Enclosure chilled-water coil capacity
+    kind: power
+    of: P-CHILL
+    value: 600
+    unit: W
+    status: assumed
+    formula: ''
+    role: ''
+    source: ''
+    aliases: []
+    variant: ''
+    note: ''
 system_models:
   SM-01:
     name: Shaft-line torsional model with the RA-L
     domain: rotational
-    chain: [P-LOAD, P-CPL, P-SHAFT, P-CPL, P-TTX, P-SLIP, P-ADPT, P-DUT]
+    chain:
+    - P-LOAD
+    - P-CPL
+    - P-SHAFT
+    - P-CPL
+    - P-TTX
+    - P-SLIP
+    - P-ADPT
+    - P-DUT
     sensor: P-TTX
     input: P-DUT
     damping: 0.02
     checks:
-      - {req: R-05, metric: lowest_stand_mode_hz}
+    - req: R-05
+      metric: lowest_stand_mode_hz
 design_spaces:
   DS-01:
     name: Shaft-line stiffness and alignment
@@ -2880,29 +4176,83 @@ design_spaces:
     variables:
       coupling:
         options:
-          disc-pack: {set: {Q-K-CPL: 140000, Q-J-CPL: 0.004}, cost_usd: 3800, misalign_mm: 0.30}
-          bellows: {set: {Q-K-CPL: 320000, Q-J-CPL: 0.003}, cost_usd: 5200, misalign_mm: 0.15}
-          rigid-flexure: {set: {Q-K-CPL: 1200000, Q-J-CPL: 0.005}, cost_usd: 8400, misalign_mm: 0.05}
-          direct-flange: {set: {Q-K-CPL: 10000000000, Q-J-CPL: 0.001}, cost_usd: 12000, misalign_mm: 0.01}
+          disc-pack:
+            set:
+              Q-K-CPL: 140000
+              Q-J-CPL: 0.004
+            cost_usd: 3800
+            misalign_mm: 0.3
+          bellows:
+            set:
+              Q-K-CPL: 320000
+              Q-J-CPL: 0.003
+            cost_usd: 5200
+            misalign_mm: 0.15
+          rigid-flexure:
+            set:
+              Q-K-CPL: 1200000
+              Q-J-CPL: 0.005
+            cost_usd: 8400
+            misalign_mm: 0.05
+          direct-flange:
+            set:
+              Q-K-CPL: 10000000000
+              Q-J-CPL: 0.001
+            cost_usd: 12000
+            misalign_mm: 0.01
       shaft_d:
         options:
-          '60': {set: {Q-D-SHAFT: 60}, cost_usd: 3200}
-          '70': {set: {Q-D-SHAFT: 70}, cost_usd: 3700}
-          '80': {set: {Q-D-SHAFT: 80}, cost_usd: 4600}
-          '90': {set: {Q-D-SHAFT: 90}, cost_usd: 5800}
-      shaft_L: {quantity: Q-L-SHAFT, values: [170, 250, 316]}
+          '60':
+            set:
+              Q-D-SHAFT: 60
+            cost_usd: 3200
+          '70':
+            set:
+              Q-D-SHAFT: 70
+            cost_usd: 3700
+          '80':
+            set:
+              Q-D-SHAFT: 80
+            cost_usd: 4600
+          '90':
+            set:
+              Q-D-SHAFT: 90
+            cost_usd: 5800
+      shaft_L:
+        quantity: Q-L-SHAFT
+        values:
+        - 170
+        - 250
+        - 316
       flange:
         options:
-          standard: {set: {Q-K-TTX: 800000}, cost_usd: 18500}
-          high-stiffness: {set: {Q-K-TTX: 1500000}, cost_usd: 24000}
+          standard:
+            set:
+              Q-K-TTX: 800000
+            cost_usd: 18500
+          high-stiffness:
+            set:
+              Q-K-TTX: 1500000
+            cost_usd: 24000
     uncertain:
-      Q-K-GEAR: [30000, 80000, 200000]
+      Q-K-GEAR:
+      - 30000
+      - 80000
+      - 200000
     objectives:
-      - {metric: cost_usd, sense: min}
-      - {metric: lowest_stand_mode_hz, sense: max}
-      - {metric: misalign_mm, sense: max, agg: min}
-    constraints: [R-05]
-    weights: {cost_usd: 0.35, lowest_stand_mode_hz: 0.25, misalign_mm: 0.4}
+    - metric: cost_usd
+      sense: min
+    - metric: lowest_stand_mode_hz
+      sense: max
+    - metric: misalign_mm
+      sense: max
+      agg: min
+    constraints:
+    - R-05
+    weights:
+      cost_usd: 0.35
+      lowest_stand_mode_hz: 0.25
+      misalign_mm: 0.4
 experiments:
   EX-01:
     name: Robust shaft line against gearbox and adapter variation
@@ -2911,15 +4261,45 @@ experiments:
     design: fractional
     resolution: 4
     factors:
-      coupling_k: {quantity: Q-K-CPL, levels: [140000, 1200000]}
-      shaft_d: {quantity: Q-D-SHAFT, levels: [60, 90]}
-      flange_k: {quantity: Q-K-TTX, levels: [800000, 1500000]}
-      shaft_L: {quantity: Q-L-SHAFT, levels: [170, 316]}
+      coupling_k:
+        quantity: Q-K-CPL
+        levels:
+        - 140000
+        - 1200000
+      shaft_d:
+        quantity: Q-D-SHAFT
+        levels:
+        - 60
+        - 90
+      flange_k:
+        quantity: Q-K-TTX
+        levels:
+        - 800000
+        - 1500000
+      shaft_L:
+        quantity: Q-L-SHAFT
+        levels:
+        - 170
+        - 316
     noise:
-      gear_k: {quantity: Q-K-GEAR, levels: [30000, 200000]}
-      adapter_J: {quantity: Q-J-ADPT, levels: [0.006, 0.012]}
+      gear_k:
+        quantity: Q-K-GEAR
+        levels:
+        - 30000
+        - 200000
+      adapter_J:
+        quantity: Q-J-ADPT
+        levels:
+        - 0.006
+        - 0.012
     responses:
-      - {metric: lowest_stand_mode_hz, goal: larger}
+    - metric: lowest_stand_mode_hz
+      goal: larger
+    center: 3
+    runs: null
+    seed: 1
+    results: []
+    test: null
   EX-02:
     name: Response surface of the stand mode over shaft diameter and coupling stiffness
     purpose: rsm
@@ -2927,10 +4307,92 @@ experiments:
     design: ccd
     center: 1
     factors:
-      shaft_d: {quantity: Q-D-SHAFT, levels: [60, 90]}
-      coupling_k: {quantity: Q-K-CPL, levels: [140000, 1200000]}
+      shaft_d:
+        quantity: Q-D-SHAFT
+        levels:
+        - 60
+        - 90
+      coupling_k:
+        quantity: Q-K-CPL
+        levels:
+        - 140000
+        - 1200000
     responses:
-      - {metric: lowest_stand_mode_hz, goal: larger}
+    - metric: lowest_stand_mode_hz
+      goal: larger
+    resolution: 4
+    runs: null
+    seed: 1
+    noise: {}
+    results: []
+    test: null
+modelica_models:
+  MM-01:
+    name: Shaft line, generated from SM-01 and cross-checked in OpenModelica
+    system_model: SM-01
+    experiment:
+      stop: 2
+    outputs:
+      peak_torque_nm:
+        var: torqueSensor.tau
+        agg: max_abs
+    element: F-02
+    file: ''
+    source: ''
+    model: ''
+    parameters: {}
+    cases: {}
+    checks: []
+    plot: []
+    hold_c: 50000
+    record: null
+  MM-02:
+    name: Thermal enclosure holding the DUT ambient at 40 degC while the DUT duty-cycles
+    file: modelica/DX500Enclosure.mo
+    element: P-THERM
+    parameters:
+      C_air: Q-C-ENCL
+      G_wall: Q-G-ENCL
+      C_dut: Q-C-DUT-TH
+      G_dut: Q-G-DUT-AIR
+      P_loss: Q-P-DUT-LOSS
+      Q_heat_max: Q-Q-HEAT
+      Q_cool_max: Q-Q-COOL
+    cases:
+      nominal: {}
+      hot lab:
+        T_lab_degC: 28
+      cold lab:
+        T_lab_degC: 16
+      hot lab, heavy duty:
+        T_lab_degC: 28
+        P_loss: 900
+    outputs:
+      t_dev_c:
+        var: T_air_degC
+        agg: max_abs_dev
+        ref: 40
+        after: 3000
+      t_dut_max_c:
+        var: T_dut_degC
+        agg: max
+      q_heat_peak_w:
+        var: Q_conditioner
+        agg: max
+      q_cool_peak_w:
+        var: Q_conditioner
+        agg: max
+        scale: -1
+    checks:
+    - req: R-09
+      metric: t_dev_c
+    system_model: null
+    source: ''
+    model: ''
+    experiment: {}
+    plot: []
+    hold_c: 50000
+    record: null
 stacks:
   TS-01:
     name: Parallel offset of the DUT output axis to the shaft line after a changeover
@@ -2938,25 +4400,72 @@ stacks:
     unit: mm
     absolute: true
     contributors:
-    - {name: Adapter plate pilot on the torque flange, H7/h6 on diameter 100 (half the 0 to 57 um clearance), nominal: 0, tol: 0.0143, dist: uniform, part: P-ADPT}
-    - {name: DUT output pilot in the adapter, H7/h6 on diameter 80 (half the 0 to 49 um clearance), nominal: 0, tol: 0.0123, dist: uniform, part: P-ADPT}
-    - {name: Kinematic mount repeatability (ball-groove), nominal: 0, tol: 0.005, dist: normal, part: P-KIN}
-    - {name: Fixture locator squareness projected to the flange, nominal: 0, tol: 0.008, dist: normal, part: P-KIN}
-    - {name: Pedestal bearing radial runout, nominal: 0, tol: 0.005, dist: normal, part: P-PED}
-    - {name: Torque flange rotor runout (datasheet), nominal: 0, tol: 0.006, dist: normal, part: P-TTX}
+    - name: Adapter plate pilot on the torque flange
+      H7/h6 on diameter 100 (half the 0 to 57 um clearance): null
+      nominal: 0
+      tol: 0.0143
+      dist: uniform
+      part: P-ADPT
+    - name: DUT output pilot in the adapter
+      H7/h6 on diameter 80 (half the 0 to 49 um clearance): null
+      nominal: 0
+      tol: 0.0123
+      dist: uniform
+      part: P-ADPT
+    - name: Kinematic mount repeatability (ball-groove)
+      nominal: 0
+      tol: 0.005
+      dist: normal
+      part: P-KIN
+    - name: Fixture locator squareness projected to the flange
+      nominal: 0
+      tol: 0.008
+      dist: normal
+      part: P-KIN
+    - name: Pedestal bearing radial runout
+      nominal: 0
+      tol: 0.005
+      dist: normal
+      part: P-PED
+    - name: Torque flange rotor runout (datasheet)
+      nominal: 0
+      tol: 0.006
+      dist: normal
+      part: P-TTX
     capability: 1.33
+    limit: null
+    lower: null
+    note: ''
 life_data:
   LD-01:
     name: Bellows coupling, reversing torque endurance, accelerated at 600 Nm against 400 Nm in use
     item: P-CPL
     unit: h
     source: illustrative bench data; replace with the supplier's endurance report or TST-15 results
-    failures: [2150, 2900, 3400, 3950]
-    suspensions: [4500, 4500, 4500, 4500]
+    failures:
+    - 2150
+    - 2900
+    - 3400
+    - 3950
+    suspensions:
+    - 4500
+    - 4500
+    - 4500
+    - 4500
     req: R-17
-    target: {reliability: 0.9, mission: 17520, confidence: 0.9}
-    acceleration: {model: inverse_power, s_test: 600, s_use: 400, n: 6}
-    demo: {beta: 2.5, test_length: 1.5, failures_allowed: 0}
+    target:
+      reliability: 0.9
+      mission: 17520
+      confidence: 0.9
+    acceleration:
+      model: inverse_power
+      s_test: 600
+      s_use: 400
+      n: 6
+    demo:
+      beta: 2.5
+      test_length: 1.5
+      failures_allowed: 0
 msa_studies:
   MSA-01:
     name: Peak torque gauge R&R, 10 actuators x 3 operators x 3 repeats
@@ -2968,35 +4477,126 @@ msa_studies:
     source: illustrative readings; replace with the TST-17 study
     data:
       A:
-        U01: [247.34, 247.8, 247.73]
-        U02: [262.55, 263.48, 263.06]
-        U03: [242.8, 242.87, 243.33]
-        U04: [236.91, 236.55, 237.23]
-        U05: [244.35, 244.01, 244.19]
-        U06: [256.48, 256.0, 256.25]
-        U07: [257.8, 258.33, 258.64]
-        U08: [250.71, 251.27, 250.75]
-        U09: [244.29, 244.17, 243.93]
-        U10: [262.3, 262.06, 262.59]
+        U01:
+        - 247.34
+        - 247.8
+        - 247.73
+        U02:
+        - 262.55
+        - 263.48
+        - 263.06
+        U03:
+        - 242.8
+        - 242.87
+        - 243.33
+        U04:
+        - 236.91
+        - 236.55
+        - 237.23
+        U05:
+        - 244.35
+        - 244.01
+        - 244.19
+        U06:
+        - 256.48
+        - 256.0
+        - 256.25
+        U07:
+        - 257.8
+        - 258.33
+        - 258.64
+        U08:
+        - 250.71
+        - 251.27
+        - 250.75
+        U09:
+        - 244.29
+        - 244.17
+        - 243.93
+        U10:
+        - 262.3
+        - 262.06
+        - 262.59
       B:
-        U01: [247.81, 248.21, 247.28]
-        U02: [263.34, 262.93, 263.1]
-        U03: [243.33, 243.94, 243.88]
-        U04: [237.36, 237.07, 236.16]
-        U05: [244.69, 244.48, 244.45]
-        U06: [256.88, 257.14, 256.82]
-        U07: [258.45, 258.34, 258.74]
-        U08: [251.73, 251.53, 251.5]
-        U09: [244.37, 244.1, 244.86]
-        U10: [262.88, 262.03, 262.42]
+        U01:
+        - 247.81
+        - 248.21
+        - 247.28
+        U02:
+        - 263.34
+        - 262.93
+        - 263.1
+        U03:
+        - 243.33
+        - 243.94
+        - 243.88
+        U04:
+        - 237.36
+        - 237.07
+        - 236.16
+        U05:
+        - 244.69
+        - 244.48
+        - 244.45
+        U06:
+        - 256.88
+        - 257.14
+        - 256.82
+        U07:
+        - 258.45
+        - 258.34
+        - 258.74
+        U08:
+        - 251.73
+        - 251.53
+        - 251.5
+        U09:
+        - 244.37
+        - 244.1
+        - 244.86
+        U10:
+        - 262.88
+        - 262.03
+        - 262.42
       C:
-        U01: [247.84, 247.87, 247.27]
-        U02: [263.44, 263.15, 262.99]
-        U03: [243.05, 242.61, 243.38]
-        U04: [237.3, 237.0, 236.3]
-        U05: [244.59, 243.96, 243.43]
-        U06: [256.54, 255.48, 256.47]
-        U07: [258.66, 258.67, 259.26]
-        U08: [251.28, 250.7, 251.26]
-        U09: [244.47, 244.03, 243.62]
-        U10: [262.24, 262.13, 262.23]
+        U01:
+        - 247.84
+        - 247.87
+        - 247.27
+        U02:
+        - 263.44
+        - 263.15
+        - 262.99
+        U03:
+        - 243.05
+        - 242.61
+        - 243.38
+        U04:
+        - 237.3
+        - 237.0
+        - 236.3
+        U05:
+        - 244.59
+        - 243.96
+        - 243.43
+        U06:
+        - 256.54
+        - 255.48
+        - 256.47
+        U07:
+        - 258.66
+        - 258.67
+        - 259.26
+        U08:
+        - 251.28
+        - 250.7
+        - 251.26
+        U09:
+        - 244.47
+        - 244.03
+        - 243.62
+        U10:
+        - 262.24
+        - 262.13
+        - 262.23
+fault_trees: {}

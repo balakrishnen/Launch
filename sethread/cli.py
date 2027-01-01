@@ -7,6 +7,7 @@
   sethread sysmodel [dir] [--id SM-01] [--modelica out.mo] [--run]   natural modes, checks; Modelica export
   sethread explore [dir] [--id DS-01] [--json]   design-space exploration: feasible set, Pareto, pick, requirement cost
   sethread doe [dir] [--id EX-01] [--json]       designed experiments: run matrix, effects, surface, robust settings
+  sethread modelica [dir] [--id MM-02] [--record] [--status] [--json]   run Modelica models in OpenModelica, check, record
   sethread stack [dir] [--id TS-01] [--json]     tolerance stacks: worst case, RSS, Monte Carlo yield and Cpk
   sethread life [dir] [--id LD-01] [--json]      Weibull life analysis and reliability demonstration plan
   sethread grr [dir] [--id MSA-01] [--json]      gauge R&R by ANOVA
@@ -29,7 +30,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"correctness","sysmodel","explore","doe","stack","life","grr","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"correctness","sysmodel","modelica","explore","doe","stack","life","grr","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -79,9 +80,13 @@ def cmd_sysmodel(a):
             txt = MO.generate(m, smid)
             open(a.modelica, "w").write(txt)
             print(f"  wrote {a.modelica}")
-            if a.run:
-                name = txt.split("model ", 1)[1].split()[0]
-                print("  " + json.dumps({k: v for k, v in MO.run(txt, name).items() if k != "log"}))
+        if a.run:
+            x = MO.crosscheck(m, smid, _store(a.dir).root)
+            if not x["ok"]:
+                print("  OpenModelica: " + "; ".join(x["errors"])); continue
+            print(f"  OpenModelica linearization ({x['n_states']} states): " + ("agrees" if x["agree"] else "DISAGREES") + f" within {x['tolerance']:.0%}")
+            for r in x["modes"]:
+                print(f"    {r['launch_hz']:9.2f} Hz Launch  {r['omc_hz'] or float('nan'):9.2f} Hz omc  {(r['diff'] or 0):+.2e}")
 
 def cmd_explore(a):
     from . import dse
@@ -120,6 +125,34 @@ def cmd_doe(a):
                 print(f"  predicted S/N {x['robust']['predicted_sn']:.2f} dB" + (f"; confirmation S/N {x['confirmation']['sn']:.2f} dB, worst {x['confirmation']['worst']:.4g}" if x.get('confirmation') else ""))
             if "surface" in x:
                 print(f"  surface R2 {x['surface']['r2']:.3f}, best {x['surface']['best_actual']} -> {x['surface']['best_predicted']:.4g}")
+
+def cmd_modelica(a):
+    from . import modelica as MO
+    if a.status:
+        print(json.dumps(MO.status(), indent=1)); return
+    st = _store(a.dir); m = st.load()
+    ids = [a.id] if a.id else list(m.get("modelica_models") or {})
+    bad = False
+    for mmid in ids:
+        r = MO.simulate(m, mmid, st.root)
+        if a.json:
+            print(json.dumps({k: v for k, v in r.items() if k != "cases"} | {"cases": {c: {k: v for k, v in x.items() if k not in ("t", "series")} for c, x in r.get("cases", {}).items()}}, indent=1, default=float)); continue
+        print(f"{mmid} {m['modelica_models'][mmid].get('name', '')}")
+        if not r["ok"] and r.get("stage") == "build":
+            print("  build failed: " + "; ".join(r["errors"])); bad = True; continue
+        print(f"  {r['tool']}, model {r['model']}")
+        for c, x in r["cases"].items():
+            print(f"  case {c:22} " + ("  ".join(f"{k} {v:.4g}" for k, v in x["metrics"].items()) if x.get("ok") else "FAILED"))
+        for c in r["checks"]:
+            print(f"  {c['req']}: {c['metric']} {c['value']:.4g} {c['op']} {c['limit']:g} in the worst case ({c['worst_case']}): {'met' if c['met'] else 'NOT MET'}")
+            bad |= not c["met"]
+        if a.record:
+            from .store import Patch, Op
+            p = Patch(ops=[Op(**o) for o in MO.record_ops(m, mmid, r)], author="cli", rationale=f"Record {mmid} run ({r['tool']})", sources=["openmodelica"])
+            st.stage(p); st.approve(p.id, approver="cli"); m = st.load()
+            print(f"  recorded as {p.ops[0].id}")
+    if bad:
+        sys.exit(1)
 
 def _robust_cmd(modname, kind):
     def run(a):
@@ -263,6 +296,7 @@ def main(argv=None):
     s = sp.add_parser("sysmodel"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--modelica"); s.add_argument("--run", action="store_true"); s.set_defaults(f=cmd_sysmodel)
     s = sp.add_parser("explore"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_explore)
     s = sp.add_parser("doe"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doe)
+    s = sp.add_parser("modelica"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--record", action="store_true"); s.add_argument("--status", action="store_true"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_modelica)
     for name, modname, kind in (("stack", "tolerance", "stacks"), ("life", "reliability", "life_data"), ("grr", "msa", "msa_studies")):
         s = sp.add_parser(name); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=_robust_cmd(modname, kind))
     s = sp.add_parser("derive"); s.add_argument("dir"); s.add_argument("what", choices=["fmea", "vm", "cert", "disc", "gaps", "trace", "screened", "unassessed"]); s.set_defaults(f=cmd_derive)

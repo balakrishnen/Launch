@@ -27,6 +27,7 @@ Rules, each written from a real failure (the DX-500 review):
   literals       constraint inputs typed as bare numbers, with no quantity behind them
   sysmodel       system-model requirement checks, parts with no data, chain steps with no interface
   experiments    factors that name no quantity, response-surface experiments on two levels, robust designs without noise
+  modelica       Modelica models bound to missing quantities, recorded runs whose inputs changed or that fail a requirement
   robustness     tolerance stacks over their limit, life data short of its target, gauges that cannot measure to R&R
 """
 from __future__ import annotations
@@ -436,6 +437,10 @@ def check_experiments(model):
             f.append(_f("experiments", "major", [exid], f"{exid} is a robust design with no noise factors", "robustness is judged against noise", "Add the quantities the design cannot control as noise factors."))
     return f
 
+def check_modelica(model):
+    from . import modelica as MO
+    return [_f("modelica", sev, els, title, ev, fix) for sev, els, title, ev, fix in MO.check(model)]
+
 def check_robustness(model):
     """Tolerance stacks, life data and gauge studies judged against their requirements."""
     from . import tolerance as TOL, reliability as REL, msa as MSA
@@ -492,7 +497,7 @@ def check_robustness(model):
 def check(model: dict) -> list[dict]:
     R, errors = resolve(model)
     out = (check_quantities(model, R, errors) + check_conflicts(model, R) + check_recompute(model, R) + check_ratings(model)
-           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model) + check_experiments(model) + check_robustness(model))
+           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model) + check_experiments(model) + check_modelica(model) + check_robustness(model))
     out.sort(key=lambda x: (SEVERITY.index(x["severity"]), x["rule"]))
     waivers = ((model.get("meta") or {}).get("correctness_waivers") or {})
     for i, x in enumerate(out, 1):

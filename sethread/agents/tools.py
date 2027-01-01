@@ -5,7 +5,7 @@ import json, os, time
 from typing import Any
 from claude_agent_sdk import tool, create_sdk_mcp_server
 from ..store import Store, Patch, Op
-from .. import schema, derive, adapters, quality, library, lifecycle, trades as TRADES, correctness as CORR, sysmodel as SYSM, dse as DSE, doe as DOE, tolerance as TOL, reliability as REL, msa as MSA
+from .. import schema, derive, adapters, quality, library, lifecycle, trades as TRADES, correctness as CORR, sysmodel as SYSM, dse as DSE, doe as DOE, tolerance as TOL, reliability as REL, msa as MSA, modelica as MO
 
 def _txt(obj) -> dict:
     return {"content": [{"type": "text", "text": obj if isinstance(obj, str) else json.dumps(obj, indent=1, ensure_ascii=False, default=str)}]}
@@ -303,12 +303,32 @@ def make_server(store: Store, docs_dir: str | None = None, author: str = "agent"
                 out[i] = {"error": str(e)}
         return _txt(out)
 
+    @tool("run_modelica", "OpenModelica. action: status | run (a modelica_models id: builds once, runs every case with quantities bound to parameters, reduces outputs to metrics, checks requirements in the worst case) | crosscheck (a system_models id: linearizes the generated model in omc and compares every natural frequency with Launch's own eigen-analysis) | source (the Modelica text). record=true on run writes the result as a simulations entry (staged patch).", {"action": str, "id": str, "record": bool})
+    async def run_modelica(args):
+        m = store.load(); act = args.get("action") or "run"; i = args.get("id")
+        try:
+            if act == "status":
+                return _txt(MO.status())
+            if act == "crosscheck":
+                return _txt({k: v for k, v in MO.crosscheck(m, i, store.root).items() if k != "frf"})
+            if act == "source":
+                return _txt({"text": MO.source(m, i, store.root)[0]})
+            r = MO.simulate(m, i, store.root)
+            for x in r.get("cases", {}).values():
+                x.pop("series", None); x.pop("t", None)
+            if args.get("record") and r.get("ok"):
+                p = Patch(ops=[Op(**o) for o in MO.record_ops(m, i, r)], author="agent", rationale=f"Record {i} run ({r['tool']})", sources=["openmodelica"])
+                r["staged_patch"] = store.stage(p)
+            return _txt(r)
+        except (RuntimeError, KeyError, ValueError) as e:
+            return _txt({"error": str(e)})
+
     @tool("simulate_fmu", "Run an FMU and evaluate constraints. checks: {constraint_id: {output, op, limit}}", {"fmu": str, "stop_time": float, "inputs": dict, "checks": dict})
     async def simulate_fmu(args):
         res = adapters.FmuAdapter().evaluate(store.load(), fmu=args["fmu"], stop_time=args.get("stop_time") or 10.0, inputs=args.get("inputs") or {}, checks=args.get("checks") or {})
         return _txt(res)
 
-    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
+    tools = [factory_queue, check_patch, model_schema, model_summary, impact, budgets, check_requirement, scorecard, library_tool, gate_readiness, team_workload, read_model, list_gaps, fmea_candidates, derived_view, propose_patch, withdraw_patch, list_patches, provenance, read_document, list_documents, tool_pull, tool_push, simulate_fmu, correctness_check, system_model, explore_design_space, analyse_experiment, robustness_analysis, run_modelica, cad_brief, cad_build_tool, eda_board, dfx_review, dfx_set, trade_study, trade_decide, rfq_package, procurement_plan, change_order_impact, leading_indicators, maturity]
     server = create_sdk_mcp_server(name="sethread", version="0.1.0", tools=tools)
     names = [f"mcp__sethread__{t.name}" for t in tools]
     return server, names

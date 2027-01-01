@@ -4,7 +4,7 @@ export const KIND_LABEL: Record<string, string> = {
   stakeholders: 'Stakeholders', needs: 'Needs', moes: 'Measures of effectiveness', actors: 'Actors', use_cases: 'Use cases', scenarios: 'Scenarios',
   regulations: 'Regulations', requirements: 'Requirements', functions: 'Functions', logical_components: 'Logical components', logical_interfaces: 'Logical interfaces',
   parts: 'Parts', nodes: 'Physical nodes', interfaces: 'Interfaces', states: 'States', transitions: 'Transitions', arch_decisions: 'Architecture decisions',
-  trades: 'Trade studies', constraints: 'Constraints', quantities: 'Quantities', system_models: 'System models', design_spaces: 'Design spaces', experiments: 'Experiments', stacks: 'Tolerance stacks', life_data: 'Life data', msa_studies: 'Gauge R&R studies', tests: 'Tests', gates: 'Gates', fm_assessments: 'FMEA assessments', fmea: 'Failure modes',
+  trades: 'Trade studies', constraints: 'Constraints', quantities: 'Quantities', system_models: 'System models', design_spaces: 'Design spaces', experiments: 'Experiments', modelica_models: 'Modelica models', stacks: 'Tolerance stacks', life_data: 'Life data', msa_studies: 'Gauge R&R studies', tests: 'Tests', gates: 'Gates', fm_assessments: 'FMEA assessments', fmea: 'Failure modes',
   teams: 'Teams', process_steps: 'Process steps', suppliers: 'Suppliers', work_items: 'Work items', findings: 'Findings', handoffs: 'Handoffs', field_events: 'Field events', risks: 'Program risks', reviews: 'Design reviews', tables: 'Tables', notes: 'Notes', test_runs: 'Test runs', phases: 'Phases', deliverables: 'Deliverables', dfx_reviews: 'DfX reviews', claims: 'Claims', quotes: 'Quotes', tooling: 'Tooling', inspections: 'Inspections', capa: 'CAPA / 8D', change_orders: 'Change orders', cdas: 'Critical design attributes', work_orders: 'Work orders', units: 'Units (serials)', purchase_orders: 'Purchase orders', cad_models: 'CAD models', simulations: 'Simulations', attachments: 'Attachments',
 }
 // INCOSE SE Handbook / ISO 15288: life-cycle stages, technical processes (each in the stage where it is primarily exercised), management processes
@@ -34,6 +34,7 @@ export const FORMS: { id: string; title: string; std: string; stage: string; gro
   { id: 'system_model', title: 'System model: natural modes', std: 'Modelica 3.6 / FMI 3.0', stage: 'System analysis', group: 'Analysis' },
   { id: 'design_space', title: 'Design-space exploration', std: 'INCOSE SE Handbook trade studies', stage: 'System analysis', group: 'Analysis' },
   { id: 'doe', title: 'Design of experiments and robust design', std: 'Montgomery; ISO 16336 robust parameter design', stage: 'System analysis', group: 'Analysis' },
+  { id: 'modelica', title: 'Modelica models (OpenModelica)', std: 'Modelica 3.6; MSL 4.0', stage: 'System analysis', group: 'Analysis' },
   { id: 'tolerance', title: 'Tolerance stack analysis', std: 'ASME Y14.5; worst case, RSS, Monte Carlo (JCGM 101)', stage: 'System analysis', group: 'Analysis' },
   { id: 'reliability', title: 'Reliability: Weibull and demonstration', std: 'IEC 61649; IEC 61124', stage: 'System analysis', group: 'Analysis' },
   { id: 'msa', title: 'Gauge R&R', std: 'AIAG MSA 4th ed.', stage: 'Verification', group: 'Analysis' },
@@ -91,17 +92,19 @@ export const api = {
   get: (p: string) => fetch('/api' + p).then(handle),
   post: (p: string, body?: unknown) => fetch('/api' + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }).then(handle),
   del: (p: string) => fetch('/api' + p, { method: 'DELETE' }).then(handle),
+  put: (p: string, body?: unknown) => fetch('/api' + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }).then(handle),
   upload: (p: string, file: File) => { const fd = new FormData(); fd.append('file', file); return fetch('/api' + p, { method: 'POST', body: fd }).then(handle) },
 }
 export const P = (pid: string) => ({
   get: (p: string) => api.get(`/p/${pid}${p}`),
   post: (p: string, body?: unknown) => api.post(`/p/${pid}${p}`, body),
+  put: (p: string, body?: unknown) => api.put(`/p/${pid}${p}`, body),
   upload: (p: string, f: File) => api.upload(`/p/${pid}${p}`, f),
   del: (p: string) => api.del(`/p/${pid}${p}`),
   out: (path: string) => (import.meta.env.VITE_REVIEW === '1' ? `out/${path}` : `/p/${pid}/out/${path}`),
 })
 
-export const ID_RE = /\b((?:STK|MOE|UC|SC|REG|LC|LI|ND|IF|TR|TD|AD|FM|FA|HZ|FT|N|R|P|S|C|T|G)-[A-Za-z0-9_.-]+|F\d{2}[a-z]?)\b/g
+export const ID_RE = /\b((?:STK|MOE|MM|SIM|SM|DS|EX|TS|LD|MSA|UC|SC|REG|LC|LI|ND|IF|TR|TD|AD|FM|FA|HZ|FT|N|R|P|S|C|T|G)-[A-Za-z0-9_.-]+|F\d{2}[a-z]?)\b/g
 
 export type Project = { id: string; user: string; meta: Record<string, any>; counts: Record<string, number>; stage_of: Record<string, string>; lifecycle: string[]; processes: { name: string; stage: string; kinds: string[] }[]; management: { name: string; kinds: string[] }[]; stage?: string; teams?: Record<string, any>; schema: Record<string, { req: string[]; opt: Record<string, any>; refs: Record<string, string> }>; fmea_counts: Record<string, number>; coverage: Record<string, any>; staged: number; busy: boolean; auto: boolean; toolchain: any; roles: Record<string, string>; role_order: string[] }
 export type ElementPage = { kind: string; id: string; data: Record<string, any>; stage: string; up: Link[]; down: Link[]; provenance: any[]; fmea?: any[]; screened?: any[]; unassessed?: any[]; disciplines?: string[] }

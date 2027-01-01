@@ -48,6 +48,8 @@ KINDS: dict[str, dict[str, Any]] = {
     "system_models": dict(req=["name", "chain"], opt={"domain": "rotational", "sensor": None, "input": None, "damping": 0.02, "checks": []}, refs={"chain": "parts", "sensor": "parts", "input": "parts"}),
     # designed experiments on the system model or on hardware, incl. robust parameter design (see doe.py)
     "experiments": dict(req=["name", "factors", "responses"], opt={"purpose": "screening", "system_model": None, "design": "fractional", "resolution": 4, "center": 3, "runs": None, "seed": 1, "noise": {}, "results": [], "test": None}, refs={"system_model": "system_models", "test": "tests"}),
+    # Modelica models run in OpenModelica: generated from a system model or authored, parameters bound to quantities (see modelica.py)
+    "modelica_models": dict(req=["name"], opt={"system_model": None, "file": "", "source": "", "model": "", "parameters": {}, "cases": {}, "outputs": {}, "checks": [], "experiment": {}, "plot": [], "hold_c": 50000, "element": "", "record": None}, refs={"system_model": "system_models"}),
     # tolerance stacks: worst case, RSS and Monte Carlo against a requirement (see tolerance.py)
     "stacks": dict(req=["name", "contributors"], opt={"req": None, "unit": "mm", "limit": None, "lower": None, "absolute": False, "capability": 1.33, "note": ""}, refs={"req": "requirements"}),
     # life test data: Weibull fit, reliability at the mission with confidence, demonstration plan (see reliability.py)
@@ -88,7 +90,7 @@ KINDS: dict[str, dict[str, Any]] = {
     # with optional data, computed metrics, limits (from the requirement attribute or explicit) and a verdict. tests.status/result/result_rev follow the latest run.
     "test_runs": dict(req=["test", "date", "result"], opt={"unit": "", "operator": "", "data": "", "channels": [], "metrics": {}, "limits": {}, "checks": [], "notes": "", "rev": None, "station": ""}, refs={"test": "tests"}),
     # Simulations: a model-based analysis (FMU, FEA, CFD, SPICE, Modelica…) run against an element, with inputs/outputs and the requirements it informs
-    "simulations": dict(req=["name", "tool", "element"], opt={"inputs": {}, "outputs": {}, "requirements": [], "file": "", "status": "planned", "date": "", "owner_team": None, "notes": ""}, refs={"requirements": "requirements", "owner_team": "teams"}),
+    "simulations": dict(req=["name", "tool", "element"], opt={"modelica_model": None, "inputs": {}, "outputs": {}, "requirements": [], "file": "", "status": "planned", "date": "", "owner_team": None, "notes": ""}, refs={"requirements": "requirements", "owner_team": "teams"}),
     # Attachments: CAD (STEP/native), drawings, schematics, reports — files pinned to an element with a role
     "attachments": dict(req=["element", "file", "role"], opt={"title": "", "format": "", "rev": "", "date": "", "size": 0, "uploaded_by": ""}, refs={}),
     # Design-for-X review state: reviewer/agent statuses per guideline item (auto checks come from the library); one record per X
@@ -155,7 +157,7 @@ PROCESSES = [
     ("System requirements definition", "Development", ["regulations", "requirements", "constraints", "quantities"]),
     ("System architecture definition", "Development", ["functions", "logical_components", "logical_interfaces", "nodes", "interfaces", "states", "transitions", "arch_decisions"]),
     ("Design definition", "Development", ["parts", "cad_models", "attachments"]),
-    ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "system_models", "design_spaces", "experiments", "stacks", "life_data", "msa_studies", "dfx_reviews", "claims"]),
+    ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "system_models", "modelica_models", "design_spaces", "experiments", "stacks", "life_data", "msa_studies", "dfx_reviews", "claims"]),
     ("Implementation", "Development", ["suppliers", "quotes"]),
     ("Integration", "Development", []),
     ("Verification", "Development", ["tests", "test_runs"]),
