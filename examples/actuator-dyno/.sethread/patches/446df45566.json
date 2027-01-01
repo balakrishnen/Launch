@@ -1,0 +1,908 @@
+{
+  "ops": [
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-K-CPL-BEL",
+      "value": {
+        "status": "assumed",
+        "source": "TD-03 bellows option; the 800 Nm class is at least as stiff as the 600 Nm size quoted there",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "confirm with the supplier's datasheet; bellows have no bolted disc joints, so no small-amplitude loss is expected (check on the first modal test)",
+        "name": "Metal bellows coupling torsional stiffness, each (800 Nm class)",
+        "kind": "stiffness",
+        "role": "",
+        "of": "P-CPL",
+        "value": 320000,
+        "unit": "Nm/rad"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-J-ADPT-AL",
+      "value": {
+        "status": "calculated",
+        "source": "same geometry as the steel adapter, density ratio",
+        "formula": "Q-J-ADPT * 2810 / 7850",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "RA-L adapter inertia in 7075 aluminium",
+        "kind": "inertia",
+        "role": "",
+        "of": "P-ADPT",
+        "unit": "kg*m^2"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-K-GEAR-SA",
+      "value": {
+        "status": "calibrated",
+        "source": "MM-03C: reproduces RUN-05 (352 Hz) with the disc-pack couplings at 60 % of catalog (FD-01)",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "if the couplings are at catalog stiffness instead, 32.2 kNm/rad reproduces RUN-05; MM-03 checks the revised line against both",
+        "name": "RA-L gearbox torsional stiffness at chirp amplitude",
+        "kind": "stiffness",
+        "role": "",
+        "of": "P-DUT",
+        "value": 53300,
+        "unit": "Nm/rad"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-FRIC",
+      "value": {
+        "status": "assumed",
+        "source": "engineering estimate for a preloaded angular-contact pair plus motor bearings and seals",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "measure by coast-down on commissioning",
+        "name": "Drag torque of the load motor bearings and pedestal",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-PED",
+        "value": 2,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-LOAD-PK",
+      "value": {
+        "status": "sourced",
+        "source": "P-LOAD frame rating",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Load machine peak torque",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-LOAD",
+        "value": 600,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-LOAD-PK-REV",
+      "value": {
+        "status": "assumed",
+        "source": "MM-04: at 600 Nm the load machine saturates in R-01's 600 Nm pulses (drag plus speed regulation need about 36 Nm on top); 660 Nm leaves 4 % headroom",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "confirm the frame's peak rating at a higher drive current, or select the next frame; cost impact to be quoted",
+        "name": "Load machine peak torque, revised",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-LOAD",
+        "value": 660,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-TTX-LIM",
+      "value": {
+        "status": "assumed",
+        "source": "200 % of the 500 Nm nominal, typical of 0.05 % class flanges",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "confirm on the selected flange's datasheet",
+        "name": "Torque flange limit torque (no damage, no zero shift)",
+        "kind": "torque",
+        "role": "torque_limit",
+        "of": "P-TTX",
+        "value": 1000,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-SLIP-R01",
+      "value": {
+        "status": "calculated",
+        "source": "AD-03: 1.2 x the DUT's peak torque; for R-01 capability tests the 'DUT' is a 600 Nm reference drive, the same as the load machine's rating",
+        "formula": "1.2 * Q-T-LOAD-PK",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Slip clutch setting for R-01 capability tests with a 600 Nm DUT",
+        "kind": "torque",
+        "role": "torque_limit",
+        "of": "P-SLIP",
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-RIPPLE-RAL",
+      "value": {
+        "status": "assumed",
+        "source": "2 % of the 250 Nm peak, typical of strain-wave gearing; measure on TST-02",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "RA-L output torque ripple amplitude",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-DUT",
+        "value": 5,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-V-BUS",
+      "value": {
+        "status": "assumed",
+        "source": "typical regenerative DC bus; confirm with facilities",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Building DC bus voltage at the load drive",
+        "kind": "voltage",
+        "role": "voltage",
+        "of": "P-LDRV",
+        "value": 650,
+        "unit": "V"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-C-BUS",
+      "value": {
+        "status": "assumed",
+        "source": "typical for a 30 kW regenerative drive; take from the selected drive's manual",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Load drive DC link capacitance",
+        "kind": "capacitance",
+        "role": "capacitance",
+        "of": "P-LDRV",
+        "value": 0.0033,
+        "unit": "F"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-R-BLEED",
+      "value": {
+        "status": "design",
+        "source": "sized by MM-05 for R-16",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "DC link bleeder resistor, switched in by the LOTO disconnect's auxiliary contact",
+        "kind": "resistance",
+        "role": "resistance",
+        "of": "P-LDRV",
+        "value": 4700,
+        "unit": "Ohm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-C-DUTBUS",
+      "value": {
+        "status": "assumed",
+        "source": "estimate; DUT bus capacitors dominate",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "DUT supply output plus DUT bus capacitance",
+        "kind": "capacitance",
+        "role": "capacitance",
+        "of": "P-DUTPS",
+        "value": 0.02,
+        "unit": "F"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-R-DUTBLEED",
+      "value": {
+        "status": "design",
+        "source": "sized by MM-05",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "DUT supply output bleeder",
+        "kind": "resistance",
+        "role": "resistance",
+        "of": "P-DUTPS",
+        "value": 100,
+        "unit": "Ohm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-LEAD-LIN",
+      "value": {
+        "status": "assumed",
+        "source": "P-LINMOD concept",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Linear module ball screw lead",
+        "kind": "length",
+        "role": "length",
+        "of": "P-LINMOD",
+        "value": 0.01,
+        "unit": "m"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-LINMOT",
+      "value": {
+        "status": "assumed",
+        "source": "12 kN module rating through a 10 mm lead at 90 % efficiency needs 21.2 Nm; next catalog size",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Linear module servo peak torque",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-LINMOD",
+        "value": 24,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-J-LINMOT",
+      "value": {
+        "status": "assumed",
+        "source": "estimate for a 24 Nm servo and a 32 mm screw",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Linear module servo rotor plus screw inertia",
+        "kind": "inertia",
+        "role": "inertia",
+        "of": "P-LINMOD",
+        "value": 0.002,
+        "unit": "kg*m^2"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-03C",
+      "value": {
+        "name": "Shaft line as built (disc-pack couplings), calibrated against RUN-05",
+        "file": "modelica/DX500ShaftLine.mo",
+        "element": "P-CPL",
+        "parameters": {
+          "J_load": "Q-J-LOAD",
+          "J_cpl": "Q-J-CPL",
+          "k_shaft": "Q-K-SHAFT",
+          "k_ttx": "Q-K-TTX",
+          "J_ttx": "Q-J-TTX",
+          "J_slip": "Q-J-SLIP",
+          "J_rotor": "Q-J-ROTOR",
+          "N": "Q-N-RAL",
+          "k_cpl": "Q-K-CPL",
+          "J_adpt": "Q-J-ADPT"
+        },
+        "cases": {
+          "catalog values": {},
+          "H1: couplings at catalog, gearbox 32.2 kNm/rad": {
+            "k_gear": 32200
+          },
+          "H2: couplings at 60 % (FD-01), gearbox 53.3 kNm/rad": {
+            "k_gear": 53300,
+            "cpl_eff": 0.6
+          }
+        },
+        "outputs": {
+          "f_tors_hz": {
+            "agg": "stand_mode",
+            "dut": [
+              "rotor"
+            ]
+          },
+          "f_dut_hz": {
+            "agg": "mode",
+            "index": 1
+          }
+        },
+        "checks": [],
+        "experiment": {
+          "stop": 4.2,
+          "intervals": 21000
+        },
+        "plot": [
+          "y_torque",
+          "tau_flange",
+          "chirp_f_hz"
+        ]
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-03",
+      "value": {
+        "name": "Shaft line revised per TD-03: metal bellows couplings and an aluminium RA-L adapter (slip clutch stays between the torque flange and the adapter)",
+        "file": "modelica/DX500ShaftLine.mo",
+        "element": "P-CPL",
+        "parameters": {
+          "J_load": "Q-J-LOAD",
+          "J_cpl": "Q-J-CPL",
+          "k_shaft": "Q-K-SHAFT",
+          "k_ttx": "Q-K-TTX",
+          "J_ttx": "Q-J-TTX",
+          "J_slip": "Q-J-SLIP",
+          "J_rotor": "Q-J-ROTOR",
+          "N": "Q-N-RAL",
+          "k_cpl": "Q-K-CPL-BEL",
+          "J_adpt": "Q-J-ADPT-AL",
+          "k_gear": "Q-K-GEAR-SA"
+        },
+        "cases": {
+          "H2 calibration (gearbox 53.3 kNm/rad)": {},
+          "H1 calibration (gearbox 32.2 kNm/rad)": {
+            "k_gear": 32200
+          },
+          "H1, bellows 20 % softer than quoted": {
+            "k_gear": 32200,
+            "cpl_eff": 0.8
+          },
+          "H1, 800 Nm bellows with double hub inertia": {
+            "k_gear": 32200,
+            "J_cpl": 0.008
+          },
+          "H2, steel adapter kept": {
+            "J_adpt": 0.008
+          }
+        },
+        "outputs": {
+          "f_tors_hz": {
+            "agg": "stand_mode",
+            "dut": [
+              "rotor"
+            ]
+          },
+          "f_dut_hz": {
+            "agg": "mode",
+            "index": 1
+          },
+          "reading_peak": {
+            "var": "reading_ratio",
+            "agg": "max",
+            "after": 0.2,
+            "before": 4.0
+          }
+        },
+        "checks": [
+          {
+            "req": "R-05",
+            "metric": "f_tors_hz"
+          }
+        ],
+        "experiment": {
+          "stop": 4.2,
+          "intervals": 21000
+        },
+        "plot": [
+          "y_torque",
+          "tau_flange",
+          "chirp_f_hz"
+        ]
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-04",
+      "value": {
+        "name": "Drivetrain: load machine under speed control, revised shaft line with slip clutch, RA-L; torque capacity, speed ripple, e-stop, jam",
+        "file": "modelica/DX500Drivetrain.mo",
+        "element": "P-DX",
+        "parameters": {
+          "J_load": "Q-J-LOAD",
+          "T_load_max": "Q-T-LOAD-PK-REV",
+          "T_fric": "Q-T-FRIC",
+          "J_cpl": "Q-J-CPL",
+          "k_cpl": "Q-K-CPL-BEL",
+          "k_shaft": "Q-K-SHAFT",
+          "k_ttx": "Q-K-TTX",
+          "J_ttx": "Q-J-TTX",
+          "J_slip": "Q-J-SLIP",
+          "T_slip": "Q-T-SLIP",
+          "J_adpt": "Q-J-ADPT-AL",
+          "k_gear": "Q-K-GEAR-SA",
+          "J_rotor": "Q-J-ROTOR",
+          "N": "Q-N-RAL",
+          "T_dut_max": "Q-T-PEAK-RAL"
+        },
+        "cases": {
+          "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses": {
+            "w_set": 20,
+            "T_cont": 400,
+            "T_peak": 600,
+            "T_slip": 720,
+            "k_ff": 0.95
+          },
+          "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses": {
+            "w_set": -20,
+            "T_cont": 400,
+            "T_peak": 600,
+            "T_slip": 720,
+            "k_ff": 0.95
+          },
+          "R-01 +20 rad/s with today's 600 Nm load machine (evidence for Q-T-LOAD-PK-REV)": {
+            "w_set": 20,
+            "T_cont": 400,
+            "T_peak": 600,
+            "T_slip": 720,
+            "k_ff": 0.95,
+            "T_load_max": 600
+          },
+          "R-02 40 rad/s, RA-L 150 Nm with ripple": {
+            "w_set": 40,
+            "T_cont": 150,
+            "T_ripple": 5,
+            "k_ff": 0.95
+          },
+          "R-14 e-stop at 40 rad/s, DUT brakes": {
+            "w_set": 40,
+            "T_cont": 150,
+            "t_estop": 0.8,
+            "dut_brakes": 1
+          },
+          "R-14 e-stop at 40 rad/s, DUT switched off": {
+            "w_set": 40,
+            "T_cont": 150,
+            "t_estop": 0.8,
+            "dut_brakes": 0
+          },
+          "R-15 RA-L output seizes at 40 rad/s": {
+            "w_set": 40,
+            "T_cont": 150,
+            "t_jam": 0.8
+          }
+        },
+        "outputs": {
+          "load_peak_nm": {
+            "var": "flange_abs",
+            "agg": "mean",
+            "after": 1.015,
+            "before": 1.1
+          },
+          "load_peak_rev_nm": {
+            "var": "flange_abs",
+            "agg": "mean",
+            "after": 2.015,
+            "before": 2.1
+          },
+          "load_util_pct": {
+            "var": "load_util_pct",
+            "agg": "max",
+            "after": 0.4
+          },
+          "speed_err_pulse_pct": {
+            "var": "speed_err_pct",
+            "agg": "max",
+            "after": 0.5,
+            "before": 2.6
+          },
+          "speed_rad_s": {
+            "var": "w_abs",
+            "agg": "mean",
+            "after": 0.6,
+            "before": 0.95
+          },
+          "speed_ripple_pct": {
+            "var": "w_dut",
+            "agg": "peak_to_peak",
+            "after": 0.6,
+            "before": 0.95,
+            "scale": 2.5
+          },
+          "estop_ms": {
+            "var": "t_stop",
+            "agg": "final",
+            "scale": 1000
+          },
+          "ttx_peak_nm": {
+            "var": "tau_ttx",
+            "agg": "max_abs"
+          },
+          "cpl_peak_nm": {
+            "var": "tau_cpl",
+            "agg": "max_abs"
+          },
+          "slip_deg": {
+            "var": "slip_deg",
+            "agg": "max"
+          },
+          "load_torque_peak_nm": {
+            "var": "tau_load",
+            "agg": "max_abs"
+          }
+        },
+        "checks": [
+          {
+            "req": "R-01",
+            "metric": "load_peak_nm",
+            "op": ">=",
+            "limit": 599.5,
+            "basis": "R-01: 600 Nm for 100 ms at the DUT flange, judged within the flange's ±0.5 Nm accuracy (R-03)",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses"
+            ]
+          },
+          {
+            "req": "R-01",
+            "metric": "load_peak_rev_nm",
+            "op": ">=",
+            "limit": 599.5,
+            "basis": "R-01: 600 Nm for 100 ms in the other torque direction, within the flange's ±0.5 Nm accuracy (R-03)",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses"
+            ]
+          },
+          {
+            "req": "R-01",
+            "metric": "load_util_pct",
+            "op": "<=",
+            "limit": 98,
+            "basis": "the load machine must not saturate while it applies or absorbs the DUT's torque (saturation = lost speed control)",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses"
+            ]
+          },
+          {
+            "req": "R-02",
+            "metric": "speed_rad_s",
+            "cases": [
+              "R-02 40 rad/s, RA-L 150 Nm with ripple"
+            ]
+          },
+          {
+            "req": "R-02",
+            "metric": "speed_ripple_pct",
+            "op": "<=",
+            "limit": 0.5,
+            "basis": "R-02 text: speed ripple <= 0.5 % (taken as peak-to-peak / set speed)",
+            "cases": [
+              "R-02 40 rad/s, RA-L 150 Nm with ripple"
+            ]
+          },
+          {
+            "req": "R-14",
+            "metric": "estop_ms",
+            "cases": [
+              "R-14 e-stop at 40 rad/s, DUT brakes",
+              "R-14 e-stop at 40 rad/s, DUT switched off"
+            ]
+          },
+          {
+            "req": "R-15",
+            "metric": "ttx_peak_nm",
+            "op": "<=",
+            "limit": 1000,
+            "basis": "R-15: the slip clutch limits torque independently of the sequencer; the torque flange must stay under its limit torque (Q-T-TTX-LIM)",
+            "cases": [
+              "R-15 RA-L output seizes at 40 rad/s"
+            ]
+          },
+          {
+            "req": "R-15",
+            "metric": "slip_deg",
+            "op": "<=",
+            "limit": 0.5,
+            "basis": "AD-03: the clutch must not slip in normal running or an e-stop (nuisance slip would lose angle reference)",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-02 40 rad/s, RA-L 150 Nm with ripple",
+              "R-14 e-stop at 40 rad/s, DUT brakes",
+              "R-14 e-stop at 40 rad/s, DUT switched off"
+            ]
+          },
+          {
+            "req": "R-01",
+            "metric": "cpl_peak_nm",
+            "op": "<=",
+            "limit": 800,
+            "basis": "couplings must be the 800 Nm class: the 600 Nm bellows in TD-03 has no margin at R-01's 600 Nm"
+          }
+        ],
+        "experiment": {
+          "stop": 3.0,
+          "intervals": 30000
+        },
+        "plot": [
+          "w_dut",
+          "tau_ttx",
+          "tau_load",
+          "slip_deg"
+        ]
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-05",
+      "value": {
+        "name": "Lockout: DC link and DUT bus discharge after isolation",
+        "file": "modelica/DX500BusDischarge.mo",
+        "element": "P-LDRV",
+        "parameters": {
+          "V_bus": "Q-V-BUS",
+          "C_bus": "Q-C-BUS",
+          "R_bleed": "Q-R-BLEED",
+          "V_dut": "Q-V-DUT",
+          "C_dut": "Q-C-DUTBUS",
+          "R_dut": "Q-R-DUTBLEED"
+        },
+        "cases": {
+          "nominal": {},
+          "bus at 750 V (regenerating at isolation)": {
+            "V_bus": 750
+          },
+          "capacitance +20 %, bleeder +5 %": {
+            "C_bus": 0.00396,
+            "R_bleed": 4935
+          },
+          "worst: 750 V, capacitance +20 %, bleeder +5 %": {
+            "V_bus": 750,
+            "C_bus": 0.00396,
+            "R_bleed": 4935
+          },
+          "option: 560 Ohm bleeder (discharge in about 5 s)": {
+            "R_bleed": 560
+          }
+        },
+        "outputs": {
+          "discharge_s": {
+            "var": "discharge_s",
+            "agg": "final"
+          },
+          "bleeder_peak_w": {
+            "var": "p_bleed",
+            "agg": "max"
+          }
+        },
+        "checks": [
+          {
+            "req": "R-16",
+            "metric": "discharge_s",
+            "cases": [
+              "nominal",
+              "bus at 750 V (regenerating at isolation)",
+              "capacitance +20 %, bleeder +5 %",
+              "worst: 750 V, capacitance +20 %, bleeder +5 %"
+            ]
+          }
+        ],
+        "experiment": {
+          "stop": 120,
+          "intervals": 2400
+        },
+        "plot": [
+          "v_bus",
+          "v_dutbus"
+        ]
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-06",
+      "value": {
+        "name": "Linear load module holding 10 kN on an LA-L stroking at 250 mm/s",
+        "file": "modelica/DX500LinearModule.mo",
+        "element": "P-LINMOD",
+        "parameters": {
+          "lead": "Q-LEAD-LIN",
+          "T_motor_max": "Q-T-LINMOT",
+          "J_motor": "Q-J-LINMOT"
+        },
+        "cases": {
+          "push 10 kN": {
+            "F_set": 10000
+          },
+          "pull 10 kN": {
+            "F_set": -10000
+          },
+          "push 10 kN, screw friction 30 % above the compensation": {
+            "F_set": 10000,
+            "eta": 0.87
+          },
+          "pull 10 kN, screw friction 30 % above the compensation": {
+            "F_set": -10000,
+            "eta": 0.87
+          },
+          "push 10 kN, no friction feedforward (evidence)": {
+            "F_set": 10000,
+            "k_fric": 0
+          }
+        },
+        "outputs": {
+          "lin_force_kn": {
+            "var": "f_abs",
+            "agg": "mean",
+            "after": 0.5,
+            "before": 0.7,
+            "scale": 0.001
+          },
+          "lin_force_out_kn": {
+            "var": "f_abs",
+            "agg": "mean",
+            "after": 1.0,
+            "before": 1.1,
+            "scale": 0.001
+          },
+          "force_reg_err_n": {
+            "var": "f_err",
+            "agg": "max_abs",
+            "after": 0.5,
+            "before": 0.7
+          },
+          "force_reg_err_out_n": {
+            "var": "f_err",
+            "agg": "max_abs",
+            "after": 1.0,
+            "before": 1.1
+          },
+          "force_transient_n": {
+            "var": "f_err",
+            "agg": "max_abs",
+            "after": 0.3,
+            "before": 1.35
+          },
+          "motor_util_pct": {
+            "var": "motor_util_pct",
+            "agg": "max",
+            "after": 0.2
+          }
+        },
+        "checks": [
+          {
+            "req": "R-23",
+            "metric": "lin_force_kn",
+            "op": ">=",
+            "limit": 9.99,
+            "basis": "R-23: 10 kN held at 250 mm/s (mean once settled), within R-23's ±0.1 %",
+            "cases": [
+              "push 10 kN",
+              "pull 10 kN",
+              "push 10 kN, screw friction 30 % above the compensation",
+              "pull 10 kN, screw friction 30 % above the compensation"
+            ]
+          },
+          {
+            "req": "R-23",
+            "metric": "lin_force_out_kn",
+            "op": ">=",
+            "limit": 9.99,
+            "basis": "R-23: the other stroke direction",
+            "cases": [
+              "push 10 kN",
+              "pull 10 kN",
+              "push 10 kN, screw friction 30 % above the compensation",
+              "pull 10 kN, screw friction 30 % above the compensation"
+            ]
+          },
+          {
+            "req": "R-23",
+            "metric": "force_reg_err_n",
+            "op": "<=",
+            "limit": 10,
+            "basis": "R-23: force within ±0.1 % of 10 kN while stroking at constant speed (transients at motion changes reported as force_transient_n)",
+            "cases": [
+              "push 10 kN",
+              "pull 10 kN",
+              "push 10 kN, screw friction 30 % above the compensation",
+              "pull 10 kN, screw friction 30 % above the compensation"
+            ]
+          },
+          {
+            "req": "R-23",
+            "metric": "force_reg_err_out_n",
+            "op": "<=",
+            "limit": 10,
+            "basis": "R-23: the other stroke direction",
+            "cases": [
+              "push 10 kN",
+              "pull 10 kN",
+              "push 10 kN, screw friction 30 % above the compensation",
+              "pull 10 kN, screw friction 30 % above the compensation"
+            ]
+          },
+          {
+            "req": "R-23",
+            "metric": "motor_util_pct",
+            "op": "<=",
+            "limit": 98,
+            "basis": "the servo must not saturate while following the DUT at 10 kN"
+          }
+        ],
+        "experiment": {
+          "stop": 1.4,
+          "intervals": 14000
+        },
+        "plot": [
+          "f_cell",
+          "v_rod",
+          "motor_util_pct"
+        ]
+      }
+    }
+  ],
+  "author": "claude",
+  "rationale": "DX-500 Modelica verification set: calibrated shaft line (RUN-05), revised shaft line per TD-03, and the drivetrain model for R-01, R-02, R-14, R-15",
+  "sources": [
+    "modelica/DX500ShaftLine.mo",
+    "modelica/DX500Drivetrain.mo",
+    "RUN-05",
+    "TD-03",
+    "FD-01"
+  ],
+  "id": "446df45566",
+  "created": 1798835877.3208861,
+  "status": "applied"
+}

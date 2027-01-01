@@ -60,10 +60,10 @@ def value_type(unit: str | None, kind: str = "") -> str | None:
     prefer = {"torque": "TorqueValue", "energy": "EnergyValue", "stiffness": None}
     if kind in prefer:
         t = prefer[kind]
-        if t and S._same_dim(S._unit(S._DIM[t])[1], d):
+        if t and t in S._DIM and S._same_dim(S._unit(S._DIM[t])[1], d):
             return t
     for t in _VALUE_TYPES:
-        if S._same_dim(S._unit(S._DIM[t])[1], d):
+        if t in S._DIM and S._same_dim(S._unit(S._DIM[t])[1], d):
             return t
     return None
 

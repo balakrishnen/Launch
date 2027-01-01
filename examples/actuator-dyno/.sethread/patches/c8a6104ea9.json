@@ -1,0 +1,42 @@
+{
+  "ops": [
+    {
+      "op": "add",
+      "kind": "simulations",
+      "id": "SIM-MM-05",
+      "value": {
+        "name": "Lockout: DC link and DUT bus discharge after isolation",
+        "tool": "OpenModelica v1.27.2-cmake (MSL 4.0.0)",
+        "modelica_model": "MM-05",
+        "element": "P-LDRV",
+        "inputs": {
+          "Q-V-BUS": 650.0,
+          "Q-C-BUS": 0.0033,
+          "Q-R-BLEED": 4700.0,
+          "Q-V-DUT": 48.0,
+          "Q-C-DUTBUS": 0.02,
+          "Q-R-DUTBLEED": 100.0
+        },
+        "outputs": {
+          "discharge_s": 49.065216,
+          "bleeder_peak_w": 709.97612
+        },
+        "requirements": [
+          "R-16"
+        ],
+        "file": "modelica/DX500BusDischarge.mo",
+        "status": "done",
+        "date": "2027-01-01",
+        "notes": "R-16 discharge_s 49.07 <= 60 worst case 'worst: 750 V, capacitance +20 %, bleeder +5 %': met"
+      }
+    }
+  ],
+  "author": "cli",
+  "rationale": "Record MM-05 run (OpenModelica v1.27.2-cmake (MSL 4.0.0))",
+  "sources": [
+    "openmodelica"
+  ],
+  "id": "c8a6104ea9",
+  "created": 1798835853.5865874,
+  "status": "applied"
+}

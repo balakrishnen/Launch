@@ -235,6 +235,16 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    requirement. `launch modelica [--record]`, the Modelica page (source editor, parameters from quantities, runs by
    case with plots, the cross-check and FRF overlay) and the agents' `run_modelica` tool. Install with
    `scripts/install_openmodelica.sh` (conda-forge and GitHub only).
+   Outputs can also be modal: `agg: stand_mode` (with the DUT-internal inertias named) or `agg: mode` linearizes
+   each case in omc and picks the mode by kinetic-energy share, the same rule as Launch's eigen-analysis. A check can
+   state its own limit and basis (for a requirement whose text holds more than its attr) and name the cases it
+   judges. **Libraries:** `launch modelica --libs [filter]` lists 198 libraries from OpenModelica's package registry
+   (`sethread/data/modelica_catalog.json`, rebuilt by `scripts/build_modelica_catalog.py`); `--install NAME[@VERSION]`
+   fetches the exact registry commit from GitHub, with every library it uses (MSL 4.1.0 included when needed), into
+   `~/.launch/modelica/libraries` and reports its licence; models load libraries from their `uses()` annotation.
+   **DX-500 verification set** (example project): MM-03C calibrates the shaft line against RUN-05, MM-03 verifies
+   R-05 on the revised line, MM-04 the drivetrain (R-01, R-02, R-14, R-15), MM-05 lockout discharge (R-16), MM-06 the
+   linear module (R-23); `docs/dx500_modelica_verification.png`, design change ECO-DX-01 staged for approval.
 2e. **Tolerance stacks, reliability and gauge R&R.** A `stacks` entry lists contributors (nominal, tolerance,
    sensitivity, normal or uniform, or a quantity id) against a requirement's limit: worst case, RSS, Monte Carlo
    yield and Cpk, and each contributor's share of the variance. `life_data` fits a Weibull by maximum likelihood with

@@ -1,0 +1,44 @@
+{
+  "ops": [
+    {
+      "op": "add",
+      "kind": "simulations",
+      "id": "SIM-MM-03C",
+      "value": {
+        "name": "Shaft line as built (disc-pack couplings), calibrated against RUN-05",
+        "tool": "OpenModelica v1.27.2-cmake (MSL 4.0.0)",
+        "modelica_model": "MM-03C",
+        "element": "P-CPL",
+        "inputs": {
+          "Q-J-LOAD": 0.18,
+          "Q-J-CPL": 0.004,
+          "Q-K-SHAFT": 598750.5998606428,
+          "Q-K-TTX": 800000.0,
+          "Q-J-TTX": 0.003,
+          "Q-J-SLIP": 0.006,
+          "Q-J-ROTOR": 0.00045,
+          "Q-N-RAL": 15.0,
+          "Q-K-CPL": 140000.0,
+          "Q-J-ADPT": 0.008
+        },
+        "outputs": {
+          "f_tors_hz": 436.138193,
+          "f_dut_hz": 113.672531
+        },
+        "requirements": [],
+        "file": "modelica/DX500ShaftLine.mo",
+        "status": "done",
+        "date": "2027-01-01",
+        "notes": ""
+      }
+    }
+  ],
+  "author": "cli",
+  "rationale": "Record MM-03C run (OpenModelica v1.27.2-cmake (MSL 4.0.0))",
+  "sources": [
+    "openmodelica"
+  ],
+  "id": "b7b6671fc9",
+  "created": 1798835832.5349734,
+  "status": "applied"
+}

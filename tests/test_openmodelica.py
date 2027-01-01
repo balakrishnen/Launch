@@ -97,7 +97,7 @@ def test_api(tmp_path):
     shutil.copytree(DX, tmp_path / "dx", ignore=shutil.ignore_patterns(".sethread", "out"))
     c = TestClient(create_app(None, None, str(tmp_path))); c.post("/api/login", json={"email": "t@x.io"})
     v = c.get("/api/p/dx/modelica").json()
-    assert v["status"]["available"] and {x["id"] for x in v["models"]} == {"MM-01", "MM-02"}
+    assert v["status"]["available"] and {"MM-01", "MM-02", "MM-03", "MM-04", "MM-05", "MM-06"} <= {x["id"] for x in v["models"]}
     s = c.get("/api/p/dx/modelica/MM-02/source").json()
     assert s["editable"] and s["model"] == "DX500Enclosure" and s["bindings"]["C_air"]["quantity"] == "Q-C-ENCL"
     assert not c.get("/api/p/dx/modelica/MM-01/source").json()["editable"]
@@ -142,3 +142,20 @@ def test_generated_model_diagram(proj):
     assert d["ok"] and {"ground", "driveHold", "torqueSensor", "excitation"} <= names and len(d["connections"]) >= 10
     with pytest.raises(ValueError):
         MO.save_layout(m, "MM-01", str(proj), {"placements": {}})
+
+
+def test_dx500_verification_set(proj):
+    """The DX-500 Modelica set: the calibrated shaft line reproduces RUN-05, the revised line meets R-05 in its worst
+    case through the stand-mode picker, and the lockout model meets R-16; checks only judge the cases they name."""
+    m = yaml.safe_load((proj / "model.yaml").read_text())
+    r = MO.simulate(m, "MM-03C", str(proj))
+    f = {c: x["metrics"]["f_tors_hz"] for c, x in r["cases"].items()}
+    assert abs(f["catalog values"] - 436) < 3                       # Ansys SIM-01 gives 438
+    assert all(abs(v - 352) < 2 for c, v in f.items() if c.startswith("H"))   # both calibrations reproduce RUN-05
+    r = MO.simulate(m, "MM-03", str(proj))
+    (chk,) = r["checks"]
+    assert chk["req"] == "R-05" and chk["met"] and 450 < chk["value"] < 500
+    r = MO.simulate(m, "MM-05", str(proj))
+    (chk,) = r["checks"]
+    assert chk["met"] and "option" not in " ".join(chk["by_case"])     # the 560 Ohm option is information, not judged
+    assert r["cases"]["option: 560 Ohm bleeder (discharge in about 5 s)"]["metrics"]["discharge_s"] < 5

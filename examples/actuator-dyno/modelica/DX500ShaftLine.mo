@@ -1,0 +1,60 @@
+within ;
+model DX500ShaftLine "DX-500 shaft line from the load motor to the RA-L rotor: torsional modes and the chirp test at the torque flange"
+  import SI = Modelica.Units.SI;
+  import Modelica.Constants.pi;
+  import Modelica.Mechanics.Rotational;
+  // shaft line (Launch binds these to quantities; see MM-03 in model.yaml)
+  parameter SI.Inertia J_load = 0.18 "load motor rotor";
+  parameter SI.Inertia J_cpl = 0.004 "each coupling, split half to each hub";
+  parameter SI.RotationalSpringConstant k_cpl = 140e3 "each coupling, catalog value at rated torque";
+  parameter Real cpl_eff = 1 "coupling stiffness at chirp amplitudes / catalog value (FD-01)";
+  parameter SI.RotationalSpringConstant k_shaft = 600e3 "intermediate shaft, Ø60 x 170 mm";
+  parameter SI.Inertia J_shaft = 0.0017 "intermediate shaft, 4340 steel";
+  parameter SI.RotationalSpringConstant k_ttx = 800e3 "torque flange measuring body";
+  parameter SI.Inertia J_ttx = 0.003 "torque flange rotor, half each side";
+  parameter SI.Inertia J_slip = 0.006 "slip clutch (rigid below its setting)";
+  parameter Real x_slip = 0 "slip clutch position: 0 = between torque flange and adapter, 1 = between coupling and torque flange";
+  parameter SI.Inertia J_adpt = 0.008 "RA-L adapter plate and DUT output flange (the heaviest adapter)";
+  parameter SI.RotationalSpringConstant k_gear = 80e3 "RA-L gearbox at the output";
+  parameter SI.Inertia J_rotor = 0.00045 "RA-L motor rotor";
+  parameter Real N = 15 "RA-L reduction";
+  parameter Real zeta = 0.02 "modal damping ratio";
+  parameter SI.Frequency f_ref = 400 "damping is stiffness-proportional, zeta at f_ref";
+  // chirp test (TST-05): the DUT sweeps its output torque while the load motor holds position loosely
+  parameter SI.Torque T_amp = 5 "chirp amplitude at the DUT output";
+  parameter SI.Frequency f0 = 5;
+  parameter SI.Frequency f1 = 200 "highest chirp frequency in the test plan";
+  parameter SI.Time T_sweep = 4;
+  input SI.Torque u = 0 "extra DUT output torque (linearisation input)";
+  output SI.Torque y_torque = ttx.tau "torque flange reading";
+  output SI.Torque tau_flange = gear.tau "torque the DUT actually delivers at its output flange";
+  output Real chirp_f_hz = if time < T_sweep then f0 + (f1 - f0) * time / T_sweep else f1;
+  output Real reading_ratio = if abs(tau_flange) > 0.2 * T_amp then y_torque / tau_flange else 1;
+
+  Rotational.Components.Inertia load(J = J_load + J_cpl / 2, phi(start = 0, fixed = true), w(start = 0, fixed = true), stateSelect = StateSelect.always);
+  Rotational.Components.SpringDamper cpl1(c = k_cpl * cpl_eff, d = 2 * zeta * k_cpl * cpl_eff / (2 * pi * f_ref));
+  Rotational.Components.Inertia hub1(J = J_cpl / 2 + J_shaft / 2, stateSelect = StateSelect.always);
+  Rotational.Components.SpringDamper shaft(c = k_shaft, d = 2 * zeta * k_shaft / (2 * pi * f_ref));
+  Rotational.Components.Inertia hub2(J = J_shaft / 2 + J_cpl / 2, stateSelect = StateSelect.always);
+  Rotational.Components.SpringDamper cpl2(c = k_cpl * cpl_eff, d = 2 * zeta * k_cpl * cpl_eff / (2 * pi * f_ref));
+  Rotational.Components.Inertia ttxIn(J = J_cpl / 2 + J_ttx / 2 + x_slip * J_slip, stateSelect = StateSelect.always);
+  Rotational.Components.SpringDamper ttx(c = k_ttx, d = 2 * zeta * k_ttx / (2 * pi * f_ref));
+  Rotational.Components.Inertia dutFlange(J = J_ttx / 2 + (1 - x_slip) * J_slip + J_adpt, stateSelect = StateSelect.always);
+  Rotational.Components.SpringDamper gear(c = k_gear, d = 2 * zeta * k_gear / (2 * pi * f_ref));
+  Rotational.Components.Inertia rotor(J = J_rotor * N ^ 2, stateSelect = StateSelect.always) "RA-L rotor seen at the output";
+  Rotational.Sources.Torque excitation;
+equation
+  excitation.tau = u + (if time < T_sweep then T_amp * sin(2 * pi * (f0 * time + (f1 - f0) * time ^ 2 / (2 * T_sweep))) else 0);
+  connect(load.flange_b, cpl1.flange_a);
+  connect(cpl1.flange_b, hub1.flange_a);
+  connect(hub1.flange_b, shaft.flange_a);
+  connect(shaft.flange_b, hub2.flange_a);
+  connect(hub2.flange_b, cpl2.flange_a);
+  connect(cpl2.flange_b, ttxIn.flange_a);
+  connect(ttxIn.flange_b, ttx.flange_a);
+  connect(ttx.flange_b, dutFlange.flange_a);
+  connect(dutFlange.flange_b, gear.flange_a);
+  connect(gear.flange_b, rotor.flange_a);
+  connect(excitation.flange, rotor.flange_b);
+  annotation(experiment(StopTime = 4.2, Interval = 2e-4), uses(Modelica(version = "4.0.0")));
+end DX500ShaftLine;

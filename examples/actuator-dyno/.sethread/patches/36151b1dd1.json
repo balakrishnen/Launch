@@ -1,0 +1,139 @@
+{
+  "ops": [
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-K-CPL",
+      "value": {
+        "value": 320000,
+        "name": "Metal bellows coupling torsional stiffness, each (800 Nm class)",
+        "source": "TD-03 decision (ECO-DX-01); was 140 kNm/rad disc-pack",
+        "status": "assumed",
+        "note": "confirm on the supplier datasheet and on the first modal test"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-J-ADPT",
+      "value": {
+        "name": "RA-L adapter plate and DUT output flange inertia, 7075 aluminium",
+        "formula": "0.008 * 2810 / 7850",
+        "source": "ECO-DX-01: steel adapter re-made in 7075; was 0.008 kg*m^2 steel",
+        "status": "calculated"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "parts",
+      "id": "P-CPL",
+      "value": {
+        "name": "Metal bellows couplings (2), torsionally stiff, 800 Nm class",
+        "attrs": {
+          "cost_usd": 3200,
+          "k_knm_rad": 320
+        }
+      }
+    },
+    {
+      "op": "update",
+      "kind": "parts",
+      "id": "P-ADPT",
+      "value": {
+        "name": "DUT adapter plates (RA-S, RA-M, RA-L) in 7075 aluminium with dowelled steel inserts",
+        "attrs": {
+          "cost_usd": 6500,
+          "j_kgm2": 0.0029
+        }
+      }
+    },
+    {
+      "op": "update",
+      "kind": "parts",
+      "id": "P-LOAD",
+      "value": {
+        "name": "Load machine: direct-drive torque motor 660 Nm peak, 400 Nm cont., 500 rpm, water-cooled",
+        "attrs": {
+          "cost_usd": 62000,
+          "j_kgm2": 0.18,
+          "peak_nm": 660
+        }
+      }
+    },
+    {
+      "op": "add",
+      "kind": "arch_decisions",
+      "id": "AD-DX-MM",
+      "value": {
+        "title": "Shaft line and load control revised from the Modelica verification set",
+        "decision": "Metal bellows couplings (800 Nm class) and an aluminium RA-L adapter, slip clutch kept between the torque flange and the adapter; load machine peak rating 660 Nm; torque-flange feedforward in the load torque command; linear module with DUT-command feedforward (velocity, acceleration, screw friction); 4.7 kOhm switched DC-link bleeder",
+        "rationale": "MM-03C reproduces RUN-05 (352 Hz) and shows the gearbox at chirp amplitude matters as much as the couplings; MM-03 gives 478-551 Hz for R-05 across both calibrations; MM-04 shows the 600 Nm load machine saturates in R-01's pulses and that moving the clutch to the load side would put 2.6 kNm on the torque flange in a jam; MM-05 and MM-06 size the bleeder and the linear module's control.",
+        "reqs": [
+          "R-01",
+          "R-02",
+          "R-05",
+          "R-14",
+          "R-15",
+          "R-16",
+          "R-23"
+        ],
+        "trade": "TD-03",
+        "consequences": [
+          "TST-05 modal test repeated with bellows (expect 480-550 Hz)",
+          "quote the load machine at 660 Nm peak",
+          "adapter stress check in 7075 at 720 Nm"
+        ],
+        "change_from": "disc-pack couplings, steel adapter, 600 Nm load machine",
+        "concerns": []
+      }
+    },
+    {
+      "op": "add",
+      "kind": "findings",
+      "id": "FD-MM-01",
+      "value": {
+        "title": "RUN-05's 352 Hz is explained as much by the RA-L gearbox at chirp amplitude (32-53 kNm/rad vs 80 assumed) as by the couplings; FD-01's coupling loss alone would need 80 % loss",
+        "severity": "major",
+        "status": "open",
+        "element": "P-DUT",
+        "source": "MM-03C",
+        "owner": "TM-MECH",
+        "action": "Measure the RA-L gearbox stiffness at 5 Nm; re-run TST-05 with the bellows"
+      }
+    },
+    {
+      "op": "add",
+      "kind": "change_orders",
+      "id": "ECO-DX-01",
+      "value": {
+        "title": "DX-500 shaft line and control changes from the Modelica verification set",
+        "affected": [
+          "P-CPL",
+          "P-ADPT",
+          "P-LOAD",
+          "P-RTC",
+          "P-LINMOD",
+          "P-LDRV"
+        ],
+        "reason": "R-05 not met as built (RUN-05 352 Hz); R-01 load machine saturates at 600 Nm",
+        "description": "See AD-DX-MM. Evidence: SIM-MM-03C, SIM-MM-03, SIM-MM-04, SIM-MM-05, SIM-MM-06.",
+        "status": "draft",
+        "source": "Modelica verification set",
+        "owner": "TM-MECH",
+        "date": "2027-01-01"
+      }
+    }
+  ],
+  "author": "claude",
+  "rationale": "Proposed design change ECO-DX-01 from the Modelica verification set (awaiting approval)",
+  "sources": [
+    "SIM-MM-03C",
+    "SIM-MM-03",
+    "SIM-MM-04",
+    "SIM-MM-05",
+    "SIM-MM-06"
+  ],
+  "id": "36151b1dd1",
+  "created": 1798835900.2806098,
+  "status": "staged"
+}

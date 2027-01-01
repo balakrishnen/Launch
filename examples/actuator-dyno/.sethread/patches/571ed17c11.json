@@ -1,0 +1,43 @@
+{
+  "ops": [
+    {
+      "op": "update",
+      "kind": "simulations",
+      "id": "SIM-MM-06",
+      "value": {
+        "name": "Linear load module holding 10 kN on an LA-L stroking at 250 mm/s",
+        "tool": "OpenModelica v1.27.2-cmake (MSL 4.0.0)",
+        "modelica_model": "MM-06",
+        "element": "P-LINMOD",
+        "inputs": {
+          "Q-LEAD-LIN": 0.01,
+          "Q-T-LINMOT": 24.0,
+          "Q-J-LINMOT": 0.002
+        },
+        "outputs": {
+          "lin_force_kn": 10.499767,
+          "lin_force_out_kn": 10.499534,
+          "force_reg_err_n": 2.2467,
+          "force_reg_err_out_n": 2.265442,
+          "motor_util_pct": 94.16893,
+          "force_transient_n": 371.282012
+        },
+        "requirements": [
+          "R-23"
+        ],
+        "file": "modelica/DX500LinearModule.mo",
+        "status": "done",
+        "date": "2027-01-01",
+        "notes": "R-23 lin_force_kn 10.5 >= 10 worst case 'capability: pull 10.5 kN, friction +30 %': met; R-23 lin_force_out_kn 10.5 >= 10 worst case 'capability: push 10.5 kN, friction +30 %': met; R-23 force_reg_err_n 2.247 <= 10 worst case 'pull 10 kN, screw friction 30 % above the compensation': met; R-23 force_reg_err_out_n 2.265 <= 10 worst case 'push 10 kN, screw friction 30 % above the compensation': met; R-23 motor_util_pct 94.17 <= 98 worst case 'capability: pull 10.5 kN, friction +30 %': met"
+      }
+    }
+  ],
+  "author": "cli",
+  "rationale": "Record MM-06 run (OpenModelica v1.27.2-cmake (MSL 4.0.0))",
+  "sources": [
+    "openmodelica"
+  ],
+  "id": "571ed17c11",
+  "created": 1798836655.622904,
+  "status": "applied"
+}

@@ -17,7 +17,7 @@ word) are read from the model's init.xml and get a rebuilt variant with the valu
 as a `simulations` entry (tool, version, outputs, requirements), which is the evidence the gates read.
 """
 from __future__ import annotations
-import datetime, glob, json, math, os, re, shutil, subprocess, tempfile
+import datetime, glob, hashlib, json, math, os, re, shutil, subprocess, tempfile
 import numpy as np
 from . import sysmodel as SM
 
@@ -214,6 +214,80 @@ def _build(name: str, txt: str, wd: str, opts: str, filt: str, fixed: dict) -> t
                f'buildModel({target}{", " + opts if opts else ""}, outputFormat="csv", variableFilter="{filt}"); getErrorString();\n', bd)
     return (exe if os.path.exists(exe) else None), log
 
+def case_modes(name: str, txt: str, wd: str, params: dict) -> dict:
+    """Natural frequencies of one case from omc's linearisation (the case's parameters as modifiers), with each mode's
+    kinetic-energy share per inertia, so a check can pick the mode it means (e.g. the lowest mode that is not mostly
+    inside the DUT)."""
+    import hashlib
+    from .molibs import load_lines
+    tag = "lin-" + hashlib.sha1(repr((txt, sorted(params.items()))).encode()).hexdigest()[:10]
+    d = os.path.join(wd, tag)
+    cache = os.path.join(d, "modes.json")
+    if os.path.exists(cache):
+        return json.load(open(cache))
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, f"{name}.mo"), "w").write(txt)
+    mods = ", ".join(f"{k} = {float(v):.10g}" for k, v in sorted(params.items()))
+    open(os.path.join(d, "Launch_Lin.mo"), "w").write(f"model Launch_Lin\n  extends {name}{'(' + mods + ')' if mods else ''};\nend Launch_Lin;\n")
+    st = status()
+    log = _omc(load_lines(txt, st["msl"]) + f'loadFile("{name}.mo"); loadFile("Launch_Lin.mo"); setCommandLineOptions("--linearizationDumpLanguage=python");\n'
+               'linearize(Launch_Lin, stopTime=0.0); getErrorString();\n', d)
+    path = os.path.join(d, "linearized_model.py")
+    if not os.path.exists(path):
+        return {"ok": False, "errors": _errors(log) or [log[-1200:]]}
+    ns: dict = {}
+    exec(compile(open(path).read(), path, "exec"), ns)          # written by omc from the model above
+    n, m_, p_, x0, u0, A, B, Cm, D, xs, us, ys = ns["linearized_model"]()
+    A = np.array(A, dtype=float)
+    # inertias from the init file (every parameter omc evaluated, component ones included)
+    J = _evaluated(d, "Launch_Lin", ".J")
+    ev, V = np.linalg.eig(A)
+    modes = []
+    # inertia speeds: states named "<inertia>.w" (or "<inertia>_w" in the python dump); give inertias
+    # stateSelect = StateSelect.always so omc keeps them instead of relative spring states
+    wstates = [i for i, x in enumerate(xs) if x.endswith(".w") or x.endswith("_w")]
+    for k in np.argsort(np.abs(ev)):
+        lam = ev[k]
+        if lam.imag <= 1e-6 or abs(lam) < 2 * np.pi * 0.1:
+            continue
+        ke = {xs[i][:-2]: J.get(xs[i][:-2].replace("_", "."), J.get(xs[i][:-2], 1.0)) * abs(V[i, k]) ** 2 for i in wstates}
+        tot = sum(ke.values()) or 1.0
+        modes.append({"f_hz": float(abs(lam) / (2 * np.pi)), "zeta": float(-lam.real / abs(lam)),
+                      "shares": {c: float(v / tot) for c, v in sorted(ke.items(), key=lambda kv: -kv[1])}})
+    out = {"ok": True, "modes": modes, "inertias": J}
+    json.dump(out, open(cache, "w"))
+    return out
+
+def _evaluated(d: str, exe: str, suffix: str) -> dict:
+    """Values of every parameter ending in suffix, as the model evaluated them (calculated parameters have no start
+    value in the init file): run the executable for zero time and read its .mat result."""
+    import scipy.io as sio
+    st = status()
+    env = dict(os.environ, PATH=os.path.dirname(st["omc"]) + os.pathsep + os.environ.get("PATH", ""))
+    subprocess.run([os.path.join(d, exe), "-override=stopTime=0", "-r=params.mat"], cwd=d, capture_output=True, timeout=120, env=env)
+    path = os.path.join(d, "params.mat")
+    if not os.path.exists(path):
+        return {}
+    m = sio.loadmat(path, chars_as_strings=False)
+    nm = m["name"]; names = ["".join(nm[:, j]).rstrip() for j in range(nm.shape[1])]
+    di = m["dataInfo"]; out = {}
+    for i, n in enumerate(names):
+        if n.endswith(suffix):
+            blk, col = int(di[0, i]), abs(int(di[1, i]))
+            data = m.get(f"data_{blk}")
+            if data is not None and col >= 1:
+                out[n[:-len(suffix)]] = float(data[col - 1, 0] if data.shape[0] >= col else data[0, col - 1])
+    return out
+
+def _mode_metric(modes: dict, spec: dict) -> float:
+    ms = modes.get("modes") or []
+    if spec.get("agg") == "stand_mode":
+        dut = spec.get("dut") or []
+        ms = [m for m in ms if sum(v for c, v in m["shares"].items() if c in dut) < 0.5]
+    else:
+        ms = ms[int(spec.get("index", 1)) - 1:]
+    return ms[0]["f_hz"] if ms else float("inf")
+
 def simulate(model: dict, mmid: str, root: str | None = None, keep_series: int = 400) -> dict:
     """Build the model, run it for every case, reduce the outputs to metrics and check them. Parameters omc can
     change at run time go in with -override; those it evaluated at compile time get a rebuilt variant."""
@@ -224,6 +298,8 @@ def simulate(model: dict, mmid: str, root: str | None = None, keep_series: int =
     for old in glob.glob(os.path.join(wd, "*_res.csv")):
         os.remove(old)
     outs = mm.get("outputs") or {}
+    modal = {k: o for k, o in outs.items() if o.get("agg") in ("stand_mode", "mode")}
+    outs = {k: o for k, o in outs.items() if k not in modal}
     vars_ = sorted({o["var"] for o in outs.values()} | set(mm.get("plot") or []))
     filt = "time" + "".join("|" + re.escape(v) for v in vars_)
     ex = mm.get("experiment") or {}
@@ -250,23 +326,36 @@ def simulate(model: dict, mmid: str, root: str | None = None, keep_series: int =
             if not exe:
                 results[cname] = {"ok": False, "log": "; ".join(_errors(blog)) or blog[-1500:]}; continue
         ov = ",".join(f"{k}={float(v):.10g}" for k, v in live.items())
-        csv = os.path.join(wd, f"{_ident(cname)}_res.csv")
-        p = subprocess.run([exe] + ([f"-override={ov}"] if ov else []) + [f"-r={csv}"], cwd=os.path.dirname(exe), capture_output=True, text=True, timeout=600)
+        # case names that differ only in punctuation ("+20" / "-20") must not share a result file
+        csv = os.path.join(wd, f"{_ident(cname)[:40]}_{hashlib.sha1(cname.encode()).hexdigest()[:6]}_res.csv")
+        # -noEventEmit: one row per output interval, not one per event (a model with friction can have thousands)
+        p = subprocess.run([exe] + ([f"-override={ov}"] if ov else []) + [f"-r={csv}", "-noEventEmit"], cwd=os.path.dirname(exe), capture_output=True, text=True, timeout=600)
         if p.returncode != 0 or not os.path.exists(csv):
             results[cname] = {"ok": False, "log": (p.stdout + p.stderr)[-1500:]}; continue
         d = np.genfromtxt(csv, delimiter=",", names=True, deletechars="")
         t = d["time"]
         metrics = {k: _reduce(t, d[o["var"]], o) for k, o in outs.items()}
+        modes = None
+        if modal:
+            modes = case_modes(name, txt, os.path.join(wd, "modes"), params)
+            for k, o in modal.items():
+                metrics[k] = _mode_metric(modes, o) if modes.get("ok") else float("nan")
         step = max(1, len(t) // keep_series)
         results[cname] = {"ok": True, "metrics": metrics, "overrides": over or {}, "t": t[::step].tolist(), "series": {v: d[v][::step].tolist() for v in vars_}}
+        if modes and modes.get("ok"):
+            results[cname]["modes"] = [{"f_hz": m["f_hz"], "top": list(m["shares"].items())[:3]} for m in modes["modes"][:6]]
     checks = []
     for c in mm.get("checks") or []:
-        for rid, key, op, lim in C._req_limits(model, [c["req"]]):
-            vals = {cn: r["metrics"][c["metric"]] for cn, r in results.items() if r.get("ok")}
+        # a check may state its own limit (with a basis) for a requirement whose text holds more than its attr,
+        # e.g. R-02's ripple limit or R-15's torque-flange limit
+        lims = [(c["req"], c["metric"], c["op"], float(c["limit"]))] if c.get("limit") is not None else C._req_limits(model, [c["req"]])
+        for rid, key, op, lim in lims:
+            vals = {cn: r["metrics"][c["metric"]] for cn, r in results.items() if r.get("ok") and (not c.get("cases") or cn in c["cases"])}
             if not vals:
                 continue
             worst = max(vals, key=vals.get) if op in ("<=", "<") else min(vals, key=vals.get)
-            checks.append({"req": rid, "metric": c["metric"], "op": op, "limit": lim, "worst_case": worst, "value": vals[worst], "met": C._meets(vals[worst], op, lim), "by_case": vals})
+            checks.append({"req": rid, "metric": c["metric"], "op": op, "limit": lim, "worst_case": worst, "value": vals[worst], "met": C._meets(vals[worst], op, lim), "by_case": vals,
+                           **({"basis": c["basis"]} if c.get("basis") else {})})
     res = {"id": mmid, "name": mm.get("name", mmid), "ok": all(r.get("ok") for r in results.values()), "model": name, "tool": f"OpenModelica {st['version']} (MSL {st['msl']})",
            "parameters": bindings(model, mmid), "compile_time_parameters": sorted(rebuilt), "cases": results, "checks": checks, "date": datetime.date.today().isoformat(), "workdir": wd}
     if root:
@@ -368,7 +457,7 @@ def check(model: dict) -> list[tuple]:
         for c in mm.get("checks") or []:
             if c.get("metric") not in (mm.get("outputs") or {}) and c.get("metric") != "lowest_stand_mode_hz":
                 out.append(("major", [mmid, c.get("req", "")], f"{mmid} checks {c.get('req')} on {c.get('metric')}, which is not one of its outputs", "", "Add the output or fix the metric name."))
-            elif not C._req_limits(model, [c.get("req")]):
+            elif c.get("limit") is None and not C._req_limits(model, [c.get("req")]):
                 out.append(("major", [mmid, c.get("req", "")], f"{mmid} checks {c.get('req')}, which has no numeric attr to check against", "", "Give the requirement an attr such as t_dev_c <= 1."))
     # recorded runs: stale inputs and failed requirements
     for sid, sim in (model.get("simulations") or {}).items():
@@ -380,7 +469,11 @@ def check(model: dict) -> list[tuple]:
         stale = [f"{q} {v:g} -> {R[q]['q'].v:g}" for q, v in (sim.get("inputs") or {}).items() if q in R and isinstance(v, (int, float)) and not C._close(v, R[q]["q"].v, 1e-6)]
         if stale:
             out.append(("major", [sid, mmid], f"{sid} ran with quantity values that have since changed: {', '.join(stale[:4])}", "its outputs no longer describe the design", f"Re-run {mmid} and record it."))
+        # a Modelica model's check may state its own limit (with a basis) for a metric; judge the record by it
+        own = {(c["req"], c["metric"]): (c["op"], float(c["limit"])) for c in ((model.get("modelica_models") or {}).get(mmid) or {}).get("checks") or []
+               if c.get("limit") is not None}
         for rid, key, op, lim in C._req_limits(model, sim.get("requirements") or []):
+            op, lim = own.get((rid, key), (op, lim))
             v = (sim.get("outputs") or {}).get(key)
             if isinstance(v, (int, float)) and not C._meets(v, op, lim):
                 out.append(("critical", [sid, rid], f"{sid} shows {rid} not met: {key} = {v:.4g} against {op} {lim:g}", sim.get("notes", ""), "Change the design, or the case it fails in, and re-run."))

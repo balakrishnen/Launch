@@ -1,0 +1,497 @@
+{
+  "ops": [
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-K-CPL-BEL",
+      "value": {
+        "status": "assumed",
+        "source": "TD-03 bellows option; the 800 Nm class is at least as stiff as the 600 Nm size quoted there",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "confirm with the supplier's datasheet; bellows have no bolted disc joints, so no small-amplitude loss is expected (check on the first modal test)",
+        "name": "Metal bellows coupling torsional stiffness, each (800 Nm class)",
+        "kind": "stiffness",
+        "role": "stiffness",
+        "of": "P-CPL",
+        "value": 320000,
+        "unit": "Nm/rad"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-J-ADPT-AL",
+      "value": {
+        "status": "calculated",
+        "source": "same geometry as the steel adapter, density ratio",
+        "formula": "Q-J-ADPT * 2810 / 7850",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "RA-L adapter inertia in 7075 aluminium",
+        "kind": "inertia",
+        "role": "inertia",
+        "of": "P-ADPT",
+        "unit": "kg*m^2"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-K-GEAR-SA",
+      "value": {
+        "status": "calibrated",
+        "source": "MM-03C: reproduces RUN-05 (352 Hz) with the disc-pack couplings at 60 % of catalog (FD-01)",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "if the couplings are at catalog stiffness instead, 32.2 kNm/rad reproduces RUN-05; MM-03 checks the revised line against both",
+        "name": "RA-L gearbox torsional stiffness at chirp amplitude",
+        "kind": "stiffness",
+        "role": "stiffness",
+        "of": "P-DUT",
+        "value": 53300,
+        "unit": "Nm/rad"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-FRIC",
+      "value": {
+        "status": "assumed",
+        "source": "engineering estimate for a preloaded angular-contact pair plus motor bearings and seals",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "measure by coast-down on commissioning",
+        "name": "Drag torque of the load motor bearings and pedestal",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-PED",
+        "value": 2,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-LOAD-PK",
+      "value": {
+        "status": "sourced",
+        "source": "P-LOAD frame rating",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Load machine peak torque",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-LOAD",
+        "value": 600,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-TTX-LIM",
+      "value": {
+        "status": "assumed",
+        "source": "200 % of the 500 Nm nominal, typical of 0.05 % class flanges",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "confirm on the selected flange's datasheet",
+        "name": "Torque flange limit torque (no damage, no zero shift)",
+        "kind": "torque",
+        "role": "torque_limit",
+        "of": "P-TTX",
+        "value": 1000,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-SLIP-R01",
+      "value": {
+        "status": "calculated",
+        "source": "AD-03: 1.2 x the DUT's peak torque",
+        "formula": "1.2 * 600",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "Slip clutch setting for R-01 capability tests with a 600 Nm DUT",
+        "kind": "torque",
+        "role": "torque_limit",
+        "of": "P-SLIP",
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "quantities",
+      "id": "Q-T-RIPPLE-RAL",
+      "value": {
+        "status": "assumed",
+        "source": "2 % of the 250 Nm peak, typical of strain-wave gearing; measure on TST-02",
+        "formula": "",
+        "aliases": [],
+        "variant": "",
+        "note": "",
+        "name": "RA-L output torque ripple amplitude",
+        "kind": "torque",
+        "role": "torque",
+        "of": "P-DUT",
+        "value": 5,
+        "unit": "Nm"
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-03C",
+      "value": {
+        "name": "Shaft line as built (disc-pack couplings), calibrated against RUN-05",
+        "file": "modelica/DX500ShaftLine.mo",
+        "element": "P-CPL",
+        "parameters": {
+          "J_load": "Q-J-LOAD",
+          "J_cpl": "Q-J-CPL",
+          "k_shaft": "Q-K-SHAFT",
+          "k_ttx": "Q-K-TTX",
+          "J_ttx": "Q-J-TTX",
+          "J_slip": "Q-J-SLIP",
+          "J_rotor": "Q-J-ROTOR",
+          "N": "Q-N-RAL",
+          "k_cpl": "Q-K-CPL",
+          "J_adpt": "Q-J-ADPT"
+        },
+        "cases": {
+          "catalog values": {},
+          "H1: couplings at catalog, gearbox 32.2 kNm/rad": {
+            "k_gear": 32200
+          },
+          "H2: couplings at 60 % (FD-01), gearbox 53.3 kNm/rad": {
+            "k_gear": 53300,
+            "cpl_eff": 0.6
+          }
+        },
+        "outputs": {
+          "f_tors_hz": {
+            "agg": "stand_mode",
+            "dut": [
+              "rotor"
+            ]
+          },
+          "f_dut_hz": {
+            "agg": "mode",
+            "index": 1
+          }
+        },
+        "checks": [],
+        "experiment": {
+          "stop": 4.2,
+          "intervals": 21000
+        },
+        "plot": [
+          "y_torque",
+          "tau_flange",
+          "chirp_f_hz"
+        ]
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-03",
+      "value": {
+        "name": "Shaft line revised per TD-03: metal bellows couplings and an aluminium RA-L adapter (slip clutch stays between the torque flange and the adapter)",
+        "file": "modelica/DX500ShaftLine.mo",
+        "element": "P-CPL",
+        "parameters": {
+          "J_load": "Q-J-LOAD",
+          "J_cpl": "Q-J-CPL",
+          "k_shaft": "Q-K-SHAFT",
+          "k_ttx": "Q-K-TTX",
+          "J_ttx": "Q-J-TTX",
+          "J_slip": "Q-J-SLIP",
+          "J_rotor": "Q-J-ROTOR",
+          "N": "Q-N-RAL",
+          "k_cpl": "Q-K-CPL-BEL",
+          "J_adpt": "Q-J-ADPT-AL",
+          "k_gear": "Q-K-GEAR-SA"
+        },
+        "cases": {
+          "H2 calibration (gearbox 53.3 kNm/rad)": {},
+          "H1 calibration (gearbox 32.2 kNm/rad)": {
+            "k_gear": 32200
+          },
+          "H1, bellows 20 % softer than quoted": {
+            "k_gear": 32200,
+            "cpl_eff": 0.8
+          },
+          "H1, 800 Nm bellows with double hub inertia": {
+            "k_gear": 32200,
+            "J_cpl": 0.008
+          },
+          "H2, steel adapter kept": {
+            "J_adpt": 0.008
+          }
+        },
+        "outputs": {
+          "f_tors_hz": {
+            "agg": "stand_mode",
+            "dut": [
+              "rotor"
+            ]
+          },
+          "f_dut_hz": {
+            "agg": "mode",
+            "index": 1
+          },
+          "reading_peak": {
+            "var": "reading_ratio",
+            "agg": "max",
+            "after": 0.2,
+            "before": 4.0
+          }
+        },
+        "checks": [
+          {
+            "req": "R-05",
+            "metric": "f_tors_hz"
+          }
+        ],
+        "experiment": {
+          "stop": 4.2,
+          "intervals": 21000
+        },
+        "plot": [
+          "y_torque",
+          "tau_flange",
+          "chirp_f_hz"
+        ]
+      }
+    },
+    {
+      "op": "update",
+      "kind": "modelica_models",
+      "id": "MM-04",
+      "value": {
+        "name": "Drivetrain: load machine under speed control, revised shaft line with slip clutch, RA-L; torque capacity, speed ripple, e-stop, jam",
+        "file": "modelica/DX500Drivetrain.mo",
+        "element": "P-DX",
+        "parameters": {
+          "J_load": "Q-J-LOAD",
+          "T_load_max": "Q-T-LOAD-PK",
+          "T_fric": "Q-T-FRIC",
+          "J_cpl": "Q-J-CPL",
+          "k_cpl": "Q-K-CPL-BEL",
+          "k_shaft": "Q-K-SHAFT",
+          "k_ttx": "Q-K-TTX",
+          "J_ttx": "Q-J-TTX",
+          "J_slip": "Q-J-SLIP",
+          "T_slip": "Q-T-SLIP",
+          "J_adpt": "Q-J-ADPT-AL",
+          "k_gear": "Q-K-GEAR-SA",
+          "J_rotor": "Q-J-ROTOR",
+          "N": "Q-N-RAL",
+          "T_dut_max": "Q-T-PEAK-RAL"
+        },
+        "cases": {
+          "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses": {
+            "w_set": 20,
+            "T_cont": 400,
+            "T_peak": 600,
+            "T_slip": 720,
+            "k_ff": 0.95
+          },
+          "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses": {
+            "w_set": -20,
+            "T_cont": 400,
+            "T_peak": 600,
+            "T_slip": 720,
+            "k_ff": 0.95
+          },
+          "R-02 40 rad/s, RA-L 150 Nm with ripple": {
+            "w_set": 40,
+            "T_cont": 150,
+            "T_ripple": 5,
+            "k_ff": 0.95
+          },
+          "R-14 e-stop at 40 rad/s, DUT brakes": {
+            "w_set": 40,
+            "T_cont": 150,
+            "t_estop": 0.8,
+            "dut_brakes": 1
+          },
+          "R-14 e-stop at 40 rad/s, DUT switched off": {
+            "w_set": 40,
+            "T_cont": 150,
+            "t_estop": 0.8,
+            "dut_brakes": 0
+          },
+          "R-15 RA-L output seizes at 40 rad/s": {
+            "w_set": 40,
+            "T_cont": 150,
+            "t_jam": 0.8
+          }
+        },
+        "outputs": {
+          "load_peak_pos_nm": {
+            "var": "held_torque",
+            "agg": "min",
+            "after": 1.01,
+            "before": 1.1
+          },
+          "load_peak_neg_nm": {
+            "var": "held_torque",
+            "agg": "min",
+            "after": 2.01,
+            "before": 2.1
+          },
+          "speed_err_pulse_pct": {
+            "var": "speed_err_pct",
+            "agg": "max",
+            "after": 0.5,
+            "before": 2.5
+          },
+          "speed_rad_s": {
+            "var": "w_abs",
+            "agg": "mean",
+            "after": 0.6,
+            "before": 0.95
+          },
+          "speed_ripple_pct": {
+            "var": "w_dut",
+            "agg": "peak_to_peak",
+            "after": 0.6,
+            "before": 0.95,
+            "scale": 2.5
+          },
+          "estop_ms": {
+            "var": "t_stop",
+            "agg": "final",
+            "scale": 1000
+          },
+          "ttx_peak_nm": {
+            "var": "tau_ttx",
+            "agg": "max_abs"
+          },
+          "cpl_peak_nm": {
+            "var": "tau_cpl",
+            "agg": "max_abs"
+          },
+          "slip_deg": {
+            "var": "slip_deg",
+            "agg": "max"
+          },
+          "load_torque_peak_nm": {
+            "var": "tau_load",
+            "agg": "max_abs"
+          }
+        },
+        "checks": [
+          {
+            "req": "R-01",
+            "metric": "load_peak_pos_nm",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses"
+            ]
+          },
+          {
+            "req": "R-01",
+            "metric": "load_peak_neg_nm",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses"
+            ]
+          },
+          {
+            "req": "R-02",
+            "metric": "speed_rad_s",
+            "cases": [
+              "R-02 40 rad/s, RA-L 150 Nm with ripple"
+            ]
+          },
+          {
+            "req": "R-02",
+            "metric": "speed_ripple_pct",
+            "op": "<=",
+            "limit": 0.5,
+            "basis": "R-02 text: speed ripple <= 0.5 % (taken as peak-to-peak / set speed)",
+            "cases": [
+              "R-02 40 rad/s, RA-L 150 Nm with ripple"
+            ]
+          },
+          {
+            "req": "R-14",
+            "metric": "estop_ms",
+            "cases": [
+              "R-14 e-stop at 40 rad/s, DUT brakes",
+              "R-14 e-stop at 40 rad/s, DUT switched off"
+            ]
+          },
+          {
+            "req": "R-15",
+            "metric": "ttx_peak_nm",
+            "op": "<=",
+            "limit": 1000,
+            "basis": "R-15: the slip clutch limits torque independently of the sequencer; the torque flange must stay under its limit torque (Q-T-TTX-LIM)",
+            "cases": [
+              "R-15 RA-L output seizes at 40 rad/s"
+            ]
+          },
+          {
+            "req": "R-15",
+            "metric": "slip_deg",
+            "op": "<=",
+            "limit": 0.5,
+            "basis": "AD-03: the clutch must not slip in normal running or an e-stop (nuisance slip would lose angle reference)",
+            "cases": [
+              "R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses",
+              "R-02 40 rad/s, RA-L 150 Nm with ripple",
+              "R-14 e-stop at 40 rad/s, DUT brakes",
+              "R-14 e-stop at 40 rad/s, DUT switched off"
+            ]
+          },
+          {
+            "req": "R-01",
+            "metric": "cpl_peak_nm",
+            "op": "<=",
+            "limit": 800,
+            "basis": "couplings must be the 800 Nm class: the 600 Nm bellows in TD-03 has no margin at R-01's 600 Nm"
+          }
+        ],
+        "experiment": {
+          "stop": 3.0,
+          "intervals": 30000
+        },
+        "plot": [
+          "w_dut",
+          "tau_ttx",
+          "tau_load",
+          "slip_deg"
+        ]
+      }
+    }
+  ],
+  "author": "claude",
+  "rationale": "DX-500 Modelica verification set: calibrated shaft line (RUN-05), revised shaft line per TD-03, and the drivetrain model for R-01, R-02, R-14, R-15",
+  "sources": [
+    "modelica/DX500ShaftLine.mo",
+    "modelica/DX500Drivetrain.mo",
+    "RUN-05",
+    "TD-03",
+    "FD-01"
+  ],
+  "id": "5fc5b15375",
+  "created": 1798835383.1852,
+  "status": "applied"
+}

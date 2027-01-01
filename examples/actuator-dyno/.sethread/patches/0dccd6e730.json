@@ -1,0 +1,48 @@
+{
+  "ops": [
+    {
+      "op": "add",
+      "kind": "simulations",
+      "id": "SIM-MM-03",
+      "value": {
+        "name": "Shaft line revised per TD-03: metal bellows couplings and an aluminium RA-L adapter (slip clutch stays between the torque flange and the adapter)",
+        "tool": "OpenModelica v1.27.2-cmake (MSL 4.0.0)",
+        "modelica_model": "MM-03",
+        "element": "P-CPL",
+        "inputs": {
+          "Q-J-LOAD": 0.18,
+          "Q-J-CPL": 0.004,
+          "Q-K-SHAFT": 598750.5998606428,
+          "Q-K-TTX": 800000.0,
+          "Q-J-TTX": 0.003,
+          "Q-J-SLIP": 0.006,
+          "Q-J-ROTOR": 0.00045,
+          "Q-N-RAL": 15.0,
+          "Q-K-CPL-BEL": 320000.0,
+          "Q-J-ADPT-AL": 0.0028636942675159234,
+          "Q-K-GEAR-SA": 53300.0
+        },
+        "outputs": {
+          "f_tors_hz": 477.83511,
+          "f_dut_hz": 117.800736,
+          "reading_peak": 1.245936
+        },
+        "requirements": [
+          "R-05"
+        ],
+        "file": "modelica/DX500ShaftLine.mo",
+        "status": "done",
+        "date": "2027-01-01",
+        "notes": "R-05 f_tors_hz 477.8 >= 400 worst case 'H1, 800 Nm bellows with double hub inertia': met"
+      }
+    }
+  ],
+  "author": "cli",
+  "rationale": "Record MM-03 run (OpenModelica v1.27.2-cmake (MSL 4.0.0))",
+  "sources": [
+    "openmodelica"
+  ],
+  "id": "0dccd6e730",
+  "created": 1798835836.0334961,
+  "status": "applied"
+}

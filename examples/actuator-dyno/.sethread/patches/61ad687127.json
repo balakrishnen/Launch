@@ -1,0 +1,63 @@
+{
+  "ops": [
+    {
+      "op": "add",
+      "kind": "simulations",
+      "id": "SIM-MM-04",
+      "value": {
+        "name": "Drivetrain: load machine under speed control, revised shaft line with slip clutch, RA-L; torque capacity, speed ripple, e-stop, jam",
+        "tool": "OpenModelica v1.27.2-cmake (MSL 4.0.0)",
+        "modelica_model": "MM-04",
+        "element": "P-DX",
+        "inputs": {
+          "Q-J-LOAD": 0.18,
+          "Q-T-LOAD-PK-REV": 660.0,
+          "Q-T-FRIC": 2.0,
+          "Q-J-CPL": 0.004,
+          "Q-K-CPL-BEL": 320000.0,
+          "Q-K-SHAFT": 598750.5998606428,
+          "Q-K-TTX": 800000.0,
+          "Q-J-TTX": 0.003,
+          "Q-J-SLIP": 0.006,
+          "Q-T-SLIP": 300.0,
+          "Q-J-ADPT-AL": 0.0028636942675159234,
+          "Q-K-GEAR-SA": 53300.0,
+          "Q-J-ROTOR": 0.00045,
+          "Q-N-RAL": 15.0,
+          "Q-T-PEAK-RAL": 250.0
+        },
+        "outputs": {
+          "load_peak_nm": 599.807631,
+          "load_peak_rev_nm": 599.807633,
+          "load_util_pct": 96.452778,
+          "speed_rad_s": 40.00064,
+          "speed_ripple_pct": 0.05093,
+          "estop_ms": 43.129194,
+          "ttx_peak_nm": 517.821659,
+          "slip_deg": 0.0,
+          "cpl_peak_nm": 683.131102,
+          "speed_err_pulse_pct": 153.778275,
+          "load_torque_peak_nm": 660.0
+        },
+        "requirements": [
+          "R-01",
+          "R-02",
+          "R-14",
+          "R-15"
+        ],
+        "file": "modelica/DX500Drivetrain.mo",
+        "status": "done",
+        "date": "2027-01-01",
+        "notes": "R-01 load_peak_nm 599.8 >= 599.5 worst case 'R-01 -20 rad/s, 400 Nm cont, 600 Nm pulses': met; R-01 load_peak_rev_nm 599.8 >= 599.5 worst case 'R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses': met; R-01 load_util_pct 96.45 <= 98 worst case 'R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses': met; R-02 speed_rad_s 40 >= 40 worst case 'R-02 40 rad/s, RA-L 150 Nm with ripple': met; R-02 speed_ripple_pct 0.05093 <= 0.5 worst case 'R-02 40 rad/s, RA-L 150 Nm with ripple': met; R-14 estop_ms 43.13 <= 300 worst case 'R-14 e-stop at 40 rad/s, DUT switched off': met; R-15 ttx_peak_nm 517.8 <= 1000 worst case 'R-15 RA-L output seizes at 40 rad/s': met; R-15 slip_deg 0 <= 0.5 worst case 'R-01 +20 rad/s, 400 Nm cont, 600 Nm pulses': met; R-01 cpl_peak_nm 683.1 <= 800 worst case 'R-15 RA-L output seizes at 40 rad/s': met"
+      }
+    }
+  ],
+  "author": "cli",
+  "rationale": "Record MM-04 run (OpenModelica v1.27.2-cmake (MSL 4.0.0))",
+  "sources": [
+    "openmodelica"
+  ],
+  "id": "61ad687127",
+  "created": 1798835851.286979,
+  "status": "applied"
+}
