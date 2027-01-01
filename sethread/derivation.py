@@ -42,7 +42,7 @@ def _value(model, ref: str):
         raise ValueError(f"{ref}: {head} has no numeric '{key}'")
     raise ValueError(f"{ref}: unknown source")
 
-REF = re.compile(r"\b([A-Z]{1,5}-[A-Z0-9][A-Za-z0-9]*(?:\.[A-Za-z_]\w*)?)")   # R-02, UC-01.volume_ml, P-PSU.standby_W (spaces around minus signs)
+REF = re.compile(r"\b([A-Z]{1,5}-[A-Z0-9][A-Za-z0-9]*(?:-[A-Z0-9][A-Za-z0-9]*)*(?:\.[A-Za-z_]\w*)?)")   # R-02, UC-01.volume_ml, P-PSU.standby_W, P-LAL-MOT.kt_nm_a (spaces around minus signs)
 
 def evaluate(model, expr: str):
     """Evaluate a derivation expression; returns (value, {ref: value})."""

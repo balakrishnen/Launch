@@ -1,0 +1,2909 @@
+meta:
+  name: Kinetra H1 body actuator family
+  version: EVT
+  method: OOSEM
+  description: All 30 body actuators of a full-size bipedal humanoid (28 degrees of freedom, hands excluded), built from five actuator types on one drive, firmware and safety platform. Fictional company
+    and product.
+  system: P-FAM
+  stage: Development
+  company: Kinetra Robotics (fictional)
+  ceo: Priya Raman
+  business:
+    price: 14500
+    target_cost: 7500
+    launch_date: '2028-01-15'
+    channels:
+    - Internal robot line
+    - Humanoid OEMs (actuator kit)
+    currency: USD
+    builds:
+      EVT: 4
+      DVT: 20
+      PVT: 100
+    annual_volume: 5000
+    ppm_target: 200
+    incoterm: FCA Penang
+    plant: Actuator lines, Penang (CM)
+    engineering_location: Fremont, CA
+    case:
+      channels:
+        Internal robot line:
+          mix: 0.7
+          margin: 0.0
+        Humanoid OEMs (actuator kit):
+          mix: 0.3
+          margin: 0.0
+      ramp:
+      - 1000
+      - 5000
+      - 9000
+      - 12000
+      - 10000
+      price_erosion_pct: 0.1
+      cost_down_pct: 0.07
+      returns_pct: 0.01
+      labor_rate_usd_h: 9.0
+      overhead_pct: 1.3
+      packaging_usd: 60.0
+      logistics_usd: 180.0
+      warranty_rate: 0.04
+      warranty_cost_usd: 1800.0
+      marketing_pct: 0.02
+      launch_marketing_usd: 600000
+      sustaining_usd: 1500000
+      sga_pct: 0.05
+      tax_pct: 0.21
+      discount_rate: 0.14
+      loaded_cost_usd: 230000
+      program_months: 30
+      kickoff: '2026-06-01'
+      cert_fees_usd: 260000
+      test_equipment_usd: 2600000
+      rework_cost_frac: 0.35
+      shifts: 2
+      hours_per_shift: 7.5
+      days_per_year: 250
+      oee: 0.7
+      basis:
+        price: One robot set of 30 actuators; the robot line pays the same transfer price as OEM kits
+        warranty_rate: Share of robot sets with at least one actuator exchange in 2 years; $1,800 average per claim
+  uncertainty:
+    P-RAL.mass_kg:
+      dist: normal
+      sd_pct: 3
+      basis: EVT weighing spread
+    P-RAM.mass_kg:
+      dist: normal
+      sd_pct: 3
+      basis: EVT weighing spread
+    P-RAS.mass_kg:
+      dist: normal
+      sd_pct: 3
+      basis: EVT weighing spread
+    P-LAL.mass_kg:
+      dist: normal
+      sd_pct: 3
+      basis: EVT weighing spread
+    P-LAS.mass_kg:
+      dist: normal
+      sd_pct: 3
+      basis: EVT weighing spread
+    P-RAS.cost_usd:
+      dist: triangular
+      lo: 142.5
+      mode: 150
+      hi: 168.00000000000003
+      basis: EVT cost roll-up; quotes at 400-600 pcs, risk skewed up (magnets, roller screw)
+    P-RAM.cost_usd:
+      dist: triangular
+      lo: 251.75
+      mode: 265
+      hi: 296.8
+      basis: EVT cost roll-up; quotes at 400-600 pcs, risk skewed up (magnets, roller screw)
+    P-RAL.cost_usd:
+      dist: triangular
+      lo: 505.4
+      mode: 532
+      hi: 595.84
+      basis: EVT cost roll-up; quotes at 400-600 pcs, risk skewed up (magnets, roller screw)
+    P-LAS.cost_usd:
+      dist: triangular
+      lo: 87.39999999999999
+      mode: 92
+      hi: 103.04
+      basis: EVT cost roll-up; quotes at 400-600 pcs, risk skewed up (magnets, roller screw)
+    P-LAL.cost_usd:
+      dist: triangular
+      lo: 302.09999999999997
+      mode: 318
+      hi: 356.16
+      basis: EVT cost roll-up; quotes at 400-600 pcs, risk skewed up (magnets, roller screw)
+    P-LAL-MOT.kt_nm_a:
+      dist: normal
+      sd_pct: 3
+      basis: Magnet and air-gap spread
+    P-DRV50.i_peak_a:
+      dist: normal
+      sd_pct: 2
+      basis: Current-limit calibration
+    P-LAL-SCR.eff:
+      dist: triangular
+      lo: 0.78
+      mode: 0.85
+      hi: 0.88
+      basis: Roller screw efficiency with preload and grease, cold to warm
+stakeholders:
+  STK-ROBOT:
+    name: Robot system engineering
+    description: 'Owns the humanoid: mass, balance, power, safety at robot level'
+    concerns: total mass, power peaks, one platform
+  STK-WBC:
+    name: Whole-body control
+    description: Commands 30 actuators at 1 kHz
+    concerns: torque fidelity, latency, identical behaviour across types
+  STK-SAFETY:
+    name: Robot safety & certification
+    description: Certifies the robot for industrial sites
+    concerns: safe stop without falling, arms near people
+  STK-CUST:
+    name: Site operator
+    description: Runs robots two shifts beside people
+    concerns: uptime, spare parts, noise
+  STK-CM:
+    name: Contract manufacturer
+    description: Builds five actuator types
+    concerns: shared stations, test time, yield
+  STK-SVC:
+    name: Field service
+    description: Swaps actuators on site
+    concerns: few spare types, no recalibration
+  STK-FIN:
+    name: Finance
+    description: Robot cost and margin
+    concerns: actuator set cost per robot
+moes:
+  MOE-01:
+    name: Robot walks, climbs stairs and recovers from pushes
+    target: every leg joint meets its peak torque
+  MOE-02:
+    name: Arms lift and place a 15 kg tote
+    target: every arm joint meets its peak and continuous torque
+  MOE-03:
+    name: Actuator mass per robot
+    target: <= 38 kg for 30 actuators
+  MOE-04:
+    name: Actuator set cost per robot
+    target: <= $7,500 at 5k robots/yr
+  MOE-05:
+    name: Actuator types (commonality)
+    target: <= 5 types; one drive family, one firmware, one safety design
+  MOE-06:
+    name: Safe stop without a fall
+    target: SS1 crouch <= 1.5 s, STO <= 10 ms on every joint
+  MOE-07:
+    name: Field life
+    target: 10,000 h two-shift duty
+  MOE-08:
+    name: Spare parts on site
+    target: 5 spare types cover all 30 joints
+needs:
+  N-01:
+    stk: STK-ROBOT
+    text: Legs strong enough to walk, climb stairs and stand up
+    moe: MOE-01
+  N-02:
+    stk: STK-ROBOT
+    text: Arms that lift a 15 kg tote from the floor to a shelf
+    moe: MOE-02
+  N-03:
+    stk: STK-ROBOT
+    text: A robot light enough to balance well and run 4 h on its battery
+    moe: MOE-03
+  N-04:
+    stk: STK-FIN
+    text: A robot we can sell under $90k
+    moe: MOE-04
+  N-05:
+    stk: STK-CM
+    text: Few actuator types sharing stations and test
+    moe: MOE-05
+  N-06:
+    stk: STK-WBC
+    text: Every joint behaves the same way over one bus
+    moe: MOE-05
+  N-07:
+    stk: STK-SAFETY
+    text: The robot stops safely and does not fall or swing an arm into someone
+    moe: MOE-06
+  N-08:
+    stk: STK-CUST
+    text: Years of two-shift work
+    moe: MOE-07
+  N-09:
+    stk: STK-SVC
+    text: A small kit of spares fixes any joint
+    moe: MOE-08
+  N-10:
+    stk: STK-SAFETY
+    text: Arms that yield when they hit a person
+    moe: MOE-06
+actors:
+  AC-WBC:
+    name: Whole-body controller (EtherCAT master)
+  AC-SAFE:
+    name: Robot safety controller
+  AC-HUMAN:
+    name: Person near the robot
+  AC-GROUND:
+    name: Ground / stairs
+  AC-LOAD:
+    name: Tote or tool in the hands
+  AC-TECH:
+    name: Field technician
+  AC-OPS:
+    name: Line operator
+use_cases:
+  UC-01:
+    name: Walk and carry a tote
+    actors:
+    - AC-WBC
+    - AC-GROUND
+    - AC-LOAD
+    needs:
+    - N-01
+    - N-02
+    - N-03
+    params:
+      tote_kg: 15
+  UC-02:
+    name: Climb stairs
+    actors:
+    - AC-WBC
+    - AC-GROUND
+    needs:
+    - N-01
+  UC-03:
+    name: Lift a tote from the floor to a shelf
+    actors:
+    - AC-WBC
+    - AC-LOAD
+    needs:
+    - N-02
+  UC-04:
+    name: Safe stop on a fault or safety request
+    actors:
+    - AC-SAFE
+    - AC-WBC
+    - AC-HUMAN
+    needs:
+    - N-07
+  UC-05:
+    name: Arm contact with a person
+    actors:
+    - AC-HUMAN
+    - AC-WBC
+    needs:
+    - N-10
+  UC-06:
+    name: Swap any actuator on site
+    actors:
+    - AC-TECH
+    needs:
+    - N-09
+  UC-07:
+    name: Build and test five actuator types on shared lines
+    actors:
+    - AC-OPS
+    needs:
+    - N-05
+regulations:
+  REG-10218:
+    name: 'ISO 10218-1:2025 industrial robots: safety requirements for robots'
+    market: global
+    trigger: robot in an industrial environment
+    standard: ISO 10218-1:2025
+  REG-25785:
+    name: ISO/CD 25785-1 dynamically stable industrial mobile robots (committee draft)
+    market: global
+    trigger: legged robot with actively controlled stability; draft
+    standard: ISO/CD 25785-1
+  REG-TS15066:
+    name: 'Collaborative operation: biomechanical limits (ISO/TS 15066, now folded into ISO 10218-2:2025)'
+    market: global
+    trigger: arms working near people
+    standard: ISO 10218-2:2025 / ISO/TS 15066
+  REG-13849:
+    name: ISO 13849-1:2023 safety-related parts of control systems
+    market: global
+    trigger: safe stop in the actuators
+    standard: ISO 13849-1:2023
+  REG-61800-5-2:
+    name: IEC 61800-5-2 drive functional safety (STO, SS1, SLS)
+    market: global
+    trigger: integrated drives
+    standard: IEC 61800-5-2
+  REG-61800-5-1:
+    name: IEC 61800-5-1 drive electrical and thermal safety
+    market: global
+    trigger: integrated 48 V drives
+    standard: IEC 61800-5-1
+  REG-61800-3:
+    name: IEC 61800-3 drive EMC
+    market: EU/US
+    trigger: power drive systems
+    standard: IEC 61800-3
+  REG-60529:
+    name: IEC 60529 ingress protection
+    market: global
+    trigger: IP54 claim
+    standard: IEC 60529
+  REG-MD:
+    name: EU Machinery Regulation (EU) 2023/1230
+    market: EU
+    trigger: robot placed on the EU market
+    standard: (EU) 2023/1230
+  REG-ROHS:
+    name: RoHS / REACH / WEEE
+    market: EU
+    trigger: electronics in EU
+    standard: 2011/65/EU
+requirements:
+  R-01:
+    type: PERF
+    text: The 30 body actuators together shall weigh <= 38 kg (connectors included, links excluded).
+    verify: inspection
+    tests:
+    - TST-01
+    from_:
+    - N-03
+    regs: []
+    uc: []
+    attr: set_mass_kg <= 38
+    predict:
+      expr: 6 * P-RAS.mass_kg + 9 * P-RAM.mass_kg + 7 * P-RAL.mass_kg + 4 * P-LAS.mass_kg + 4 * P-LAL.mass_kg
+      basis: Count of each type in the joint map times that type's mass
+  R-02:
+    type: PERF
+    text: The actuator set cost shall be <= $7,500 per robot at 5,000 robots/yr.
+    verify: analysis
+    tests:
+    - TST-02
+    from_:
+    - N-04
+    regs: []
+    uc: []
+    attr: set_cost_usd <= 7500
+    predict:
+      expr: 6 * P-RAS.cost_usd + 9 * P-RAM.cost_usd + 7 * P-RAL.cost_usd + 4 * P-LAS.cost_usd + 4 * P-LAL.cost_usd
+      basis: Count of each type times its cost roll-up
+  R-03:
+    type: FUNC
+    text: The body shall use no more than five actuator types, one drive family (two power sizes), one firmware image and one safety design.
+    verify: inspection
+    tests:
+    - TST-03
+    from_:
+    - N-05
+    - N-06
+    - N-09
+    regs: []
+    uc: []
+    attr: actuator_types <= 5
+  R-04:
+    type: SAFE
+    text: Every actuator shall provide STO (<= 10 ms, SIL 2 / PL d) and SS1 to a commanded posture (<= 1.5 s).
+    verify: test
+    tests:
+    - TST-04
+    from_:
+    - N-07
+    regs:
+    - REG-61800-5-2
+    - REG-13849
+    - REG-25785
+    - REG-10218
+    uc: []
+    attr: sto_ms <= 10
+  R-05:
+    type: SAFE
+    text: Arm joints (shoulder, elbow, wrist) shall limit contact force to ISO/TS 15066 transient limits for the body region at the arm's speed.
+    verify: test
+    tests:
+    - TST-05
+    from_:
+    - N-10
+    regs:
+    - REG-TS15066
+    uc: []
+    attr: contact_ok = yes
+  R-06:
+    type: IFACE
+    text: Every actuator shall be an EtherCAT slave (CiA 402, distributed clocks) at 1 kHz with <= 250 µs command-to-current latency; each limb is one daisy chain.
+    verify: test
+    tests:
+    - TST-06
+    from_:
+    - N-06
+    regs: []
+    uc: []
+    attr: latency_us <= 250
+  R-07:
+    type: REGU
+    text: The drive family shall meet IEC 61800-5-1 and IEC 61800-3 (C2) before PVT.
+    verify: inspection
+    tests:
+    - TST-07
+    from_:
+    - N-07
+    regs:
+    - REG-61800-5-1
+    - REG-61800-3
+    - REG-ROHS
+    - REG-MD
+    uc: []
+    attr: certification = granted
+  R-08:
+    type: REL
+    text: Every actuator type shall reach 10,000 h at its joint duty profile (L10).
+    verify: analysis
+    tests:
+    - TST-08
+    from_:
+    - N-08
+    regs: []
+    uc: []
+    attr: life_h >= 10000
+  R-09:
+    type: ENV
+    text: Every actuator shall meet IP54.
+    verify: test
+    tests:
+    - TST-09
+    from_:
+    - N-08
+    regs:
+    - REG-60529
+    uc: []
+    attr: ip = IP54
+  R-10:
+    type: MAINT
+    text: Any actuator shall be swapped in <= 15 min with calibration stored in the actuator; the robot assigns its joint role on power-up.
+    verify: demonstration
+    tests:
+    - TST-10
+    from_:
+    - N-09
+    regs: []
+    uc: []
+    attr: swap_min <= 15
+  R-20:
+    type: PERF
+    text: 'Neck yaw (1 per robot): 8 Nm peak for 2 s, 3 Nm continuous at 40 °C, 6 rad/s at rated load, range ±80°.'
+    verify: test
+    tests:
+    - TST-J01
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_neck_y_ok = yes
+  R-21:
+    type: PERF
+    text: 'Neck pitch (1 per robot): 10 Nm peak for 2 s, 4 Nm continuous at 40 °C, 6 rad/s at rated load, range -40° to +30°.'
+    verify: test
+    tests:
+    - TST-J02
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_neck_p_ok = yes
+  R-22:
+    type: PERF
+    text: 'Waist yaw (1 per robot): 110 Nm peak for 2 s, 40 Nm continuous at 40 °C, 6 rad/s at rated load, range ±90°.'
+    verify: test
+    tests:
+    - TST-J03
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_waist_y_ok = yes
+  R-23:
+    type: PERF
+    text: 'Waist pitch (1 per robot): 220 Nm peak for 2 s, 80 Nm continuous at 40 °C, 5 rad/s at rated load, range -15° to +60°.'
+    verify: test
+    tests:
+    - TST-J04
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_waist_p_ok = yes
+  R-24:
+    type: PERF
+    text: 'Shoulder pitch (2 per robot): 110 Nm peak for 2 s, 40 Nm continuous at 40 °C, 12 rad/s at rated load, range -180° to +60°.'
+    verify: test
+    tests:
+    - TST-J05
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_sh_p_ok = yes
+  R-25:
+    type: PERF
+    text: 'Shoulder roll (2 per robot): 100 Nm peak for 2 s, 35 Nm continuous at 40 °C, 12 rad/s at rated load, range -10° to +180°.'
+    verify: test
+    tests:
+    - TST-J06
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_sh_r_ok = yes
+  R-26:
+    type: PERF
+    text: 'Shoulder (upper-arm) yaw (2 per robot): 28 Nm peak for 2 s, 10 Nm continuous at 40 °C, 15 rad/s at rated load, range ±120°.'
+    verify: test
+    tests:
+    - TST-J07
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_sh_y_ok = yes
+  R-27:
+    type: PERF
+    text: 'Elbow pitch (2 per robot): 90 Nm peak for 2 s, 32 Nm continuous at 40 °C, 14 rad/s at rated load, range 0° to +145°.'
+    verify: test
+    tests:
+    - TST-J08
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_el_p_ok = yes
+  R-28:
+    type: PERF
+    text: 'Wrist roll (forearm) (2 per robot): 22 Nm peak for 2 s, 8 Nm continuous at 40 °C, 18 rad/s at rated load, range ±170°.'
+    verify: test
+    tests:
+    - TST-J09
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_wr_r_ok = yes
+  R-29:
+    type: PERF
+    text: 'Wrist pitch and yaw (two linear in parallel) (4 per robot): 1.5 kN peak for 2 s, 0.5 kN continuous at 40 °C, 120 mm/s at rated load, range ±70° pitch, ±35° yaw.'
+    verify: test
+    tests:
+    - TST-J10
+    from_:
+    - N-02
+    regs: []
+    uc:
+    - UC-03
+    attr: joint_wr_py_ok = yes
+  R-30:
+    type: PERF
+    text: 'Hip yaw (2 per robot): 100 Nm peak for 2 s, 30 Nm continuous at 40 °C, 10 rad/s at rated load, range -45° to +60°.'
+    verify: test
+    tests:
+    - TST-J11
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_hip_y_ok = yes
+  R-31:
+    type: PERF
+    text: 'Hip roll (2 per robot): 200 Nm peak for 2 s, 70 Nm continuous at 40 °C, 12 rad/s at rated load, range -30° to +45°.'
+    verify: test
+    tests:
+    - TST-J12
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_hip_r_ok = yes
+  R-32:
+    type: PERF
+    text: 'Hip pitch (2 per robot): 250 Nm peak for 2 s, 90 Nm continuous at 40 °C, 18 rad/s at rated load, range -120° to +30°.'
+    verify: test
+    tests:
+    - TST-J13
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_hip_p_ok = yes
+  R-33:
+    type: PERF
+    text: 'Knee pitch (2 per robot): 250 Nm peak for 2 s, 90 Nm continuous at 40 °C, 18 rad/s at rated load, range 0° to +150°.'
+    verify: test
+    tests:
+    - TST-J14
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_knee_ok = yes
+  R-34:
+    type: PERF
+    text: 'Ankle pitch and roll (two linear in parallel) (4 per robot): 8 kN peak for 2 s, 2.5 kN continuous at 40 °C, 200 mm/s at rated load, range ±45° pitch, ±25° roll.'
+    verify: test
+    tests:
+    - TST-J15
+    from_:
+    - N-01
+    regs: []
+    uc:
+    - UC-01
+    attr: joint_ank_pr_ok = yes
+  R-50:
+    type: PERF
+    text: 'RA-S: >= 30 Nm peak, >= 12 Nm continuous, >= 18 rad/s, <= 0.62 kg.'
+    verify: test
+    tests:
+    - TST-11
+    from_:
+    - N-02
+    regs: []
+    uc: []
+    attr: ras_peak_nm >= 30
+    parent: R-26
+  R-51:
+    type: PERF
+    text: 'RA-M: >= 120 Nm peak, >= 45 Nm continuous, >= 14 rad/s, <= 1.3 kg, back-drive <= 1.0 Nm.'
+    verify: test
+    tests:
+    - TST-12
+    from_:
+    - N-02
+    - N-10
+    regs: []
+    uc: []
+    attr: ram_peak_nm >= 120
+    parent: R-24
+  R-52:
+    type: PERF
+    text: 'RA-L: >= 250 Nm peak, >= 90 Nm continuous, >= 18 rad/s, <= 2.4 kg (the KA-250; see its own example).'
+    verify: test
+    tests:
+    - TST-13
+    from_:
+    - N-01
+    regs: []
+    uc: []
+    attr: ral_peak_nm >= 250
+    parent: R-33
+  R-53:
+    type: PERF
+    text: 'LA-S: >= 1.5 kN peak, >= 0.5 kN continuous, >= 120 mm/s, 60 mm stroke, <= 0.36 kg.'
+    verify: test
+    tests:
+    - TST-14
+    from_:
+    - N-02
+    regs: []
+    uc: []
+    attr: las_force_kn >= 1.5
+    parent: R-29
+  R-54:
+    type: PERF
+    text: 'LA-L: >= 8 kN peak, >= 2.5 kN continuous, >= 200 mm/s, 50 mm stroke, <= 1.4 kg, survives 16 kN shock (landing).'
+    verify: test
+    tests:
+    - TST-15
+    from_:
+    - N-01
+    regs: []
+    uc: []
+    attr: lal_force_kn >= 8
+    parent: R-34
+    predict:
+      expr: 2 * 3.1416 * P-LAL-SCR.eff * P-LAL-MOT.kt_nm_a * P-DRV50.i_peak_a / P-LAL-SCR.lead_m / 1000
+      basis: 'Screw thrust from motor torque at peak current: F = 2π η T / lead (kN)'
+  R-55:
+    type: PERF
+    text: RA-S output backlash <= 1 arcmin (wrist and neck precision).
+    verify: test
+    tests:
+    - TST-11
+    from_:
+    - N-02
+    regs: []
+    uc: []
+    attr: ras_backlash_arcmin <= 1
+    parent: R-28
+  R-56:
+    type: PERF
+    text: RA-M back-drive torque <= 1.0 Nm so arms yield on contact.
+    verify: test
+    tests:
+    - TST-12
+    from_:
+    - N-10
+    regs:
+    - REG-TS15066
+    uc: []
+    attr: ram_backdrive_nm <= 1.0
+    parent: R-27
+  R-57:
+    type: PERF
+    text: The 20 A drive (RA-S, LA-S) and the 50 A drive (RA-M, RA-L, LA-L) shall share MCU, firmware, EtherCAT and safety circuits; only the power stage differs.
+    verify: inspection
+    tests:
+    - TST-03
+    from_:
+    - N-05
+    regs: []
+    uc: []
+    attr: drive_variants <= 2
+    parent: R-03
+functions:
+  F-01:
+    name: Drive neck yaw
+    alloc:
+    - P-RAS
+    reqs:
+    - R-20
+    - R-50
+    - R-55
+    perf: 8 Nm peak, 6 rad/s
+    safety_decision: ''
+  F-02:
+    name: Drive neck pitch
+    alloc:
+    - P-RAS
+    reqs:
+    - R-21
+    - R-50
+    - R-55
+    perf: 10 Nm peak, 6 rad/s
+    safety_decision: ''
+  F-03:
+    name: Drive waist yaw
+    alloc:
+    - P-RAM
+    reqs:
+    - R-22
+    - R-51
+    - R-56
+    perf: 110 Nm peak, 6 rad/s
+    safety_decision: ''
+  F-04:
+    name: Drive waist pitch
+    alloc:
+    - P-RAL
+    reqs:
+    - R-23
+    - R-52
+    perf: 220 Nm peak, 5 rad/s
+    safety_decision: safety-critical
+  F-05:
+    name: Drive shoulder pitch
+    alloc:
+    - P-RAM
+    reqs:
+    - R-24
+    - R-51
+    - R-56
+    perf: 110 Nm peak, 12 rad/s
+    safety_decision: ''
+  F-06:
+    name: Drive shoulder roll
+    alloc:
+    - P-RAM
+    reqs:
+    - R-25
+    - R-51
+    - R-56
+    perf: 100 Nm peak, 12 rad/s
+    safety_decision: ''
+  F-07:
+    name: Drive shoulder (upper-arm) yaw
+    alloc:
+    - P-RAS
+    reqs:
+    - R-26
+    - R-50
+    - R-55
+    perf: 28 Nm peak, 15 rad/s
+    safety_decision: ''
+  F-08:
+    name: Drive elbow pitch
+    alloc:
+    - P-RAM
+    reqs:
+    - R-27
+    - R-51
+    - R-56
+    perf: 90 Nm peak, 14 rad/s
+    safety_decision: ''
+  F-09:
+    name: Drive wrist roll (forearm)
+    alloc:
+    - P-RAS
+    reqs:
+    - R-28
+    - R-50
+    - R-55
+    perf: 22 Nm peak, 18 rad/s
+    safety_decision: ''
+  F-10:
+    name: Drive wrist pitch and yaw (two linear in parallel)
+    alloc:
+    - P-LAS
+    reqs:
+    - R-29
+    - R-53
+    perf: 1.5 kN peak, 120 mm/s
+    safety_decision: ''
+  F-11:
+    name: Drive hip yaw
+    alloc:
+    - P-RAM
+    reqs:
+    - R-30
+    - R-51
+    - R-56
+    perf: 100 Nm peak, 10 rad/s
+    safety_decision: ''
+  F-12:
+    name: Drive hip roll
+    alloc:
+    - P-RAL
+    reqs:
+    - R-31
+    - R-52
+    perf: 200 Nm peak, 12 rad/s
+    safety_decision: ''
+  F-13:
+    name: Drive hip pitch
+    alloc:
+    - P-RAL
+    reqs:
+    - R-32
+    - R-52
+    perf: 250 Nm peak, 18 rad/s
+    safety_decision: safety-critical
+  F-14:
+    name: Drive knee pitch
+    alloc:
+    - P-RAL
+    reqs:
+    - R-33
+    - R-52
+    perf: 250 Nm peak, 18 rad/s
+    safety_decision: safety-critical
+  F-15:
+    name: Drive ankle pitch and roll (two linear in parallel)
+    alloc:
+    - P-LAL
+    reqs:
+    - R-34
+    - R-54
+    perf: 8 kN peak, 200 mm/s
+    safety_decision: safety-critical
+  F-20:
+    name: Convert 48 V to phase current (FOC)
+    alloc:
+    - P-DRV20
+    - P-DRV50
+    reqs:
+    - R-57
+    - R-07
+    perf: ''
+    safety_decision: ''
+  F-21:
+    name: Exchange commands and state over EtherCAT
+    alloc:
+    - P-ESC
+    - P-FW
+    reqs:
+    - R-06
+    perf: ''
+    safety_decision: ''
+  F-22:
+    name: Stop safely (STO, SS1) on every joint
+    alloc:
+    - P-MCU
+    - P-FW
+    - P-DRV20
+    - P-DRV50
+    reqs:
+    - R-04
+    perf: ''
+    safety_decision: safety-critical
+  F-23:
+    name: Limit contact force on the arms
+    alloc:
+    - P-FW
+    - P-RAM
+    - P-RAS
+    reqs:
+    - R-05
+    - R-56
+    perf: ''
+    safety_decision: safety-critical
+  F-24:
+    name: Know joint identity and calibration
+    alloc:
+    - P-FW
+    - P-ENCO
+    reqs:
+    - R-10
+    perf: ''
+    safety_decision: ''
+  F-25:
+    name: Keep water and dust out
+    alloc:
+    - P-RAS
+    - P-RAM
+    - P-RAL
+    - P-LAS
+    - P-LAL
+    reqs:
+    - R-09
+    perf: ''
+    safety_decision: ''
+  F-26:
+    name: Carry a robot-level mass and cost budget
+    alloc:
+    - P-FAM
+    reqs:
+    - R-01
+    - R-02
+    - R-03
+    - R-08
+    perf: ''
+    safety_decision: ''
+logical_components:
+  LC-HEAD-TORSO:
+    name: Head and torso joints
+    role: Neck and waist
+    funcs:
+    - F-01
+    - F-02
+    - F-03
+    - F-04
+    quality: []
+    parts:
+    - P-RAS
+    - P-RAM
+    - P-RAL
+  LC-ARM:
+    name: Arm joints (×2)
+    role: Shoulder, elbow, wrist
+    funcs:
+    - F-05
+    - F-06
+    - F-07
+    - F-08
+    - F-09
+    - F-10
+    - F-23
+    quality: []
+    parts:
+    - P-RAM
+    - P-RAS
+    - P-LAS
+  LC-LEG:
+    name: Leg joints (×2)
+    role: Hip, knee, ankle
+    funcs:
+    - F-11
+    - F-12
+    - F-13
+    - F-14
+    - F-15
+    quality: []
+    parts:
+    - P-RAM
+    - P-RAL
+    - P-LAL
+  LC-PLATFORM:
+    name: Shared platform
+    role: Drive, firmware, bus, safety, identity
+    funcs:
+    - F-20
+    - F-21
+    - F-22
+    - F-24
+    quality: []
+    parts:
+    - P-DRV20
+    - P-DRV50
+    - P-MCU
+    - P-ESC
+    - P-FW
+    - P-ENCO
+  LC-ENCLOSURE:
+    name: Enclosure and budgets
+    role: Sealing, mass and cost roll-up
+    funcs:
+    - F-25
+    - F-26
+    quality: []
+    parts:
+    - P-FAM
+logical_interfaces:
+  LI-01:
+    a: LC-PLATFORM
+    b: LC-ARM
+    flow: EtherCAT + 48 V + STO per arm chain
+  LI-02:
+    a: LC-PLATFORM
+    b: LC-LEG
+    flow: EtherCAT + 48 V + STO per leg chain
+  LI-03:
+    a: LC-PLATFORM
+    b: LC-HEAD-TORSO
+    flow: EtherCAT + 48 V + STO torso chain
+parts:
+  P-FAM:
+    name: H1 body actuator family (30 actuators, 5 types)
+    type: Actuator family
+    parent: null
+    attrs:
+      actuator_types: 5
+      actuators_per_robot: 30
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: null
+  P-RAS:
+    name: RA-S small rotary (50 mm motor, 50:1 strain-wave)
+    type: RA-S
+    parent: P-FAM
+    attrs:
+      mass_kg: 0.62
+      cost_usd: 150
+      per_robot: 6
+      peak_nm: 30
+      cont_nm: 12
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: TM-ARM
+  P-RAS-MOT:
+    name: RA-S frameless motor 50 mm
+    type: Frameless motor 50
+    parent: P-RAS
+    attrs:
+      cost_usd: 28
+      kt_nm_a: 0.055
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-RAS-HD:
+    name: RA-S strain-wave gear 50:1 (size 14)
+    type: Strain-wave gear
+    parent: P-RAS
+    attrs:
+      cost_usd: 58
+      ratio: 50
+      backlash_arcmin: 0.5
+      eff: 0.72
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-GEAR
+    supplier: SUP-09
+  P-RAM:
+    name: RA-M medium rotary (72 mm motor, 12:1 planetary)
+    type: RA-M
+    parent: P-FAM
+    attrs:
+      mass_kg: 1.32
+      cost_usd: 265
+      per_robot: 9
+      peak_nm: 120
+      cont_nm: 45
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: TM-ARM
+  P-RAM-MOT:
+    name: RA-M frameless motor 72 mm
+    type: Frameless motor 72
+    parent: P-RAM
+    attrs:
+      cost_usd: 62
+      kt_nm_a: 0.2
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-RAM-GEAR:
+    name: RA-M planetary 12:1
+    type: Planetary 12:1
+    parent: P-RAM
+    attrs:
+      cost_usd: 44
+      ratio: 12
+      eff: 0.93
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-GEAR
+    supplier: SUP-02
+  P-RAL:
+    name: RA-L large rotary (96 mm motor, 15:1 planetary; the KA-250)
+    type: RA-L
+    parent: P-FAM
+    attrs:
+      mass_kg: 2.56
+      cost_usd: 532
+      per_robot: 7
+      peak_nm: 250
+      cont_nm: 81
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: TM-LEG
+  P-RAL-MOT:
+    name: RA-L frameless motor 96 mm
+    type: Frameless motor 96
+    parent: P-RAL
+    attrs:
+      cost_usd: 113
+      kt_nm_a: 0.37
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-RAL-GEAR:
+    name: RA-L planetary 15:1
+    type: Planetary 15:1
+    parent: P-RAL
+    attrs:
+      cost_usd: 64
+      ratio: 15
+      eff: 0.92
+    discipline: mechanical
+    context: false
+    make_buy: make
+    owner_team: TM-GEAR
+    supplier: SUP-02
+  P-LAS:
+    name: LA-S small linear (ball screw, 60 mm stroke)
+    type: LA-S
+    parent: P-FAM
+    attrs:
+      mass_kg: 0.36
+      cost_usd: 92
+      per_robot: 4
+      force_kn: 1.5
+      stroke_mm: 60
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: TM-ARM
+  P-LAS-MOT:
+    name: LA-S motor 32 mm (inner rotor)
+    type: Motor 32
+    parent: P-LAS
+    attrs:
+      cost_usd: 18
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-LAS-SCR:
+    name: LA-S ball screw 8×2 mm
+    type: Ball screw
+    parent: P-LAS
+    attrs:
+      cost_usd: 21
+      lead_m: 0.002
+      eff: 0.9
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-GEAR
+    supplier: SUP-10
+  P-LAL:
+    name: LA-L large linear (planetary roller screw, 50 mm stroke)
+    type: LA-L
+    parent: P-FAM
+    attrs:
+      mass_kg: 1.42
+      cost_usd: 318
+      per_robot: 4
+      force_kn: 7.6
+      stroke_mm: 50
+    discipline: system
+    context: false
+    make_buy: make
+    owner_team: TM-LEG
+  P-LAL-MOT:
+    name: LA-L frameless motor 60 mm (hollow shaft)
+    type: Frameless motor 60
+    parent: P-LAL
+    attrs:
+      cost_usd: 55
+      kt_nm_a: 0.13
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-MOTOR
+    supplier: SUP-01
+  P-LAL-SCR:
+    name: LA-L planetary roller screw 16×5 mm
+    type: Planetary roller screw
+    parent: P-LAL
+    attrs:
+      cost_usd: 118
+      lead_m: 0.005
+      eff: 0.85
+      c_dyn_kn: 24
+      trl: 6
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-GEAR
+    supplier: SUP-11
+  P-LAL-ROD:
+    name: LA-L rod end and spherical bearing
+    type: Rod end
+    parent: P-LAL
+    attrs:
+      cost_usd: 14
+    discipline: mechanical
+    context: false
+    make_buy: buy
+    owner_team: TM-LEG
+    supplier: SUP-03
+  P-DRV20:
+    name: Drive board 20 A (RA-S, LA-S)
+    type: Drive 20 A
+    parent: P-FAM
+    attrs:
+      cost_usd: 34
+      i_peak_a: 20
+      per_robot: 10
+    discipline: electrical
+    context: false
+    make_buy: make
+    owner_team: TM-ELEC
+    supplier: SUP-05
+  P-DRV50:
+    name: Drive board 50 A (RA-M, RA-L, LA-L)
+    type: Drive 50 A
+    parent: P-FAM
+    attrs:
+      cost_usd: 58
+      i_peak_a: 60
+      per_robot: 20
+    discipline: electrical
+    context: false
+    make_buy: make
+    owner_team: TM-ELEC
+    supplier: SUP-05
+  P-MCU:
+    name: Lockstep MCU (all drives)
+    type: Lockstep MCU
+    parent: P-FAM
+    attrs:
+      cost_usd: 9
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+  P-ESC:
+    name: EtherCAT slave controller (all drives)
+    type: EtherCAT controller
+    parent: P-FAM
+    attrs:
+      cost_usd: 6
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+  P-ENCO:
+    name: Output absolute encoder family (inductive, 3 ring sizes)
+    type: Output encoder
+    parent: P-FAM
+    attrs:
+      cost_usd: 22
+    discipline: electrical
+    context: false
+    make_buy: buy
+    owner_team: TM-ELEC
+    supplier: SUP-06
+  P-FW:
+    name: Actuator firmware (one image, role from robot)
+    type: Firmware
+    parent: P-MCU
+    attrs: {}
+    discipline: firmware
+    context: false
+    make_buy: make
+    owner_team: TM-CTRL
+  P-WBC:
+    name: Robot whole-body controller
+    type: Robot controller
+    parent: P-FAM
+    attrs: {}
+    discipline: software
+    context: true
+    make_buy: make
+    owner_team: TM-CTRL
+  P-BATT:
+    name: Robot battery and 48 V distribution
+    type: Battery
+    parent: P-FAM
+    attrs:
+      peak_kw: 6
+    discipline: electrical
+    context: true
+    make_buy: make
+    owner_team: TM-ELEC
+  P-LINKS:
+    name: Robot links and linkages (thigh, shank, foot, forearm)
+    type: Links
+    parent: P-FAM
+    attrs: {}
+    discipline: mechanical
+    context: true
+    make_buy: make
+    owner_team: TM-LEG
+nodes: {}
+interfaces:
+  IF-01:
+    name: Robot ↔ arm chain (EtherCAT, 48 V, STO)
+    a: P-WBC
+    b: P-RAM
+    items:
+    - EtherCAT
+    - 48V
+    - STO_A
+    - STO_B
+    kind: data + power + safety
+    funcs:
+    - F-21
+    - F-22
+  IF-02:
+    name: Robot ↔ leg chain (EtherCAT, 48 V, STO)
+    a: P-WBC
+    b: P-RAL
+    items:
+    - EtherCAT
+    - 48V
+    - STO_A
+    - STO_B
+    kind: data + power + safety
+    funcs:
+    - F-21
+    - F-22
+  IF-03:
+    name: Battery → 50 A drives (peak power)
+    a: P-BATT
+    b: P-DRV50
+    items:
+    - 48V
+    - GND
+    kind: electrical power
+    funcs:
+    - F-20
+  IF-04:
+    name: LA-L rod end → ankle linkage
+    a: P-LAL-ROD
+    b: P-LINKS
+    items:
+    - Spherical joint
+    - M10 bolt
+    kind: mechanical force
+    funcs:
+    - F-15
+  IF-05:
+    name: LA-S → wrist linkage
+    a: P-LAS
+    b: P-LINKS
+    items:
+    - Clevis
+    - Pin
+    kind: mechanical force
+    funcs:
+    - F-10
+  IF-06:
+    name: RA-L output → thigh/shank link
+    a: P-RAL
+    b: P-LINKS
+    items:
+    - 8×M4 on 62 mm
+    - Dowels
+    kind: mechanical torque
+    funcs:
+    - F-13
+    - F-14
+  IF-07:
+    name: RA-M output → upper arm / hip
+    a: P-RAM
+    b: P-LINKS
+    items:
+    - 8×M3 on 48 mm
+    - Dowels
+    kind: mechanical torque
+    funcs:
+    - F-05
+    - F-06
+    - F-08
+    - F-11
+  IF-08:
+    name: Encoder → drive (BiSS-C, all types)
+    a: P-ENCO
+    b: P-DRV50
+    items:
+    - BiSS-C
+    - 5V
+    kind: electrical
+    funcs:
+    - F-24
+  IF-09:
+    name: Firmware ↔ robot role assignment
+    a: P-FW
+    b: P-WBC
+    items:
+    - Joint role
+    - Limits
+    - Gains
+    kind: data
+    funcs:
+    - F-24
+states:
+  S-INIT:
+    name: Init, self-test, role assignment
+  S-READY:
+    name: Ready
+  S-OP:
+    name: Operation
+  S-SS1:
+    name: Safe stop 1
+  S-STO:
+    name: STO
+  S-FAULT:
+    name: Fault
+transitions:
+  T-01:
+    frm: S-INIT
+    to: S-READY
+    trigger: role received from robot and matches stored calibration
+    guard: ''
+    sensor: P-ENCO
+    func: F-24
+  T-02:
+    frm: S-OP
+    to: S-SS1
+    trigger: safety request or EtherCAT loss > 3 cycles
+    guard: ''
+    sensor: null
+    func: F-22
+  T-03:
+    frm: S-SS1
+    to: S-STO
+    trigger: posture reached or 1.5 s
+    guard: ''
+    sensor: P-ENCO
+    func: F-22
+  T-04:
+    frm: S-OP
+    to: S-STO
+    trigger: STO input low
+    guard: ''
+    sensor: null
+    func: F-22
+constraints:
+  C-01:
+    name: Set mass
+    formula: m = Σ count_type × mass_type <= 38 kg
+    inputs:
+      RA-S: 6
+      RA-M: 9
+      RA-L: 7
+      LA-S: 4
+      LA-L: 4
+    reqs:
+    - R-01
+    tests:
+    - TST-01
+  C-02:
+    name: Set cost
+    formula: c = Σ count_type × cost_type <= 7500
+    inputs:
+      RA-S: 6
+      RA-M: 9
+      RA-L: 7
+      LA-S: 4
+      LA-L: 4
+    reqs:
+    - R-02
+    tests:
+    - TST-02
+  C-03:
+    name: Ankle force from joint torque
+    formula: F = T_ankle / (lever × cos θ) per actuator; T_ankle 180 Nm split over 2 actuators at 25 mm lever → 3.6 kN, ×2.2 for landing
+    inputs:
+      t_ankle_nm: 180
+      lever_m: 0.025
+    reqs:
+    - R-54
+    tests:
+    - TST-15
+  C-04:
+    name: Screw thrust
+    formula: F = 2π η T / lead
+    inputs:
+      eta: 0.85
+      lead_m: 0.005
+    reqs:
+    - R-54
+    tests:
+    - TST-15
+  C-05:
+    name: Peak bus power
+    formula: P = Σ simultaneous joint powers in stair climb <= 6 kW
+    inputs:
+      battery_peak_kw: 6
+    reqs:
+    - R-01
+    tests:
+    - TST-16
+trades:
+  TD-01:
+    name: How many actuator types
+    question: Bespoke actuator per joint, five shared types, or three?
+    options:
+    - Bespoke (14 types)
+    - Five types
+    - Three types
+    criteria:
+    - Set mass
+    - Set cost
+    - Spare types
+    - Engineering effort
+    weights:
+    - 5
+    - 5
+    - 3
+    - 4
+    criteria_meta:
+      Set mass:
+        direction: min
+        unit: kg
+        req: R-01
+        limit: 38
+      Set cost:
+        direction: min
+        unit: USD
+        req: R-02
+        limit: 7500
+      Spare types:
+        direction: min
+        unit: count
+        req: R-03
+        limit: 5
+      Engineering effort:
+        direction: min
+        unit: person-years
+    raw:
+      Bespoke (14 types):
+        Set mass: 36.2
+        Set cost: 10400
+        Spare types: 14
+        Engineering effort: 60
+      Five types:
+        Set mass: 40.6
+        Set cost: 8649
+        Spare types: 5
+        Engineering effort: 28
+      Three types:
+        Set mass: 45.8
+        Set cost: 9300
+        Spare types: 3
+        Engineering effort: 20
+    affects:
+    - R-01
+    - R-02
+    - R-03
+    elements:
+    - P-FAM
+    status: decided
+    decision: Five types
+    owner_team: TM-SE
+  TD-02:
+    name: 'Ankle: two linear actuators in the shank vs rotary at the ankle'
+    question: Where does the ankle's mass go?
+    options:
+    - Two LA-L in the shank
+    - Rotary RA-M at the ankle
+    criteria:
+    - Leg inertia
+    - Peak force / torque
+    - Complexity
+    weights:
+    - 5
+    - 4
+    - 3
+    criteria_meta:
+      Leg inertia:
+        direction: min
+        unit: kg·m²
+      Peak force / torque:
+        direction: max
+        unit: 1-5
+        req: R-54
+      Complexity:
+        direction: min
+        unit: 1-5
+    raw:
+      Two LA-L in the shank:
+        Leg inertia: 0.042
+      Rotary RA-M at the ankle:
+        Leg inertia: 0.071
+    scores:
+      Two LA-L in the shank:
+        Peak force / torque: 4
+        Complexity: 4
+      Rotary RA-M at the ankle:
+        Peak force / torque: 3
+        Complexity: 2
+    affects:
+    - R-54
+    - R-01
+    elements:
+    - P-LAL
+    status: decided
+    decision: Two LA-L in the shank
+    owner_team: TM-LEG
+  TD-03:
+    name: 'RA-S reducer: strain-wave 50:1 vs two-stage planetary 36:1'
+    question: Precision for wrist and neck, or back-drivability for contact safety?
+    options:
+    - Strain-wave 50:1
+    - Planetary 36:1
+    criteria:
+    - Backlash
+    - Back-drive torque
+    - Cost
+    - Impact tolerance
+    weights:
+    - 4
+    - 4
+    - 3
+    - 3
+    criteria_meta:
+      Backlash:
+        direction: min
+        unit: arcmin
+        req: R-55
+        limit: 1
+      Back-drive torque:
+        direction: min
+        unit: Nm
+        req: R-05
+      Cost:
+        direction: min
+        unit: USD
+      Impact tolerance:
+        direction: max
+        unit: 1-5
+    raw:
+      Strain-wave 50:1:
+        Backlash: 0.5
+        Back-drive torque: 2.2
+        Cost: 58
+      Planetary 36:1:
+        Backlash: 4
+        Back-drive torque: 0.7
+        Cost: 31
+    scores:
+      Strain-wave 50:1:
+        Impact tolerance: 2
+      Planetary 36:1:
+        Impact tolerance: 4
+    affects:
+    - R-55
+    - R-05
+    elements:
+    - P-RAS-HD
+    status: open
+    owner_team: TM-ARM
+  TD-04:
+    name: 'LA-L screw: planetary roller vs ball screw'
+    question: Which screw survives landing shocks for 10,000 h?
+    options:
+    - Planetary roller screw
+    - Ball screw 16×5
+    criteria:
+    - Shock load capacity
+    - Life
+    - Cost
+    weights:
+    - 5
+    - 4
+    - 3
+    criteria_meta:
+      Shock load capacity:
+        direction: max
+        unit: kN
+        req: R-54
+      Life:
+        direction: max
+        unit: h
+        req: R-08
+      Cost:
+        direction: min
+        unit: USD
+    raw:
+      Planetary roller screw:
+        Shock load capacity: 24
+        Life: 14000
+        Cost: 118
+      Ball screw 16×5:
+        Shock load capacity: 12
+        Life: 6000
+        Cost: 38
+    affects:
+    - R-54
+    - R-08
+    elements:
+    - P-LAL-SCR
+    status: decided
+    decision: Planetary roller screw
+    owner_team: TM-LEG
+arch_decisions:
+  AD-01:
+    title: Five actuator types cover 30 joints
+    decision: RA-S, RA-M, RA-L rotary and LA-S, LA-L linear; each joint takes the smallest type that meets its peak, continuous and speed requirement
+    rationale: Commonality in drives, firmware, test and spares outweighs about 4 kg of over-sizing
+    reqs:
+    - R-01
+    - R-02
+    - R-03
+    trade: TD-01
+    consequences:
+    - waist yaw and hip yaw carry an oversized RA-M
+    - set mass 2.6 kg over budget at EVT
+  AD-02:
+    title: One drive family in two power sizes
+    decision: Same MCU, firmware, EtherCAT and safety circuits; 20 A and 50 A power stages
+    rationale: One safety case and one firmware image for 30 joints
+    reqs:
+    - R-57
+    - R-04
+  AD-03:
+    title: Ankle and wrist by two linear actuators in parallel
+    decision: Two LA-L in the shank for ankle pitch and roll; two LA-S in the forearm for wrist pitch and yaw
+    rationale: Mass moves up the limb, lowering swing inertia
+    reqs:
+    - R-53
+    - R-54
+    trade: TD-02
+  AD-04:
+    title: Joint role assigned by the robot
+    decision: One firmware image; the robot sends each actuator its joint role, limits and gains on power-up and checks them against the stored calibration
+    rationale: A spare of each type fits any joint that uses that type
+    reqs:
+    - R-10
+tests:
+  TST-01:
+    name: Set mass roll-up
+    method: Weigh one of each type; multiply by counts
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-02:
+    name: Set cost roll-up
+    method: Cost model from quotes
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-SC
+  TST-03:
+    name: Commonality audit
+    method: Inspect BOMs and firmware builds
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-SE
+  TST-04:
+    name: STO and SS1 per type
+    method: Fault injection on each type; leg rig SS1
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-FS
+  TST-05:
+    name: Arm contact force
+    method: Pendulum impactor at shoulder, elbow and wrist; ISO/TS 15066 limits
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-FS
+  TST-06:
+    name: EtherCAT latency, 30 slaves
+    method: Full robot chain, 10^6 cycles
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-07:
+    name: Drive certification
+    method: NRTL, both drive sizes
+    gate: PVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-COMP
+  TST-08:
+    name: Accelerated life per type
+    method: Joint duty profiles at 3× speed
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-REL
+  TST-09:
+    name: IP54 per type
+    method: IEC 60529
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-10:
+    name: Field swap any joint
+    method: Technician swaps one of each type
+    gate: PVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-SVC
+  TST-11:
+    name: RA-S performance
+    method: 'Dyno: peak, continuous, speed, backlash'
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-12:
+    name: RA-M performance
+    method: 'Dyno: peak, continuous, speed, back-drive'
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-13:
+    name: RA-L performance
+    method: See KA-250 example
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-14:
+    name: LA-S performance
+    method: 'Linear dyno: force, speed, stroke'
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-15:
+    name: LA-L performance and landing shock
+    method: Linear dyno; 16 kN drop
+    gate: EVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-16:
+    name: Peak bus power on stairs
+    method: Robot on stairs, logged power
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J01:
+    name: 'Joint test: neck yaw'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J02:
+    name: 'Joint test: neck pitch'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J03:
+    name: 'Joint test: waist yaw'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J04:
+    name: 'Joint test: waist pitch'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J05:
+    name: 'Joint test: shoulder pitch'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J06:
+    name: 'Joint test: shoulder roll'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J07:
+    name: 'Joint test: shoulder (upper-arm) yaw'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J08:
+    name: 'Joint test: elbow pitch'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J09:
+    name: 'Joint test: wrist roll (forearm)'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J10:
+    name: 'Joint test: wrist pitch and yaw (two linear in parallel)'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J11:
+    name: 'Joint test: hip yaw'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J12:
+    name: 'Joint test: hip roll'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J13:
+    name: 'Joint test: hip pitch'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J14:
+    name: 'Joint test: knee pitch'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+  TST-J15:
+    name: 'Joint test: ankle pitch and roll (two linear in parallel)'
+    method: 'On the robot: joint torque, speed and range against the joint requirement'
+    gate: DVT
+    passfail: meets requirement attribute
+    status: planned
+    owner_team: TM-TEST
+gates: {}
+phases: {}
+deliverables: {}
+fm_assessments:
+  FA-F-15-loss:
+    element: F-15
+    guide: loss
+    mode: Ankle actuator loses thrust
+    effect: Robot falls on landing
+    cause: Roller screw jam; rod end pull-out
+    S: 9
+    O: 2
+    D: 4
+    controls: Roller screw rated 24 kN; rod end proof load; SS1 on other joints
+    tests:
+    - TST-15
+    - TST-04
+  FA-F-15-degraded:
+    element: F-15
+    guide: degraded
+    mode: Ankle force below 8 kN
+    effect: Cannot push off on stairs
+    cause: Motor Kt at low end; screw efficiency cold
+    S: 7
+    O: 5
+    D: 4
+    controls: Kt at EoL; grease rated -20 °C
+    tests:
+    - TST-15
+  FA-F-15-unintended:
+    element: F-15
+    guide: unintended
+    mode: Ankle locks when back-driven
+    effect: Foot cannot comply to uneven ground
+    cause: Screw efficiency below back-drive threshold
+    S: 7
+    O: 3
+    D: 4
+    controls: Back-drive check at EoL
+    tests:
+    - TST-15
+  FA-F-15-wrong_value:
+    element: F-15
+    guide: wrong value
+    mode: The two ankle actuators fight
+    effect: Ankle roll error; heat
+    cause: Linkage kinematics calibration swapped left/right
+    S: 6
+    O: 3
+    D: 3
+    controls: Role assignment checks left/right
+    tests:
+    - TST-10
+  FA-F-13-loss:
+    element: F-13
+    guide: loss
+    mode: Hip pitch loses torque
+    effect: Robot falls
+    cause: See KA-250 DFMEA
+    S: 9
+    O: 2
+    D: 3
+    controls: SS1 on other joints
+    tests:
+    - TST-13
+    - TST-04
+  FA-F-14-degraded:
+    element: F-14
+    guide: degraded
+    mode: Knee continuous torque below 90 Nm
+    effect: Derates mid-shift
+    cause: Drive heat in the stator path (KA-250 FD-01)
+    S: 7
+    O: 6
+    D: 4
+    controls: ECO in KA-250 example
+    tests:
+    - TST-13
+  FA-F-05-unintended:
+    element: F-05
+    guide: unintended
+    mode: Shoulder swings into a person at speed
+    effect: Contact force above ISO/TS 15066
+    cause: Speed limit not applied near people; RA-M back-drive too high
+    S: 9
+    O: 3
+    D: 4
+    controls: SLS in firmware when people are detected; back-drive <= 1.0 Nm
+    tests:
+    - TST-05
+  FA-F-08-unintended:
+    element: F-08
+    guide: unintended
+    mode: Elbow does not yield on contact
+    effect: Pinch between forearm and upper arm
+    cause: Back-drive 1.4 Nm measured
+    S: 8
+    O: 4
+    D: 4
+    controls: Lower seal friction; current-based collision detection
+    tests:
+    - TST-05
+    - TST-12
+  FA-F-09-degraded:
+    element: F-09
+    guide: degraded
+    mode: Wrist roll backlash grows
+    effect: Tool orientation error
+    cause: Strain-wave flexspline wear
+    S: 5
+    O: 4
+    D: 5
+    controls: TD-03 decision; life test
+    tests:
+    - TST-08
+  FA-F-10-loss:
+    element: F-10
+    guide: loss
+    mode: Wrist linear actuator ball nut failure
+    effect: Hand drops the tote
+    cause: Ball screw overload in a fall on the arm
+    S: 7
+    O: 3
+    D: 5
+    controls: Shear pin in clevis; end-stop
+    tests:
+    - TST-14
+  FA-F-22-loss:
+    element: F-22
+    guide: loss
+    mode: STO fails on one type only
+    effect: One joint keeps torque in an emergency
+    cause: 20 A power stage uses a different gate driver supply
+    S: 10
+    O: 2
+    D: 3
+    controls: Same STO circuit on both power sizes (AD-02); fault injection per type
+    tests:
+    - TST-04
+  FA-F-22-unintended:
+    element: F-22
+    guide: unintended
+    mode: STO on all joints at once
+    effect: Robot falls
+    cause: Safety controller maps a non-critical fault to STO
+    S: 9
+    O: 3
+    D: 4
+    controls: Stop category per fault class; SS1 first
+    tests:
+    - TST-04
+  FA-F-22-wrong_timing:
+    element: F-22
+    guide: wrong timing
+    mode: SS1 slower with the arms extended
+    effect: STO before crouch; robot falls
+    cause: Crouch trajectory ignores arm inertia
+    S: 8
+    O: 3
+    D: 4
+    controls: SS1 includes arm retraction
+    tests:
+    - TST-04
+  FA-F-24-wrong_value:
+    element: F-24
+    guide: wrong value
+    mode: Spare fitted to the wrong joint keeps old role
+    effect: Wrong limits; joint over-travels
+    cause: Role not re-sent after swap
+    S: 8
+    O: 3
+    D: 3
+    controls: Robot re-assigns roles at every power-up (AD-04)
+    tests:
+    - TST-10
+  FA-F-24-loss:
+    element: F-24
+    guide: loss
+    mode: Calibration lost in a spare
+    effect: Joint position wrong
+    cause: EEPROM not written at EoL
+    S: 8
+    O: 2
+    D: 2
+    controls: EoL interlock on calibration CRC
+    tests:
+    - TST-10
+  FA-F-21-degraded:
+    element: F-21
+    guide: degraded
+    mode: Latency over 250 µs at the end of the leg chain
+    effect: Balance degraded
+    cause: 10 slaves per chain plus cable delay
+    S: 6
+    O: 3
+    D: 3
+    controls: Three chains (torso, arms, legs)
+    tests:
+    - TST-06
+  FA-F-20-degraded:
+    element: F-20
+    guide: degraded
+    mode: Bus sag when all leg joints peak together
+    effect: Torque limited on stairs
+    cause: Battery peak 6 kW exceeded
+    S: 6
+    O: 4
+    D: 4
+    controls: Peak power budget; local capacitance
+    tests:
+    - TST-16
+  FA-IF-04-open:
+    element: IF-04
+    guide: open
+    mode: Rod end separates on landing
+    effect: Ankle goes limp
+    cause: Shock 16 kN above rod end rating
+    S: 9
+    O: 2
+    D: 5
+    controls: Rod end 30 kN static; landing test
+    tests:
+    - TST-15
+  FA-IF-04-degraded:
+    element: IF-04
+    guide: degraded
+    mode: Spherical bearing play
+    effect: Ankle chatter
+    cause: Wear from dust
+    S: 4
+    O: 5
+    D: 5
+    controls: Sealed spherical bearing
+    tests:
+    - TST-08
+teams:
+  TM-SE:
+    name: Systems engineering (family and joint map)
+    kind: functional
+    lead: lena.ortiz@kinetra.example
+    members: []
+    fte: 3
+    focus: systems
+    moes:
+    - MOE-03
+    - MOE-05
+  TM-LEG:
+    name: Leg actuators (RA-L, LA-L)
+    kind: subsystem
+    lead: jun.park@kinetra.example
+    members: []
+    fte: 6
+    discipline: mechanical
+    parts:
+    - P-RAL
+    - P-LAL
+    - P-LAL-ROD
+    - P-LINKS
+    lcs:
+    - LC-LEG
+    moes:
+    - MOE-01
+  TM-ARM:
+    name: Arm and torso actuators (RA-S, RA-M, LA-S)
+    kind: subsystem
+    lead: mei.tan@kinetra.example
+    members: []
+    fte: 5
+    discipline: mechanical
+    parts:
+    - P-RAS
+    - P-RAM
+    - P-LAS
+    lcs:
+    - LC-ARM
+    - LC-HEAD-TORSO
+    moes:
+    - MOE-02
+  TM-MOTOR:
+    name: Motors and magnetics
+    kind: subsystem
+    lead: omar.haddad@kinetra.example
+    members: []
+    fte: 3
+    discipline: electrical
+    parts:
+    - P-RAS-MOT
+    - P-RAM-MOT
+    - P-RAL-MOT
+    - P-LAS-MOT
+    - P-LAL-MOT
+  TM-GEAR:
+    name: Gears and screws
+    kind: subsystem
+    lead: ''
+    members: []
+    fte: 3
+    discipline: mechanical
+    parts:
+    - P-RAS-HD
+    - P-RAM-GEAR
+    - P-RAL-GEAR
+    - P-LAS-SCR
+    - P-LAL-SCR
+  TM-ELEC:
+    name: Drive electronics platform
+    kind: subsystem
+    lead: sara.kim@kinetra.example
+    members: []
+    fte: 5
+    discipline: electrical
+    parts:
+    - P-DRV20
+    - P-DRV50
+    - P-MCU
+    - P-ESC
+    - P-ENCO
+    - P-BATT
+    lcs:
+    - LC-PLATFORM
+  TM-CTRL:
+    name: Controls and firmware platform
+    kind: subsystem
+    lead: dev.mehta@kinetra.example
+    members: []
+    fte: 6
+    discipline: firmware
+    parts:
+    - P-FW
+    - P-WBC
+  TM-FS:
+    name: Functional safety
+    kind: functional
+    lead: anke.vogel@kinetra.example
+    members: []
+    fte: 3
+    focus: safety
+    moes:
+    - MOE-06
+  TM-REL:
+    name: Reliability
+    kind: functional
+    lead: ''
+    members: []
+    fte: 2
+    focus: reliability
+    moes:
+    - MOE-07
+  TM-TEST:
+    name: Test and validation
+    kind: functional
+    lead: ''
+    members: []
+    fte: 5
+    focus: test
+  TM-COMP:
+    name: Compliance
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: compliance
+  TM-QA:
+    name: Quality
+    kind: functional
+    lead: ''
+    members: []
+    fte: 2
+    focus: quality
+  TM-MFG:
+    name: Manufacturing engineering
+    kind: functional
+    lead: ''
+    members: []
+    fte: 4
+    focus: manufacturing
+  TM-SC:
+    name: Supply chain
+    kind: functional
+    lead: ''
+    members: []
+    fte: 3
+    focus: sourcing
+    moes:
+    - MOE-04
+  TM-PM:
+    name: Program management
+    kind: functional
+    lead: maya.chen@kinetra.example
+    members: []
+    fte: 1
+    focus: program
+  TM-SVC:
+    name: Field service
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: service
+    moes:
+    - MOE-08
+  TM-FIN:
+    name: Finance
+    kind: functional
+    lead: ''
+    members: []
+    fte: 1
+    focus: finance
+process_steps:
+  PS-01:
+    name: Drive boards (both sizes) SMT, AOI, ICT
+    order: 1
+    station: EMS
+    parts:
+    - P-DRV20
+    - P-DRV50
+    team: TM-MFG
+    cycle_s: 55
+    tooling_usd: 80000
+    controls: Same line, two programs
+    seq: 10
+  PS-02:
+    name: Rotary motor sub-assembly (stator potting, rotor bonding)
+    order: 2
+    station: Motor cell
+    parts:
+    - P-RAS-MOT
+    - P-RAM-MOT
+    - P-RAL-MOT
+    team: TM-MFG
+    cycle_s: 90
+    tooling_usd: 220000
+    controls: Fixtures per size
+    seq: 20
+    parallel: 4
+  PS-03:
+    name: Rotary final assembly (shared line, three fixtures)
+    order: 3
+    station: Line A
+    parts:
+    - P-RAS
+    - P-RAM
+    - P-RAL
+    team: TM-MFG
+    cycle_s: 80
+    tooling_usd: 120000
+    controls: Torque-controlled fasteners
+    seq: 30
+  PS-04:
+    name: Linear actuator assembly (screw, nut, motor, rod end)
+    order: 4
+    station: Line B
+    parts:
+    - P-LAS
+    - P-LAL
+    team: TM-MFG
+    cycle_s: 95
+    tooling_usd: 150000
+    controls: Screw preload measured
+    seq: 40
+  PS-05:
+    name: EoL rotary dyno (one stand, three adapters)
+    order: 5
+    station: EoL R
+    parts:
+    - P-RAS
+    - P-RAM
+    - P-RAL
+    team: TM-MFG
+    cycle_s: 228
+    tooling_usd: 600000
+    controls: Limits per type from requirements
+    seq: 50
+    parallel: 3
+  PS-06:
+    name: EoL linear dyno (force, speed, back-drive)
+    order: 6
+    station: EoL L
+    parts:
+    - P-LAS
+    - P-LAL
+    team: TM-MFG
+    cycle_s: 160
+    tooling_usd: 450000
+    controls: Limits per type
+    seq: 60
+    parallel: 2
+suppliers:
+  SUP-01:
+    name: Motor maker (frameless and inner-rotor, four sizes)
+    parts:
+    - P-RAS-MOT
+    - P-RAM-MOT
+    - P-RAL-MOT
+    - P-LAS-MOT
+    - P-LAL-MOT
+    status: approved
+    risk: rare-earth magnets for 30 motors per robot
+    owner: TM-SC
+    lead_time_d: 84
+  SUP-02:
+    name: Precision gear shop
+    parts:
+    - P-RAM-GEAR
+    - P-RAL-GEAR
+    status: approved
+    risk: ''
+    owner: TM-SC
+    lead_time_d: 63
+  SUP-03:
+    name: Bearing maker
+    parts:
+    - P-LAL-ROD
+    status: approved
+    risk: allocation
+    owner: TM-SC
+    lead_time_d: 112
+  SUP-05:
+    name: EMS (drive boards)
+    parts:
+    - P-DRV20
+    - P-DRV50
+    status: approved
+    risk: GaN FETs
+    owner: TM-SC
+    lead_time_d: 49
+  SUP-06:
+    name: Inductive encoder maker
+    parts:
+    - P-ENCO
+    status: candidate
+    risk: single source, three ring sizes
+    owner: TM-SC
+    lead_time_d: 70
+  SUP-09:
+    name: Strain-wave gear maker
+    parts:
+    - P-RAS-HD
+    status: approved
+    risk: humanoid demand stretching capacity
+    owner: TM-SC
+    lead_time_d: 120
+  SUP-10:
+    name: Miniature ball screw maker
+    parts:
+    - P-LAS-SCR
+    status: approved
+    risk: ''
+    owner: TM-SC
+    lead_time_d: 56
+  SUP-11:
+    name: Planetary roller screw maker
+    parts:
+    - P-LAL-SCR
+    status: candidate
+    risk: few makers worldwide; cost $118 vs $60 target
+    owner: TM-SC
+    lead_time_d: 140
+work_items:
+  WI-01:
+    title: 'Set mass 40.6 kg vs 38: find 2.6 kg (RA-L alone is 7 × 0.16 kg over its own budget)'
+    owner: TM-SE
+    team: TM-SE
+    status: open
+    priority: 1
+    links:
+    - R-01
+  WI-02:
+    title: 'Set cost $8,649 vs $7,500: roller screw and RA-L drive the gap'
+    owner: TM-SC
+    team: TM-SC
+    status: open
+    priority: 1
+    links:
+    - R-02
+    - SUP-11
+  WI-03:
+    title: LA-L thrust 7.6 kN vs 8 kN
+    owner: TM-LEG
+    team: TM-LEG
+    status: in progress
+    priority: 1
+    links:
+    - R-54
+    - RUN-05
+  WI-04:
+    title: Decide TD-03 (RA-S reducer) with the contact-force tests
+    owner: TM-ARM
+    team: TM-ARM
+    status: open
+    priority: 2
+    links:
+    - TD-03
+  WI-05:
+    title: RA-M back-drive 1.4 Nm vs 1.0 Nm for arm contact safety
+    owner: TM-ARM
+    team: TM-ARM
+    status: open
+    priority: 1
+    links:
+    - R-56
+    - RUN-03
+  WI-06:
+    title: Second source for the planetary roller screw
+    owner: TM-SC
+    team: TM-SC
+    status: open
+    priority: 2
+    links:
+    - SUP-11
+    - RK-02
+findings:
+  FD-01:
+    title: 'Waist yaw and hip yaw use RA-M at under half its torque: 2.6 kg of oversizing'
+    severity: minor
+    status: open
+    element: AD-01
+    source: RV-01
+    owner: TM-SE
+    action: Check whether RA-S with a higher ratio covers hip yaw
+  FD-02:
+    title: SS1 crouch does not account for the arms
+    severity: major
+    status: open
+    element: F-22
+    source: RV-01
+    owner: TM-CTRL
+    action: Add arm retraction to the SS1 posture
+  FD-03:
+    title: No joint requirement for the hands' interface at the wrist (hands out of scope)
+    severity: observation
+    status: open
+    element: F-10
+    source: RV-01
+    owner: TM-SE
+handoffs: {}
+field_events: {}
+risks:
+  RK-01:
+    title: Set mass over budget makes balance and battery life worse
+    prob: 4
+    impact: 4
+    owner: TM-SE
+    team: TM-SE
+    mitigation: WI-01; hip yaw on RA-S
+    status: open
+    links:
+    - R-01
+  RK-02:
+    title: Planetary roller screw supply and cost
+    prob: 4
+    impact: 4
+    owner: TM-SC
+    team: TM-SC
+    mitigation: Second source; in-house grinding study
+    status: open
+    links:
+    - SUP-11
+    - R-02
+  RK-03:
+    title: Arm contact force above ISO/TS 15066 limits
+    prob: 3
+    impact: 5
+    owner: TM-FS
+    team: TM-FS
+    mitigation: Back-drive down; SLS near people; TD-03
+    status: open
+    links:
+    - R-05
+  RK-04:
+    title: '30 magnets per robot: rare-earth price and export licences'
+    prob: 3
+    impact: 4
+    owner: TM-SC
+    team: TM-SC
+    mitigation: Dual-region supply
+    status: open
+    links:
+    - SUP-01
+reviews:
+  RV-01:
+    name: Family architecture review
+    gate: EVT
+    date: '2027-01-21'
+    attendees:
+    - TM-SE
+    - TM-LEG
+    - TM-ARM
+    - TM-ELEC
+    - TM-CTRL
+    - TM-FS
+    - TM-PM
+    findings:
+    - FD-01
+    - FD-02
+    - FD-03
+    decision: proceed; mass and cost actions by DVT
+tables: {}
+test_runs:
+  RUN-01:
+    test: TST-11
+    date: '2027-01-13'
+    result: pass
+    unit: RAS-EVT-002
+    metrics:
+      ras_peak_nm: 31.5
+      ras_backlash_arcmin: 0.6
+  RUN-02:
+    test: TST-12
+    date: '2027-01-14'
+    result: pass
+    unit: RAM-EVT-003
+    metrics:
+      ram_peak_nm: 124
+  RUN-03:
+    test: TST-12
+    date: '2027-01-15'
+    result: fail
+    unit: RAM-EVT-003
+    metrics:
+      ram_backdrive_nm: 1.4
+    notes: Seal 0.5 Nm; same lip seal as RA-L
+  RUN-04:
+    test: TST-14
+    date: '2027-01-16'
+    result: pass
+    unit: LAS-EVT-001
+    metrics:
+      las_force_kn: 1.62
+  RUN-05:
+    test: TST-15
+    date: '2027-01-17'
+    result: fail
+    unit: LAL-EVT-002
+    metrics:
+      lal_force_kn: 7.6
+  RUN-06:
+    test: TST-15
+    date: '2027-01-19'
+    result: fail
+    unit: LAL-EVT-003
+    metrics:
+      lal_force_kn: 7.8
+  RUN-07:
+    test: TST-01
+    date: '2027-01-20'
+    result: fail
+    metrics:
+      set_mass_kg: 40.6
+  RUN-08:
+    test: TST-02
+    date: '2027-01-20'
+    result: fail
+    metrics:
+      set_cost_usd: 8649
+  RUN-09:
+    test: TST-06
+    date: '2027-01-22'
+    result: pass
+    metrics:
+      latency_us: 210
+    notes: Leg chain, 10 slaves
+simulations:
+  SIM-01:
+    name: Joint torque and power over walking, stairs and tote lift
+    tool: MuJoCo whole-body model
+    element: P-FAM
+    inputs:
+      robot_kg: 70
+      tote_kg: 15
+    outputs:
+      knee_peak_nm: 232
+      hip_pitch_peak_nm: 241
+      ankle_peak_nm: 178
+      shoulder_pitch_peak_nm: 96
+      peak_bus_kw: 5.4
+    requirements:
+    - R-33
+    - R-32
+    - R-24
+    - R-54
+    status: done
+    date: '2026-11-05'
+    owner_team: TM-SE
+    notes: The joint map's peak torques come from this run plus 5–10 % margin.
+attachments: {}
+dfx_reviews: {}
+cad_models: {}
+quotes:
+  Q-01:
+    part: P-LAL-SCR
+    supplier: SUP-11
+    qty: 400
+    unit_cost_usd: 118
+    moq: 400
+    lead_time_d: 140
+    tooling_usd: 0
+    valid_until: '2027-04-30'
+  Q-02:
+    part: P-RAS-HD
+    supplier: SUP-09
+    qty: 600
+    unit_cost_usd: 58
+    moq: 500
+    lead_time_d: 120
+    tooling_usd: 0
+    valid_until: '2027-06-30'
+tooling: {}
+inspections: {}
+capa: {}
+change_orders: {}
+work_orders: {}
+units: {}
+purchase_orders: {}
+cdas:
+  CDA-01:
+    name: Actuator set mass
+    unit: kg
+    target: 36
+    limit: 38
+    direction: min
+    moe: MOE-03
+    req: R-01
+    owner_team: TM-SE
+    source:
+      kind: test_run
+      test: TST-01
+      key: set_mass_kg
+  CDA-02:
+    name: Actuator set cost
+    unit: USD
+    target: 7000
+    limit: 7500
+    direction: min
+    moe: MOE-04
+    req: R-02
+    owner_team: TM-SC
+    source:
+      kind: test_run
+      test: TST-02
+      key: set_cost_usd
+  CDA-03:
+    name: LA-L thrust
+    unit: kN
+    target: 8.5
+    limit: 8
+    direction: max
+    req: R-54
+    owner_team: TM-LEG
+    source:
+      kind: test_run
+      test: TST-15
+      key: lal_force_kn
+  CDA-04:
+    name: RA-M back-drive torque
+    unit: Nm
+    target: 0.8
+    limit: 1.0
+    direction: min
+    req: R-56
+    owner_team: TM-ARM
+    source:
+      kind: test_run
+      test: TST-12
+      key: ram_backdrive_nm
+claims:
+  CL-01:
+    text: '30 joints from 5 actuator types: fewer spares, faster repairs'
+    type: service
+    markets:
+    - US
+    - EU
+    - Asia
+    reqs:
+    - R-03
+    - R-10
+    owner: TM-SE
+notes: {}
+program:
+  stage: Development

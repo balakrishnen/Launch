@@ -1,0 +1,28 @@
+title: H1 humanoid body actuators (all joints)
+company: Kinetra Robotics (fictional humanoid maker)
+url: ''
+process: evt_dvt_pvt
+spacing_days: 56
+category: Robotics · full set of humanoid body actuators (neck, waist, shoulder, elbow, wrist, hip, knee, ankle)
+summary: All 30 body actuators of a full-size bipedal humanoid (28 degrees of freedom, hands excluded) from five actuator types on one drive, firmware and safety platform. RA-S 30 Nm (neck, upper-arm yaw, wrist roll), RA-M 120 Nm (waist yaw, shoulder pitch and roll, elbow, hip yaw), RA-L 250 Nm (waist pitch, hip roll and pitch, knee; the KA-250), LA-S 1.5 kN linear (wrist pitch and yaw, two in parallel) and LA-L 8 kN roller-screw linear (ankle pitch and roll, two in parallel). EVT in January 2027.
+why: >
+  The joint map is where a humanoid's systems engineering starts: each joint's peak, continuous torque, speed and range come
+  from the whole-body simulation, and each joint takes the smallest shared actuator type that meets them. The example shows
+  the tension between commonality and mass and cost. Five types mean one drive family, one firmware image, one safety case and
+  five spares for 30 joints, but the set is 2.6 kg over its 38 kg budget and $1,149 over its $7,500 cost target at EVT.
+  Arms near people bring contact-force limits; legs bring landing shocks into roller screws; every joint has to stop without
+  making the robot fall.
+seeded: 7 stakeholders, 10 needs, 8 MOEs, 10 regulations, 33 requirements (robot level, one per joint group with the joint map, one set per actuator type derived from its most demanding joint; mass, cost and ankle thrust with prediction models), 22 functions (one per joint motion plus the shared platform), 5 logical components, 26 parts (5 types with motors, reducers and screws, 2 drive sizes, shared MCU, EtherCAT, encoders, firmware), 9 interfaces, 4 trade studies (3 decided, 1 open), 4 decisions, 31 tests and 9 EVT runs (5 failing), 19 failure-mode assessments, 17 teams, 8 suppliers, 6 process steps, 4 CDAs, business case for a 30-actuator robot set.
+assess:
+  - Read docs/joint_map.md, then open Traceability. Each joint requirement traces to the function that drives it and to the actuator type allocated; each type's requirement is derived from its most demanding joint.
+  - Open Analytics and the Monte Carlo view. Set mass (40.6 vs 38 kg), set cost ($8,649 vs $7,500), ankle thrust (7.6 and 7.8 vs 8 kN) and RA-M back-drive (1.4 vs 1.0 Nm) are over limit.
+  - Re-run TD-01 (how many types) with the EVT masses. Does moving hip yaw to RA-S (FD-01) recover enough mass?
+  - Decide TD-03 (strain-wave vs planetary for RA-S) with the arm contact-force requirement (ISO/TS 15066 limits, now part of ISO 10218-2:2025).
+  - The DFMEA covers only the riskiest joints. Ask the risk agent to assess every joint motion, and the safety agent to extend SS1 to include the arms (FD-02).
+  - For the knee and hip actuator in depth, create the KA-250 example too; RA-L here is that actuator.
+prompts:
+  - For each joint, show the margin between the joint requirement and the actuator type's rating, and flag joints that are over-sized by more than 2×
+  - Find 2.6 kg in the set without adding a sixth actuator type
+  - Write the safety concept for SS1 across all 30 joints, including arm retraction
+  - Plan DVT for the five EVT failures with sample sizes per actuator type
+  - Cost-down plan to reach $7,500 per robot set, by type and by part

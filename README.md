@@ -361,6 +361,7 @@ The projects page has an **Examples** section: shipped product models under `exa
 | `sabi` | Sabi Cap — EEG cap with flexible electrode array | flagship: complete thread through Production, every form populated |
 | `ebike` | E-bike drive unit | minimal one-page-PRD seed; watch the agents build the thread |
 | `humanoid-actuator` | KA-250 humanoid leg actuator (fictional): frameless PMSM, 15:1 planetary, integrated 48 V GaN drive, EtherCAT, STO/SS1 | electromagnetics, gearing, heat, power electronics, control and functional safety in 2.4 kg; continuous torque misses at 40 °C on EVT; a humanoid falls when torque is removed, so safe stop must crouch first |
+| `humanoid-actuator-family` | H1 humanoid body actuators (fictional): all 30 joints (neck, waist, shoulder, elbow, wrist, hip, knee, ankle) from five shared types, three rotary and two linear | joint map from whole-body simulation to actuator types; commonality vs mass and cost (40.6 kg vs 38, $8,649 vs $7,500); arm contact-force limits; roller screws in the ankles |
 
 Add an example: create `examples/<id>/example.yaml` (title, company, url, category, summary, why, seeded, assess, prompts), a `model.yaml` that passes `launch check`, and `docs/`.
 
