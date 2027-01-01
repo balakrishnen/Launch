@@ -1,0 +1,32 @@
+title: DX-500 modular actuator dynamometer cell
+company: Kinetra Robotics test lab (fictional)
+url: ''
+process: evt_dvt_pvt
+spacing_days: 42
+category: Test infrastructure · modular dynamometer for humanoid actuators (rotary and linear)
+summary: A modular dynamometer test cell for the H1 humanoid actuators, designed with MBSE (OOSEM). One bedplate carries a 600 Nm direct-drive load machine, a torsionally stiff shaft line with a 500 Nm torque flange and a swap-in 10 Nm back-drive module, kinematic quick-change fixtures for RA-S, RA-M and RA-L, a 10 kN linear load module for LA-S and LA-L, a thermal enclosure, containment guarding and a safety PLC. It tests torque, speed, thermal behaviour, durability, back-drive, efficiency and failure. Commissioned January 2027.
+why: >
+  Test stands are engineered products too, and they fail the same way products do: requirements that conflict (apply 600 Nm
+  and measure 0.05 Nm on the same line), a catalog number that does not hold (coupling stiffness at small angles), and safety
+  that has to be designed in (containment, guard locking, limits that do not depend on software). Designing the cell with
+  MBSE keeps every fixture, coupling and guard traceable to the test it enables and the hazard it controls, and makes the
+  modular architecture a decision with evidence rather than a preference.
+seeded: >
+  Built in OOSEM order. 6 stakeholders, 12 needs, 6 MOEs, 9 use cases with 9 scenarios (activity flows), 8 regulations
+  (ISO 12100, ISO 13849-1, ISO 14120, ISO 14119, ISO 13850, NFPA 79, ISO/IEC 17025, OSHA), 24 requirements (the first torsional
+  mode with a prediction model), 18 functions, 8 logical components (the modules), 27 parts, 12 interfaces, a 6-state safety
+  state machine, 4 constraints, 4 trade studies (the cell architecture and the load machine decided; back-drive measurement
+  and coupling open), 5 decisions, 21 tests with 11 commissioning runs (4 failing), 17 failure-mode assessments, 8 teams,
+  9 suppliers, 5 install steps, 3 CDAs, 3 simulations.
+assess:
+  - "Follow the MBSE path in order: Stakeholders and needs, MOEs, use cases and scenarios, requirements, functions, logical components (the modules), physical parts, interfaces, trades and decisions, then verification. docs/mbse_method.md maps each step to the model."
+  - Open TD-00. The modular cell won over five dedicated cells and over a separate linear rig. Change the weights and see what it would take to flip.
+  - Run the Monte Carlo view on R-05. The first torsional mode is predicted from coupling, transducer and shaft stiffness in series; the measured 352 Hz says the couplings are softer than the catalog, and calibration shows which parameter the data can pin down.
+  - Decide TD-02 (how to measure back-drive torque on a 600 Nm line) and TD-03 (coupling). Both touch changeover time.
+  - Ask the safety agent for the ISO 12100 risk assessment and the PL d calculation for guard locking and the independent torque limit.
+prompts:
+  - Derive the DVP&R for the cell itself from the requirements, with sample sizes
+  - Write the ISO 12100 risk assessment for the cell from the functions, hazards and failure modes
+  - Size the containment for an RA-L flange burst at 40 rad/s and 600 Nm
+  - Design the changeover procedure so it takes 10 minutes or less, with the alignment check
+  - Model the RA-L adapter plate in CAD at 1:1. 8×M4 on 62 mm to the actuator, 12×M10 on 101.5 mm to the shaft flange
