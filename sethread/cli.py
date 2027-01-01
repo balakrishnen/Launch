@@ -4,6 +4,8 @@
   sethread check [dir]                          validate + coverage report
   sethread eval [dir] [--min 80]                quality scorecard (CI gate)
   sethread correctness [dir] [--json]            engineering-correctness findings; exit 1 on any critical
+  sethread sysmodel [dir] [--id SM-01] [--modelica out.mo] [--run]   natural modes, checks; Modelica export
+  sethread explore [dir] [--id DS-01] [--json]   design-space exploration: feasible set, Pareto, pick, requirement cost
   sethread derive [dir] <fmea|vm|cert|disc|gaps|trace>
   sethread build [dir] [--docx]                 sysml + views + docs (+ Word)
   sethread patches [dir] [--status staged]      list patches
@@ -23,7 +25,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"correctness","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"correctness","sysmodel","explore","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -57,6 +59,43 @@ def cmd_correctness(a):
             print(f"{x['id']} {x['severity']:8} [{x['rule']}] {x['title']}\n    evidence: {x['evidence']}\n    fix: {x['fix']}")
         print(json.dumps(C.summary(fs)))
     sys.exit(1 if any(x["severity"] == "critical" for x in fs) else 0)
+
+def cmd_sysmodel(a):
+    from . import sysmodel as SM, modelica as MO
+    m = _store(a.dir).load()
+    ids = [a.id] if a.id else list(m.get("system_models") or {})
+    for smid in ids:
+        r = SM.evaluate(m, smid)
+        print(f"{smid} {r['name']}")
+        for row in SM.table(r):
+            print(f"  mode {row[0]}: {row[1]:>6} Hz  {row[2]:15} dominant {row[3]:8} {row[4]}  seen at sensor: {row[5]}")
+        for c in r["checks"]:
+            print(f"  {c['req']}: {c['metric']} = {c['value']:.0f} {c['op']} {c['limit']:g}: {'met' if c['met'] else 'NOT MET'}")
+        if a.modelica:
+            txt = MO.generate(m, smid)
+            open(a.modelica, "w").write(txt)
+            print(f"  wrote {a.modelica}")
+            if a.run:
+                name = txt.split("model ", 1)[1].split()[0]
+                print("  " + json.dumps({k: v for k, v in MO.run(txt, name).items() if k != "log"}))
+
+def cmd_explore(a):
+    from . import dse
+    m = _store(a.dir).load()
+    ids = [a.id] if a.id else list(m.get("design_spaces") or {})
+    for dsid in ids:
+        r = dse.explore(m, dsid)
+        if a.json:
+            print(json.dumps({k: v for k, v in r.items() if k != "designs"}, indent=1, default=str)); continue
+        print(f"{dsid} {r['name']}: {r['n']} designs x {r['scenarios']} scenarios, {r['n_feasible']} feasible")
+        if r["blocking"]:
+            print("  no feasible design; blocked by " + ", ".join(f"{k} ({v})" for k, v in r["blocking"].items()))
+        if r["pick"]:
+            print(f"  weighted pick: {r['pick']['design']}  {json.dumps({k: round(v, 3) for k, v in r['pick']['metrics'].items()})}")
+        for d in r["pareto"]:
+            print(f"  pareto: {d['design']}  {json.dumps({k: round(v, 3) for k, v in d['metrics'].items()})}  {'feasible' if d['feasible'] else 'fails ' + ','.join(d['fails'])}")
+        for c in r["requirement_cost"]:
+            print(f"  {c['req']} {c['metric']} >= {c['level']:g}{' (req)' if c['is_requirement'] else ''}: cheapest {c['cheapest']} at {c['cost']}")
 
 def cmd_derive(a):
     m = _store(a.dir).load()
@@ -183,6 +222,8 @@ def main(argv=None):
     s = sp.add_parser("check"); s.add_argument("dir", nargs="?", default="."); s.set_defaults(f=cmd_check)
     s = sp.add_parser("eval"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--min", type=int, default=0); s.add_argument("--verbose", action="store_true"); s.set_defaults(f=cmd_eval)
     s = sp.add_parser("correctness"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_correctness)
+    s = sp.add_parser("sysmodel"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--modelica"); s.add_argument("--run", action="store_true"); s.set_defaults(f=cmd_sysmodel)
+    s = sp.add_parser("explore"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_explore)
     s = sp.add_parser("derive"); s.add_argument("dir"); s.add_argument("what", choices=["fmea", "vm", "cert", "disc", "gaps", "trace", "screened", "unassessed"]); s.set_defaults(f=cmd_derive)
     s = sp.add_parser("build"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--docx", action="store_true"); s.set_defaults(f=cmd_build)
     s = sp.add_parser("patches"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--status"); s.set_defaults(f=cmd_patches)

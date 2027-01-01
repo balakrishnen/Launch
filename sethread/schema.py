@@ -43,7 +43,11 @@ KINDS: dict[str, dict[str, Any]] = {
     "transitions": dict(req=["frm", "to", "trigger", "func"], opt={"guard": "", "sensor": None}, refs={"frm": "states", "to": "states", "func": "functions", "sensor": "parts"}),
     "constraints": dict(req=["name", "formula", "reqs", "tests"], opt={"inputs": [], "evaluator": ""}, refs={"reqs": "requirements", "tests": "tests"}),
     # one physical value with its unit and provenance, shared by every analysis (see correctness.py)
-    "quantities": dict(req=["name", "kind", "unit"], opt={"value": None, "formula": "", "of": None, "status": "assumed", "source": "", "aliases": [], "variant": "", "note": ""}, refs={}),
+    "quantities": dict(req=["name", "kind", "unit"], opt={"value": None, "formula": "", "of": None, "role": "", "status": "assumed", "source": "", "aliases": [], "variant": "", "note": ""}, refs={}),
+    # executable system model assembled from a chain of parts and their quantities (see sysmodel.py)
+    "system_models": dict(req=["name", "chain"], opt={"domain": "rotational", "sensor": None, "input": None, "damping": 0.02, "checks": []}, refs={"chain": "parts", "sensor": "parts", "input": "parts"}),
+    # design variables scored by a system model, filtered by requirements (see dse.py)
+    "design_spaces": dict(req=["name", "system_model", "variables"], opt={"uncertain": {}, "objectives": [], "constraints": [], "weights": {}}, refs={"system_model": "system_models", "constraints": "requirements"}),
     "trades": dict(req=["name", "options", "criteria"], opt={"question": "", "recommendation": "", "affects": [], "elements": [], "weights": [], "criteria_meta": {}, "scores": {}, "raw": {}, "evidence": {}, "datum": None,
                                                            "decision": "", "rationale": "", "status": "open", "decided_by": "", "date": "", "owner_team": None}, refs={"affects": "requirements", "owner_team": "teams"}),
     "arch_decisions": dict(req=["title", "decision", "rationale", "reqs"], opt={"trade": None, "consequences": [], "change_from": "", "concerns": []}, refs={"reqs": "requirements", "trade": "trades"}),
@@ -143,7 +147,7 @@ PROCESSES = [
     ("System requirements definition", "Development", ["regulations", "requirements", "constraints", "quantities"]),
     ("System architecture definition", "Development", ["functions", "logical_components", "logical_interfaces", "nodes", "interfaces", "states", "transitions", "arch_decisions"]),
     ("Design definition", "Development", ["parts", "cad_models", "attachments"]),
-    ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "dfx_reviews", "claims"]),
+    ("System analysis", "Development", ["trades", "cdas", "fm_assessments", "simulations", "system_models", "design_spaces", "dfx_reviews", "claims"]),
     ("Implementation", "Development", ["suppliers", "quotes"]),
     ("Integration", "Development", []),
     ("Verification", "Development", ["tests", "test_runs"]),

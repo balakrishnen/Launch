@@ -2634,6 +2634,7 @@ program:
 quantities:
   Q-J-LOAD:
     name: Load motor rotor inertia
+    role: inertia
     kind: inertia
     of: P-LOAD
     value: 0.18
@@ -2643,6 +2644,7 @@ quantities:
     aliases: [J_load]
   Q-J-ADPT:
     name: RA-L adapter plate and DUT output flange inertia
+    role: inertia
     kind: inertia
     of: P-ADPT
     value: 0.008
@@ -2651,6 +2653,7 @@ quantities:
     source: CAD mass properties of the RA-L adapter, estimated
   Q-N-RAL:
     name: RA-L gear reduction
+    role: ratio
     kind: ratio
     of: P-DUT
     variant: RA-L
@@ -2685,6 +2688,7 @@ quantities:
     source: containment energy budget (design paper, section 8)
   Q-J-ROTOR:
     name: RA-L motor rotor inertia
+    role: rotor_inertia
     kind: inertia
     of: P-DUT
     variant: RA-L
@@ -2766,3 +2770,132 @@ quantities:
     unit: A
     status: sourced
     source: R-20
+  Q-J-CPL:
+    name: Disc-pack coupling inertia, each
+    kind: inertia
+    role: inertia
+    of: P-CPL
+    value: 0.004
+    unit: kg*m^2
+    status: sourced
+    source: coupling catalog, 800 Nm size
+  Q-K-CPL:
+    name: Disc-pack coupling torsional stiffness, each
+    kind: stiffness
+    role: stiffness
+    of: P-CPL
+    value: 140000
+    unit: Nm/rad
+    status: sourced
+    source: coupling catalog at rated torque (FD-01 says lower at chirp amplitudes)
+    aliases: [k_cpl]
+  Q-G-STEEL:
+    name: Shear modulus of 4340 steel
+    kind: modulus
+    value: 80
+    unit: GPa
+    status: sourced
+    source: handbook
+  Q-D-SHAFT:
+    name: Intermediate shaft diameter
+    kind: length
+    of: P-SHAFT
+    value: 60
+    unit: mm
+    status: sourced
+    source: P-SHAFT drawing
+  Q-L-SHAFT:
+    name: Intermediate shaft free length between the coupling hubs
+    kind: length
+    of: P-SHAFT
+    value: 170
+    unit: mm
+    status: sourced
+    source: P-SHAFT drawing
+  Q-K-SHAFT:
+    name: Intermediate shaft torsional stiffness
+    kind: stiffness
+    role: stiffness
+    of: P-SHAFT
+    formula: Q-G-STEEL * pi * Q-D-SHAFT^4 / (32 * Q-L-SHAFT)
+    value: 600000
+    unit: Nm/rad
+    aliases: [k_shaft]
+  Q-K-TTX:
+    name: Torque flange torsional stiffness
+    kind: stiffness
+    role: stiffness
+    of: P-TTX
+    value: 800000
+    unit: Nm/rad
+    status: assumed
+    source: design paper assumption, to be confirmed on the flange datasheet
+    aliases: [k_ttx]
+  Q-J-TTX:
+    name: Torque flange rotor inertia
+    kind: inertia
+    role: inertia
+    of: P-TTX
+    value: 0.003
+    unit: kg*m^2
+    status: assumed
+    source: estimated from flange mass
+  Q-J-SLIP:
+    name: Slip clutch inertia
+    kind: inertia
+    role: inertia
+    of: P-SLIP
+    value: 0.006
+    unit: kg*m^2
+    status: assumed
+    source: estimated from clutch mass
+  Q-K-GEAR:
+    name: RA-L gearbox torsional stiffness at the output
+    kind: stiffness
+    role: gear_stiffness
+    of: P-DUT
+    variant: RA-L
+    value: 80000
+    unit: Nm/rad
+    status: assumed
+    source: typical for a strain-wave or planetary gearbox of this size; range 30 to 200 kNm/rad until the actuator team confirms
+system_models:
+  SM-01:
+    name: Shaft-line torsional model with the RA-L
+    domain: rotational
+    chain: [P-LOAD, P-CPL, P-SHAFT, P-CPL, P-TTX, P-SLIP, P-ADPT, P-DUT]
+    sensor: P-TTX
+    input: P-DUT
+    damping: 0.02
+    checks:
+      - {req: R-05, metric: lowest_stand_mode_hz}
+design_spaces:
+  DS-01:
+    name: Shaft-line stiffness and alignment
+    system_model: SM-01
+    variables:
+      coupling:
+        options:
+          disc-pack: {set: {Q-K-CPL: 140000, Q-J-CPL: 0.004}, cost_usd: 3800, misalign_mm: 0.30}
+          bellows: {set: {Q-K-CPL: 320000, Q-J-CPL: 0.003}, cost_usd: 5200, misalign_mm: 0.15}
+          rigid-flexure: {set: {Q-K-CPL: 1200000, Q-J-CPL: 0.005}, cost_usd: 8400, misalign_mm: 0.05}
+          direct-flange: {set: {Q-K-CPL: 10000000000, Q-J-CPL: 0.001}, cost_usd: 12000, misalign_mm: 0.01}
+      shaft_d:
+        options:
+          '60': {set: {Q-D-SHAFT: 60}, cost_usd: 3200}
+          '70': {set: {Q-D-SHAFT: 70}, cost_usd: 3700}
+          '80': {set: {Q-D-SHAFT: 80}, cost_usd: 4600}
+          '90': {set: {Q-D-SHAFT: 90}, cost_usd: 5800}
+      shaft_L: {quantity: Q-L-SHAFT, values: [170, 250, 316]}
+      flange:
+        options:
+          standard: {set: {Q-K-TTX: 800000}, cost_usd: 18500}
+          high-stiffness: {set: {Q-K-TTX: 1500000}, cost_usd: 24000}
+    uncertain:
+      Q-K-GEAR: [30000, 80000, 200000]
+    objectives:
+      - {metric: cost_usd, sense: min}
+      - {metric: lowest_stand_mode_hz, sense: max}
+      - {metric: misalign_mm, sense: max, agg: min}
+    constraints: [R-05]
+    weights: {cost_usd: 0.35, lowest_stand_mode_hz: 0.25, misalign_mm: 0.4}

@@ -25,6 +25,7 @@ Rules, each written from a real failure (the DX-500 review):
   coverage       a test whose stated points cover only part of its requirement's range
   methods        a verification method that cannot show what its requirement asks
   literals       constraint inputs typed as bare numbers, with no quantity behind them
+  sysmodel       system-model requirement checks, parts with no data, chain steps with no interface
 """
 from __future__ import annotations
 import math, re
@@ -199,7 +200,12 @@ def check_recompute(model, R):
                 continue
             ok_lit, ok = _meets(res_lit[key], op, lim), _meets(res[key], op, lim)
             extra = "; ".join(f"{k}: {v}" for k, v in notes.items())
-            if ok_lit and not ok:
+            sm_cover = [smid for smid, sm in (model.get("system_models") or {}).items() if any(c.get("req") == rid for c in sm.get("checks", []) or [])]
+            if sm_cover and not ok:
+                f.append(_f("recompute", "major", [cid, rid] + sm_cover, f"{cid} is a simplified formula that disagrees with {', '.join(sm_cover)}: {key} = {_num(res[key])} with consistent inputs",
+                            f"{c['name']}: {_num(res[key])} with {', '.join(used) or 'its inputs'}. {extra}. {', '.join(sm_cover)} checks {rid} with the full chain.",
+                            f"Retire {cid} or mark it a screening bound, and verify {rid} with {', '.join(sm_cover)}."))
+            elif ok_lit and not ok:
                 f.append(_f("recompute", "critical", [cid, rid], f"{rid} is met only with inconsistent inputs: {key} = {_num(res[key])} against {op} {lim:g}",
                             f"{c['name']}: {_num(res_lit[key])} with its typed inputs, {_num(res[key])} with {', '.join(used)}. {extra}",
                             f"Re-open the decision behind {rid}: the design or the requirement has to change, not only the number."))
@@ -382,12 +388,41 @@ def check_literals(model, R):
     return [_f("literals", "minor", sorted({b.split('.')[0] for b in bare}), f"{len(bare)} constraint inputs are typed numbers with no quantity behind them",
                ", ".join(bare[:12]) + (" …" if len(bare) > 12 else ""), "Turn each into a quantity with a unit and a source, so that every analysis shares it.")]
 
+def check_system_models(model):
+    """Run each system model; a failed requirement check is critical. A chain step with no interface behind it is a gap."""
+    f = []
+    sms = model.get("system_models") or {}
+    if not sms:
+        return f
+    from . import sysmodel as SM
+    ifs = model.get("interfaces") or {}
+    pairs = {frozenset((i["a"], i["b"])) for i in ifs.values()}
+    for smid, sm in sms.items():
+        try:
+            res = SM.evaluate(model, smid)
+        except (ValueError, KeyError) as e:
+            f.append(_f("sysmodel", "critical", [smid], f"{smid} cannot be built", str(e), "Give every part in the chain the quantities the model needs (inertia, stiffness).")); continue
+        for c in res["checks"]:
+            if not c["met"]:
+                f.append(_f("sysmodel", "critical", [smid, c["req"]], f"{c['req']} is not met by {smid}: {c['metric']} = {c['value']:.0f} against {c['op']} {c['limit']:g}",
+                            f"Modes: " + ", ".join(f"{m['f_hz']:.0f} Hz ({'DUT' if m['dut_internal_share'] >= 0.5 else 'stand'})" for m in res["modes"][:4]),
+                            "Explore the design space for a design that meets it, or challenge the requirement."))
+        if res["net"]["no_data"]:
+            f.append(_f("sysmodel", "minor", [smid] + res["net"]["no_data"], f"{smid}: {', '.join(res['net']['no_data'])} carry no inertia or stiffness and are treated as massless and rigid",
+                        "no quantities with role inertia or stiffness", "Add their inertia and stiffness quantities, or confirm they are negligible."))
+        ch = sm.get("chain") or []
+        missing = [f"{a}-{b}" for a, b in zip(ch, ch[1:]) if a != b and frozenset((a, b)) not in pairs]
+        if missing:
+            f.append(_f("sysmodel", "major", [smid], f"{smid} connects parts that have no interface between them: {', '.join(missing)}",
+                        "the load path in the system model is not backed by the physical interfaces", "Add the interfaces (with their fits and fasteners) so the ICD, the N-squared and the model agree."))
+    return f
+
 # ---------------------------------------------------------------------------------------------------------------------
 
 def check(model: dict) -> list[dict]:
     R, errors = resolve(model)
     out = (check_quantities(model, R, errors) + check_conflicts(model, R) + check_recompute(model, R) + check_ratings(model)
-           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R))
+           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model))
     out.sort(key=lambda x: (SEVERITY.index(x["severity"]), x["rule"]))
     for i, x in enumerate(out, 1):
         x["id"] = f"CF-{i:02d}"

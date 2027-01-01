@@ -33,9 +33,11 @@ def test_dx500_review_findings_are_all_raised(dx):
     crit = [x for x in fs if x["severity"] == "critical"]
     # 1. the DUT inertia ignored the reflected rotor: 0.008 typed, 0.109 from the model's own quantities
     assert any(x["rule"] == "conflicts" and "C-01" in x["elements"] and "Q-J-DUT" in x["elements"] for x in crit), t
-    # 1b. with consistent inputs R-05 fails, and no coupling can save it (ceiling about 357 Hz)
-    rc = [x for x in crit if x["rule"] == "recompute" and "R-05" in x["elements"]]
+    # 1b. the two-inertia formula with consistent inputs gives 147 Hz (ceiling 357 Hz); the system model supersedes it
+    rc = [x for x in fs if x["rule"] == "recompute" and "R-05" in x["elements"] and "SM-01" in x["elements"]]
     assert rc and "147" in rc[0]["title"] and "357 Hz" in rc[0]["evidence"], t
+    # 1c. the system model's load path has steps with no physical interface behind them
+    assert any(x["rule"] == "sysmodel" and "P-CPL-P-SHAFT" in x["title"] for x in fs), t
     # 2. 600 Nm asked through a 500 Nm flange
     assert any(x["rule"] == "ratings" and "P-TTX" in x["elements"] for x in fs), t
     # 3. 24 kW corner against a 4.8 kW DUT supply, with no operating envelope
@@ -55,7 +57,11 @@ def test_dx500_review_findings_are_all_raised(dx):
 def test_fixes_clear_the_critical_findings(dx):
     m = copy.deepcopy(dx)
     # analyses read the shared quantities; the drivetrain is redesigned (80 mm shaft, rigid flexure coupling, stiffer flange)
-    m["constraints"]["C-01"]["inputs"] = {"k_ttx": 1500000, "k_shaft": 1900000, "J_load": "Q-J-LOAD", "J_dut": "Q-J-DUT"}
+    m["quantities"]["Q-K-TTX"]["value"] = 1500000
+    m["quantities"]["Q-D-SHAFT"]["value"] = 80
+    m["quantities"]["Q-K-SHAFT"].pop("value")             # the derived value follows its inputs
+    m["quantities"]["Q-K-CPL"]["value"] = 10000000000
+    m["constraints"]["C-01"]["inputs"] = {"k_cpl": "Q-K-CPL", "k_ttx": "Q-K-TTX", "k_shaft": "Q-K-SHAFT", "J_load": "Q-J-LOAD", "J_dut": "Q-J-DUT"}
     m["constraints"]["C-02"]["inputs"]["J_dut"] = "Q-J-DUT"
     m["simulations"]["SIM-01"]["outputs"]["f_tors_hz"] = 559
     m["quantities"]["Q-V-FRAG"]["value"] = 71

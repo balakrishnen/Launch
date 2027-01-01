@@ -31,6 +31,8 @@ S = {
     "fracas": ("MIL-HDBK-2155 FRACAS + IEC 60300-3-2:2004 field dependability data", "full", [], "Still the reference FRACAS structure in industry"),
     "eco": ("SAE EIA-649C (2019) configuration change management; ISO 9001:2015 §8.5.6", "full", [], ""),
     "bom": ("SAE EIA-649C (2019) configuration identification (indented BOM)", "full", [], ""),
+    "system_model": ("Modelica Language Specification 3.6 / FMI 3.0; ISO/IEC/IEEE 15288:2023 §6.4.6 system analysis", "practice", [], ""),
+    "design_space": ("INCOSE SE Handbook 5th ed. §2.3.5.5 trade studies and design-space exploration; ISO/IEC/IEEE 15288:2023 §6.3.3 decision management", "practice", [], ""),
     "correctness": ("ISO/IEC/IEEE 15288:2023 §6.4.6 system analysis and §6.4.9 verification; SI units per ISO 80000; Launch correctness rules", "practice", [], ""),
     "trl": ("ISO 16290:2013 / NASA NPR 7123.1D (2020) technology readiness levels; GAO-20-48G", "full", [], ""),
     "cda": ("GAO-20-48G technology readiness assessment practice: critical design attributes", "practice", [], ""),

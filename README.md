@@ -173,6 +173,16 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    cannot show what the requirement asks. `launch correctness [dir]` exits 1 on any critical finding (a CI gate), and
    the Engineering correctness form shows the same findings. The DX-500 example is the acceptance test: the checks
    raise all six errors that two independent reviews found by hand.
+2b. **Executable system models and design-space exploration.** A `system_models` entry names the chain of parts
+   along a load path; Launch assembles the lumped model from the parts' quantities (roles: inertia, stiffness,
+   gear_stiffness, rotor_inertia, ratio), computes every natural mode with what moves in it (the stand or the inside
+   of the DUT), the torque response at the sensor and the requirement checks, and exports the same model to Modelica
+   with each parameter tagged by its quantity id (runs in OpenModelica when `omc` is installed, opens in Dymola).
+   A `design_spaces` entry lists design variables (catalog options with their costs and attributes, or values),
+   uncertain quantities swept as scenarios, objectives and requirement constraints. `launch explore` scores every
+   design with the system model, keeps the ones that meet the requirements in every scenario, returns the Pareto set,
+   a weighted pick among feasible designs, the requirement that blocks an empty space, and what each requirement
+   level costs. The options are generated and scored by physics instead of typed in and scored by judgement.
 3. **A watcher that works between sessions.** Every approved patch — from the agent, the table, a colleague or an
    OSLC client — triggers a triage: scorecard delta and the top new gaps, posted as a card with a one-click "ask the
    agent to close them". The model is never left silently inconsistent.
