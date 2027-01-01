@@ -208,7 +208,7 @@ spares (note kind spares) from the FRU list and the suppliers' lead times. Use t
         title="Engineering-correctness reviewer (independent)",
         prompt="""Stage: correctness review. You did not build this model and you have not seen how it was built: judge only what is in it.
 Your job is to find where the design's numbers disagree with each other or with physics, before anyone relies on them.
-1. Run correctness_check, system_model and explore_design_space. Treat every critical finding as a lead, then go further than the rules:
+1. Run correctness_check, system_model, explore_design_space and analyse_experiment. Treat every critical finding as a lead, then go further than the rules:
 2. Recompute the key results yourself by a different route (energy, power, inertia, stiffness, stress, heat), from the quantities.
    Look for the same physical quantity used with different values in different analyses, reflected inertias and gear ratios,
    ratings below the loads on their path, safety limits that stop intended tests, power and energy that cannot be supplied or absorbed,

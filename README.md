@@ -190,6 +190,14 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    record. The Engineering correctness page shows every finding, every quantity with its status badge (assumed,
    sourced, measured, reviewed, derived) and where it is used, the system-model modes and the design-space trade-offs;
    an assumption is promoted by giving its source, as a patch in the provenance log.
+2d. **Design of experiments and robust parameter design.** An `experiments` entry names factors and noise factors
+   by the quantities they change, so the same experiment runs on the system model before hardware exists and is
+   filled with measured results from test runs after. Designs: full and fractional factorials (smallest design of the
+   asked resolution, with generators), Plackett-Burman, face-centred central composite, Latin hypercube; noise
+   factors form the outer array. Analysis: effects with alias groups and Lenth's significance test, a quadratic
+   response surface with its best point, and for robust designs the S/N per control factor, the recommended settings
+   (robustness factors by S/N, adjustment factors to reach a nominal target) and a confirmation run on the system
+   model. `launch doe`, the Design of experiments form and the agents' `analyse_experiment` tool.
 3. **A watcher that works between sessions.** Every approved patch — from the agent, the table, a colleague or an
    OSLC client — triggers a triage: scorecard delta and the top new gaps, posted as a card with a one-click "ask the
    agent to close them". The model is never left silently inconsistent.

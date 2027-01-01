@@ -26,6 +26,7 @@ Rules, each written from a real failure (the DX-500 review):
   methods        a verification method that cannot show what its requirement asks
   literals       constraint inputs typed as bare numbers, with no quantity behind them
   sysmodel       system-model requirement checks, parts with no data, chain steps with no interface
+  experiments    factors that name no quantity, response-surface experiments on two levels, robust designs without noise
 """
 from __future__ import annotations
 import math, re
@@ -417,12 +418,29 @@ def check_system_models(model):
                         "the load path in the system model is not backed by the physical interfaces", "Add the interfaces (with their fits and fasteners) so the ICD, the N-squared and the model agree."))
     return f
 
+def check_experiments(model):
+    """Experiments whose factors name unknown quantities, or whose design cannot estimate what its purpose needs."""
+    f = []
+    qs = model.get("quantities") or {}
+    for exid, ex in (model.get("experiments") or {}).items():
+        for group in ("factors", "noise"):
+            for n, spec in (ex.get(group) or {}).items():
+                if spec.get("quantity") not in qs:
+                    f.append(_f("experiments", "critical", [exid], f"{exid} {group[:-1] if group == 'factors' else 'noise'} factor {n} changes {spec.get('quantity')}, which is not a quantity",
+                                "a factor must name the quantity it changes so that every analysis sees the same setting", "Create the quantity or correct the reference."))
+        if ex.get("purpose") == "rsm" and ex.get("design", "fractional") not in ("ccd", "lhs", "full"):
+            f.append(_f("experiments", "major", [exid], f"{exid} is for a response surface but its {ex.get('design', 'fractional')} design has only two levels",
+                        "curvature cannot be estimated from two levels", "Use a central composite (ccd) or Latin hypercube (lhs) design."))
+        if ex.get("purpose") == "robust" and not ex.get("noise"):
+            f.append(_f("experiments", "major", [exid], f"{exid} is a robust design with no noise factors", "robustness is judged against noise", "Add the quantities the design cannot control as noise factors."))
+    return f
+
 # ---------------------------------------------------------------------------------------------------------------------
 
 def check(model: dict) -> list[dict]:
     R, errors = resolve(model)
     out = (check_quantities(model, R, errors) + check_conflicts(model, R) + check_recompute(model, R) + check_ratings(model)
-           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model))
+           + check_limits(model, R) + check_power(model, R) + check_coverage(model) + check_methods(model) + check_literals(model, R) + check_system_models(model) + check_experiments(model))
     out.sort(key=lambda x: (SEVERITY.index(x["severity"]), x["rule"]))
     waivers = ((model.get("meta") or {}).get("correctness_waivers") or {})
     for i, x in enumerate(out, 1):

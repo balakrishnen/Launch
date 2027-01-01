@@ -6,6 +6,7 @@
   sethread correctness [dir] [--json]            engineering-correctness findings; exit 1 on any critical
   sethread sysmodel [dir] [--id SM-01] [--modelica out.mo] [--run]   natural modes, checks; Modelica export
   sethread explore [dir] [--id DS-01] [--json]   design-space exploration: feasible set, Pareto, pick, requirement cost
+  sethread doe [dir] [--id EX-01] [--json]       designed experiments: run matrix, effects, surface, robust settings
   sethread derive [dir] <fmea|vm|cert|disc|gaps|trace>
   sethread build [dir] [--docx]                 sysml + views + docs (+ Word)
   sethread patches [dir] [--status staged]      list patches
@@ -25,7 +26,7 @@ import argparse, json, os, sys
 from . import schema, derive, sysml, views, docs
 from .store import Store
 
-SUBS = {"correctness","sysmodel","explore","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
+SUBS = {"correctness","sysmodel","explore","doe","ui","serve","worker","import","eval","init","check","derive","build","patches","show","approve","reject","sync","agent","serve-mcp","chat"}
 
 def _store(d): return Store(d or ".")
 
@@ -96,6 +97,26 @@ def cmd_explore(a):
             print(f"  pareto: {d['design']}  {json.dumps({k: round(v, 3) for k, v in d['metrics'].items()})}  {'feasible' if d['feasible'] else 'fails ' + ','.join(d['fails'])}")
         for c in r["requirement_cost"]:
             print(f"  {c['req']} {c['metric']} >= {c['level']:g}{' (req)' if c['is_requirement'] else ''}: cheapest {c['cheapest']} at {c['cost']}")
+
+def cmd_doe(a):
+    from . import doe
+    m = _store(a.dir).load()
+    ids = [a.id] if a.id else list(m.get("experiments") or {})
+    for exid in ids:
+        r = doe.analyse(m, exid)
+        if a.json:
+            print(json.dumps(r, indent=1, default=str)); continue
+        print(f"{exid} {r['name']}: {r['design']}" + (f" resolution {r['resolution']} {r['generators']}" if r['resolution'] else "") + f", {r['n_runs']} runs x {r['n_noise']} noise")
+        for met, x in r["responses"].items():
+            if not x.get("complete"):
+                print(f"  {met}: waiting for {x['missing']} results"); continue
+            for e in x["effects"][:8]:
+                print(f"  {met} effect {e['term']:28} {e['effect']:+10.4g}  {'significant' if e['significant'] else ''}" + (f"  aliased with {e['aliases']}" if e["aliases"] else ""))
+            if "robust" in x:
+                print(f"  robust settings: {x['robust']['settings']}  roles {x['robust']['roles']}")
+                print(f"  predicted S/N {x['robust']['predicted_sn']:.2f} dB" + (f"; confirmation S/N {x['confirmation']['sn']:.2f} dB, worst {x['confirmation']['worst']:.4g}" if x.get('confirmation') else ""))
+            if "surface" in x:
+                print(f"  surface R2 {x['surface']['r2']:.3f}, best {x['surface']['best_actual']} -> {x['surface']['best_predicted']:.4g}")
 
 def cmd_derive(a):
     m = _store(a.dir).load()
@@ -224,6 +245,7 @@ def main(argv=None):
     s = sp.add_parser("correctness"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_correctness)
     s = sp.add_parser("sysmodel"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--modelica"); s.add_argument("--run", action="store_true"); s.set_defaults(f=cmd_sysmodel)
     s = sp.add_parser("explore"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_explore)
+    s = sp.add_parser("doe"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--id"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doe)
     s = sp.add_parser("derive"); s.add_argument("dir"); s.add_argument("what", choices=["fmea", "vm", "cert", "disc", "gaps", "trace", "screened", "unassessed"]); s.set_defaults(f=cmd_derive)
     s = sp.add_parser("build"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--docx", action="store_true"); s.set_defaults(f=cmd_build)
     s = sp.add_parser("patches"); s.add_argument("dir", nargs="?", default="."); s.add_argument("--status"); s.set_defaults(f=cmd_patches)

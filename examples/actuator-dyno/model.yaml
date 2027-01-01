@@ -2903,3 +2903,31 @@ design_spaces:
       - {metric: misalign_mm, sense: max, agg: min}
     constraints: [R-05]
     weights: {cost_usd: 0.35, lowest_stand_mode_hz: 0.25, misalign_mm: 0.4}
+experiments:
+  EX-01:
+    name: Robust shaft line against gearbox and adapter variation
+    purpose: robust
+    system_model: SM-01
+    design: fractional
+    resolution: 4
+    factors:
+      coupling_k: {quantity: Q-K-CPL, levels: [140000, 1200000]}
+      shaft_d: {quantity: Q-D-SHAFT, levels: [60, 90]}
+      flange_k: {quantity: Q-K-TTX, levels: [800000, 1500000]}
+      shaft_L: {quantity: Q-L-SHAFT, levels: [170, 316]}
+    noise:
+      gear_k: {quantity: Q-K-GEAR, levels: [30000, 200000]}
+      adapter_J: {quantity: Q-J-ADPT, levels: [0.006, 0.012]}
+    responses:
+      - {metric: lowest_stand_mode_hz, goal: larger}
+  EX-02:
+    name: Response surface of the stand mode over shaft diameter and coupling stiffness
+    purpose: rsm
+    system_model: SM-01
+    design: ccd
+    center: 1
+    factors:
+      shaft_d: {quantity: Q-D-SHAFT, levels: [60, 90]}
+      coupling_k: {quantity: Q-K-CPL, levels: [140000, 1200000]}
+    responses:
+      - {metric: lowest_stand_mode_hz, goal: larger}

@@ -4,7 +4,7 @@ export const KIND_LABEL: Record<string, string> = {
   stakeholders: 'Stakeholders', needs: 'Needs', moes: 'Measures of effectiveness', actors: 'Actors', use_cases: 'Use cases', scenarios: 'Scenarios',
   regulations: 'Regulations', requirements: 'Requirements', functions: 'Functions', logical_components: 'Logical components', logical_interfaces: 'Logical interfaces',
   parts: 'Parts', nodes: 'Physical nodes', interfaces: 'Interfaces', states: 'States', transitions: 'Transitions', arch_decisions: 'Architecture decisions',
-  trades: 'Trade studies', constraints: 'Constraints', quantities: 'Quantities', system_models: 'System models', design_spaces: 'Design spaces', tests: 'Tests', gates: 'Gates', fm_assessments: 'FMEA assessments', fmea: 'Failure modes',
+  trades: 'Trade studies', constraints: 'Constraints', quantities: 'Quantities', system_models: 'System models', design_spaces: 'Design spaces', experiments: 'Experiments', tests: 'Tests', gates: 'Gates', fm_assessments: 'FMEA assessments', fmea: 'Failure modes',
   teams: 'Teams', process_steps: 'Process steps', suppliers: 'Suppliers', work_items: 'Work items', findings: 'Findings', handoffs: 'Handoffs', field_events: 'Field events', risks: 'Program risks', reviews: 'Design reviews', tables: 'Tables', notes: 'Notes', test_runs: 'Test runs', phases: 'Phases', deliverables: 'Deliverables', dfx_reviews: 'DfX reviews', claims: 'Claims', quotes: 'Quotes', tooling: 'Tooling', inspections: 'Inspections', capa: 'CAPA / 8D', change_orders: 'Change orders', cdas: 'Critical design attributes', work_orders: 'Work orders', units: 'Units (serials)', purchase_orders: 'Purchase orders', cad_models: 'CAD models', simulations: 'Simulations', attachments: 'Attachments',
 }
 // INCOSE SE Handbook / ISO 15288: life-cycle stages, technical processes (each in the stage where it is primarily exercised), management processes
@@ -33,6 +33,7 @@ export const FORMS: { id: string; title: string; std: string; stage: string; gro
   { id: 'correctness', title: 'Engineering correctness', std: 'ISO/IEC/IEEE 15288 §6.4.6, §6.4.9', stage: 'System analysis', group: 'Analysis' },
   { id: 'system_model', title: 'System model: natural modes', std: 'Modelica 3.6 / FMI 3.0', stage: 'System analysis', group: 'Analysis' },
   { id: 'design_space', title: 'Design-space exploration', std: 'INCOSE SE Handbook trade studies', stage: 'System analysis', group: 'Analysis' },
+  { id: 'doe', title: 'Design of experiments and robust design', std: 'Montgomery; ISO 16336 robust parameter design', stage: 'System analysis', group: 'Analysis' },
   { id: 'hazards', title: 'Hazard register', std: 'safety decisions, S ≥ 9', stage: 'System analysis', group: 'Risk' },
   { id: 'icd_pins', title: 'ICD connector pin-out', std: 'NASA SE Handbook App. L', stage: 'System architecture definition', group: 'Architecture' },
   { id: 'ppap', title: 'PPAP status', std: 'AIAG PPAP 4th ed.', stage: 'Transition', group: 'Manufacturing' },
