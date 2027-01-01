@@ -2,16 +2,30 @@
 // extends), its connectors where the library places them, and the connections as wires coloured like their
 // connectors. Models without placement annotations are laid out with ELK; components can be dragged and the layout
 // saved into the .mo file as standard Placement and Line annotations, so Dymola and OMEdit show the same diagram.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { assignPorts, route, type PortSpec, type Tile } from './moRouter'
+import { THUMB_DEFS, Thumb, thumbKind } from './moThumbs'
 import ELK from 'elkjs/lib/elk.bundled.js'
 
 const elk = new ELK()
 const U = 4            // px per diagram unit
 const SIZE = 20        // default component extent in diagram units (Modelica's usual 20 x 20)
-const TW = 26, TH = 18 // toy tiles: 104 x 72 px
+const TW = 32, TH = 24 // toy tiles: 128 x 96 px
 export type Look = 'toy' | 'classic'
 const LABEL = 34     // px under a toy tile for its name and key value
-const SPREAD = 1.4   // toy tiles are bigger than 20 x 20 icons: spread saved layouts on screen (undone when saving)
+const even = (v: number) => Math.round(v / 2) * 2
+const labelBelow = (c: MoComp, params: Record<string, any>) => keyParam(c, params) ? 14 : 9   // diagram units under a tile
+// toy tiles are bigger than 20 x 20 icons: spread a saved layout just enough that tiles and labels keep a wiring
+// channel between them (undone when saving, so the .mo keeps its own coordinates)
+function spreadFor(p: Pos) {
+  const a = Object.values(p); let s = 1
+  for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {
+    const dx = Math.abs(a[i].x - a[j].x), dy = Math.abs(a[i].y - a[j].y)
+    const nx = dx > 0.1 ? (TW + 18) / dx : Infinity, ny = dy > 0.1 ? (TH + 14 + 18) / dy : Infinity
+    s = Math.max(s, Math.min(nx, ny))
+  }
+  return Math.min(s, 4)
+}
 const dims = (look: Look) => look === 'toy' ? { w: TW, h: TH } : { w: SIZE, h: SIZE }
 
 type Prim = any
@@ -74,7 +88,7 @@ async function autoLayout(d: MoDiagram, aspect = 1.6, look: Look = 'toy'): Promi
   const px = (v: number) => v * U
   const { w: NW, h: NH } = dims(look)
   const g: any = {
-    id: 'root', layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': 'RIGHT', 'elk.edgeRouting': 'ORTHOGONAL', 'elk.spacing.nodeNode': look === 'toy' ? '48' : '28', 'elk.layered.spacing.nodeNodeBetweenLayers': look === 'toy' ? '60' : '40', 'elk.spacing.edgeNode': '14', 'elk.json.edgeCoords': 'ROOT', 'elk.portConstraints': 'FIXED_POS',
+    id: 'root', layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': 'RIGHT', 'elk.edgeRouting': 'ORTHOGONAL', 'elk.spacing.nodeNode': look === 'toy' ? '64' : '28', 'elk.layered.spacing.nodeNodeBetweenLayers': look === 'toy' ? '88' : '40', 'elk.spacing.edgeNode': '14', 'elk.json.edgeCoords': 'ROOT', 'elk.portConstraints': look === 'toy' ? 'FREE' : 'FIXED_POS',
       'elk.aspectRatio': String(aspect), 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.layered.wrapping.additionalEdgeSpacing': '20' },
     children: d.components.map(c => ({
       id: c.name, width: px(NW), height: px(NH) + (look === 'toy' ? LABEL : 0),
@@ -85,7 +99,7 @@ async function autoLayout(d: MoDiagram, aspect = 1.6, look: Look = 'toy'): Promi
   }
   const out: any = await elk.layout(g)
   const pos: Pos = {}
-  for (const n of out.children) pos[n.id] = { x: (n.x + n.width / 2) / U, y: -(n.y + px(NH) / 2) / U, rot: 0, w: NW, h: NH }
+  for (const n of out.children) pos[n.id] = { x: even((n.x + n.width / 2) / U), y: even(-(n.y + px(NH) / 2) / U), rot: 0, w: NW, h: NH }
   const routes: Record<number, number[][]> = {}
   for (const e of out.edges || []) { const s = e.sections?.[0]; if (!s) continue; routes[+e.id.slice(1)] = [s.startPoint, ...(s.bendPoints || []), s.endPoint].map((p: any) => [p.x / U, -p.y / U]) }
   return { pos, routes }
@@ -97,13 +111,17 @@ export function ModelicaDiagram({ data, onSaveLayout, onPick, picked }: { data: 
   const [pos, setPos] = useState<Pos>({})
   const [routes, setRoutes] = useState<Record<number, number[][]>>({})
   const [moved, setMoved] = useState(false)
+  const [spread, setSpread] = useState(1)
   const [tf, setTf] = useState({ x: 0, y: 0, k: 1 })
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<any>(null)
   useEffect(() => {
     setMoved(false)
-    if (data.has_layout) { const p: Pos = {}; data.components.forEach(c => { const f = fromPlacement(c); p[c.name] = look === 'toy' ? { ...f, x: f.x * SPREAD, y: f.y * SPREAD, w: TW, h: TH, rot: 0, flipX: false, flipY: false } : f }); setPos(p); const r: any = {}; data.connections.forEach((c, i) => { if (c.points) r[i] = c.points }); setRoutes(look === 'toy' ? {} : r) }
-    else { const r = svg.current?.getBoundingClientRect(); autoLayout(data, r && r.height ? r.width / r.height : 1.6, look).then(({ pos, routes }) => { setPos(pos); setRoutes(routes) }) }
+    if (data.has_layout) { const p: Pos = {}; data.components.forEach(c => { p[c.name] = fromPlacement(c) })
+      const k = look === 'toy' ? spreadFor(p) : 1; setSpread(k)
+      if (look === 'toy') for (const n of Object.keys(p)) p[n] = { ...p[n], x: even(p[n].x * k), y: even(p[n].y * k), w: TW, h: TH, rot: 0, flipX: false, flipY: false }
+      setPos(p); const r: any = {}; data.connections.forEach((c, i) => { if (c.points) r[i] = c.points }); setRoutes(look === 'toy' ? {} : r) }
+    else { setSpread(1); const r = svg.current?.getBoundingClientRect(); autoLayout(data, r && r.height ? r.width / r.height : 1.6, look).then(({ pos, routes }) => { setPos(pos); setRoutes(routes) }) }
   }, [data, look])
   const bounds = useMemo(() => {
     const xs: number[] = [], ys: number[] = []
@@ -114,6 +132,22 @@ export function ModelicaDiagram({ data, onSaveLayout, onPick, picked }: { data: 
   const fit = () => { const el = svg.current; if (!el) return; const r = el.getBoundingClientRect(); const w = (bounds.x1 - bounds.x0) * U, h = (bounds.y1 - bounds.y0) * U; const k = Math.min(2.6, Math.max(0.2, Math.min((r.width - 30) / w, (r.height - 30) / h))); setTf({ k, x: (r.width - w * k) / 2 - bounds.x0 * U * k, y: (r.height - h * k) / 2 + bounds.y1 * U * k }) }
   useEffect(() => { fit() }, [bounds.x0, bounds.y0, bounds.x1, bounds.y1]) // eslint-disable-line
   const compByName = useMemo(() => Object.fromEntries(data.components.map(c => [c.name, c])), [data])
+  // toy look: ports on the sides that face their partners, wires routed around tiles (see moRouter.ts)
+  const routedPos = useDeferredValue(pos)
+  const toy = useMemo(() => {
+    if (look !== 'toy' || !Object.keys(routedPos).length) return null
+    const tiles: Tile[] = data.components.filter(c => routedPos[c.name]).map(c => ({ name: c.name, x: routedPos[c.name].x, y: routedPos[c.name].y, w: TW, h: TH, below: labelBelow(c, data.parameters) }))
+    const ports: PortSpec[] = []
+    data.components.forEach(c => c.ports.forEach(p => ports.push({ key: `${c.name}.${p.name}`, comp: c.name, causal: /Input$/.test(p.cls) ? 'in' : /Output$/.test(p.cls) ? 'out' : null, icon: portCenter(p) as [number, number] })))
+    const key = (r: string[]) => r.join('.')
+    for (const cn of data.connections) for (const r of [cn.a, cn.b]) if (r.length === 1 && compByName[r[0]] && !ports.some(p => p.key === r[0])) ports.push({ key: r[0], comp: r[0], causal: null, icon: [0, 0] })
+    const conns = data.connections.map(cn => ({ a: key(cn.a), b: key(cn.b) }))
+    const t0 = performance.now()
+    const pp = assignPorts(tiles, ports, conns)
+    const r = route(tiles, pp, conns)
+    return { pp, ...r, ms: performance.now() - t0, at: routedPos }
+  }, [look, routedPos, data, compByName])
+  useEffect(() => { if (toy) (window as any).__moRouteMs = toy.ms }, [toy])
   const end = (ref: string[]) => { const c = compByName[ref[0]]; const p = pos[ref[0]]; if (!c || !p) return null; if (ref.length === 1) return [p.x, p.y]; const port = c.ports.find(q => q.name === ref[1]); return port ? portXY(port, p) : [p.x, p.y] }
   const wire = (cn: any, i: number) => {
     const a = end(cn.a), b = end(cn.b); if (!a || !b) return null
@@ -141,11 +175,25 @@ export function ModelicaDiagram({ data, onSaveLayout, onPick, picked }: { data: 
   }
   const onUp = () => { const d = drag.current; drag.current = null; if (d && !d.pan && !d.moved) onPick?.(compByName[d.name] || null) }
   const save = () => onSaveLayout?.({
-    placements: Object.fromEntries(Object.entries(pos).map(([n, p]) => { const w = look === 'toy' ? SIZE : p.w, h = look === 'toy' ? SIZE : p.h; const k = look === 'toy' ? 1 / SPREAD : 1; return [n, { origin: [Math.round(p.x * k), Math.round(p.y * k)], extent: [[-w / 2, -h / 2], [w / 2, h / 2]], rotation: p.rot }] })),
+    placements: Object.fromEntries(Object.entries(pos).map(([n, p]) => { const w = look === 'toy' ? SIZE : p.w, h = look === 'toy' ? SIZE : p.h; const k = look === 'toy' ? 1 / spread : 1; return [n, { origin: [Math.round(p.x * k), Math.round(p.y * k)], extent: [[-w / 2, -h / 2], [w / 2, h / 2]], rotation: p.rot }] })),
     lines: data.connections.map((cn, i) => { const a = end(cn.a), b = end(cn.b); if (!a || !b) return null; const mx = Math.round((a[0] + b[0]) / 2)
-      const k = look === 'toy' ? 1 / SPREAD : 1
-      const pts = routes[i] && !moved && look !== 'toy' ? routes[i] : [a, [mx, a[1]], [mx, b[1]], b]
-      return { a: cn.a, b: cn.b, points: pts.map(p => p.map(v => Math.round(v * k))), color: cn.color || portRGB(compByName[cn.a[0]]?.ports.find(q => q.name === cn.a[1])) } }),
+      const k = look === 'toy' ? 1 / spread : 1
+      const pts = look === 'toy' ? (toy?.conn[i] || [a, [mx, a[1]], [mx, b[1]], b]) : routes[i] && !moved ? routes[i] : [a, [mx, a[1]], [mx, b[1]], b]
+      let out = pts.map(p => p.map(v => Math.round(v * k)))
+      if (look === 'toy') {
+        // end on the library icon's own connectors (20 x 20 placement), as Dymola and OMEdit will draw them
+        const icon = (ref: string[]) => { const c = compByName[ref[0]], q = pos[ref[0]]; if (!c || !q) return null; const o = { x: Math.round(q.x * k), y: Math.round(q.y * k), rot: 0, w: SIZE, h: SIZE }
+          const port = c.ports.find(z => z.name === ref[1]); return (port ? portXY(port, o) : [o.x, o.y]).map(Math.round) }
+        const ia = icon(cn.a), ib = icon(cn.b)
+        if (ia && ib && out.length >= 2) {
+          const inner = out.slice(1, -1)
+          if (!inner.length) out = [ia, [ib[0], ia[1]], ib]
+          else { const f = inner[0], l = inner[inner.length - 1]
+            out = [ia, [f[0], ia[1]], ...inner, [l[0], ib[1]], ib] }
+          out = out.filter((p, i) => !i || p[0] !== out[i - 1][0] || p[1] !== out[i - 1][1])
+        }
+      }
+      return { a: cn.a, b: cn.b, points: out, color: cn.color || portRGB(compByName[cn.a[0]]?.ports.find(q => q.name === cn.a[1])) } }),
   })
   return <div style={{ position: 'relative', width: '100%', height: '100%', background: look === 'toy' ? 'radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #7cc8ff 22%, var(--surface)) 0%, var(--surface) 60%, color-mix(in srgb, #8fe3a3 18%, var(--surface)) 100%)' : 'var(--surface)' }}>
     <div style={{ position: 'absolute', right: 8, top: 8, zIndex: 2, display: 'flex', gap: 4 }}>
@@ -163,13 +211,28 @@ export function ModelicaDiagram({ data, onSaveLayout, onPick, picked }: { data: 
         <filter id="toyShadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="4" /></filter>
         <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".45" stopColor="#fff" stopOpacity=".08" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
         {Object.entries(DOM).map(([k, d]) => <linearGradient key={k} id={`face-${k}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={d.light} /><stop offset="1" stopColor={d.base} /></linearGradient>)}
+        {THUMB_DEFS}
         {Object.entries(DOM).map(([k, d]) => <radialGradient key={k} id={`stud-${k}`} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff" /><stop offset=".25" stopColor={d.light} /><stop offset="1" stopColor={d.dark} /></radialGradient>)}
       </defs>
       <g transform={`translate(${tf.x},${tf.y}) scale(${tf.k})`}>
         <rect x={bounds.x0 * U} y={-bounds.y1 * U} width={(bounds.x1 - bounds.x0) * U} height={(bounds.y1 - bounds.y0) * U} fill="url(#mogrid)" />
-        {data.connections.map(wire)}
+        {look === 'classic' && data.connections.map(wire)}
+        {look === 'toy' && toy && toy.nets.map(n => {
+          const [cn, ...pn] = n.keys[0].split('.'); const comp = compByName[cn]; const dom = domainOfPort(comp?.ports.find(q => q.name === pn.join('.')), comp); const D = DOM[dom]; const sig = dom === 'signal'
+          const ds = n.paths.map(pts => roundedPath(pts.map(p => [p[0] * U, -p[1] * U]), 9))
+          const lc = { fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+          return <g key={n.id}>
+            {ds.map((d, i) => <path key={'h' + i} d={d} stroke="var(--surface)" strokeWidth={sig ? 9 : 12} {...lc} />)}
+            {ds.map((d, i) => <path key={'d' + i} d={d} stroke={D.dark} strokeWidth={sig ? 4 : 7} strokeDasharray={n.failed ? '6 5' : undefined} {...lc} />)}
+            {ds.map((d, i) => <path key={'b' + i} d={d} stroke={D.base} strokeWidth={sig ? 2 : 4} strokeDasharray={n.failed ? '6 5' : undefined} {...lc} />)}
+            {!sig && ds.map((d, i) => <path key={'l' + i} d={d} stroke="rgba(255,255,255,.55)" strokeWidth={1.2} transform="translate(-0.7,-0.9)" {...lc} />)}
+            {n.junctions.map((j, i) => <circle key={'j' + i} cx={j[0] * U} cy={-j[1] * U} r={sig ? 4 : 6} fill={D.base} stroke={D.dark} strokeWidth={2} />)}
+          </g> })}
         {look === 'toy' && data.components.map(c => { const p = pos[c.name]; if (!p) return null
-          return <ToyTile key={c.name} c={c} p={p} params={data.parameters} picked={picked === c.name} onDown={e => onDown(e, c.name)} /> })}
+          const rp = toy?.at[c.name]; const ox = rp ? p.x - rp.x : 0, oy = rp ? p.y - rp.y : 0
+          const ports = c.ports.map(pt => { const q = toy?.pp[`${c.name}.${pt.name}`]; return q ? { name: pt.name, cls: pt.cls, x: q.x + ox, y: q.y + oy, side: q.side, dom: domainOfPort(pt, c) } : null }).filter(Boolean) as TilePort[]
+          const self = toy?.pp[c.name]; if (self) ports.push({ name: '', cls: c.cls, x: self.x + ox, y: self.y + oy, side: self.side, dom: domainOfClass(c.cls) })
+          return <ToyTile key={c.name} c={c} p={p} ports={ports} params={data.parameters} picked={picked === c.name} onDown={e => onDown(e, c.name)} /> })}
         {look === 'classic' && data.components.map(c => { const p = pos[c.name]; if (!p) return null
           const sx = p.w / 200 * U * (p.flipX ? -1 : 1), sy = p.h / 200 * U * (p.flipY ? -1 : 1)
           return <g key={c.name} transform={`translate(${p.x * U},${-p.y * U}) rotate(${-p.rot}) scale(${sx},${-sy})`} style={{ cursor: 'move' }} onMouseDown={e => onDown(e, c.name)}>
@@ -277,30 +340,34 @@ function keyParam(c: MoComp, params: Record<string, any>): string {
   return ''
 }
 
-function ToyTile({ c, p, params, picked, onDown }: { c: MoComp; p: any; params: Record<string, any>; picked: boolean; onDown: (e: React.MouseEvent) => void }) {
+type TilePort = { name: string; cls: string; x: number; y: number; side: string; dom: string }
+
+function ToyTile({ c, p, ports, params, picked, onDown }: { c: MoComp; p: any; ports: TilePort[]; params: Record<string, any>; picked: boolean; onDown: (e: React.MouseEvent) => void }) {
   const [hover, setHover] = useState(false)
   const dom = domainOfClass(c.cls), D = DOM[dom]
   const W = p.w * U, H = p.h * U, X = p.x * U - W / 2, Y = -p.y * U - H / 2
-  const DEPTH = 9, R = 16
+  const DEPTH = 9, R = 16, IN = 7
   const lift = hover ? -3 : 0
   const kp = keyParam(c, params)
+  const kind = thumbKind(c.name, c.cls, c.comment)
+  const k = Math.min((W - 2 * IN - 6) / 64, (H - 2 * IN - 4) / 48)
   return <g style={{ cursor: 'move' }} onMouseDown={onDown} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
     <ellipse cx={X + W / 2} cy={Y + H + DEPTH + 6} rx={W * 0.46} ry={7} fill="rgba(20,30,60,.28)" filter="url(#toyShadow)" />
     <g transform={`translate(0,${lift})`} style={{ transition: 'transform .12s ease-out' }}>
       {picked && <rect x={X - 6} y={Y - 6} width={W + 12} height={H + DEPTH + 12} rx={R + 6} fill="none" stroke="#ffd43b" strokeWidth={4} opacity={0.95} />}
       <rect x={X} y={Y + DEPTH} width={W} height={H} rx={R} fill={D.dark} />
       <rect x={X} y={Y} width={W} height={H} rx={R} fill={`url(#face-${dom})`} stroke={D.dark} strokeWidth={1.5} />
-      <rect x={X + 4} y={Y + 3} width={W - 8} height={H * 0.48} rx={R - 4} fill="url(#gloss)" />
-      <g transform={`translate(${X + W / 2 - 17},${Y + H / 2 - 19}) scale(1.42)`}>
-        <path d={glyph(c.cls)} fill="none" stroke="rgba(0,0,0,.22)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" transform="translate(0.6,1)" />
-        <path d={glyph(c.cls)} fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+      <rect x={X + IN} y={Y + IN} width={W - 2 * IN} height={H - 2 * IN} rx={R - 6} fill="#fbfcff" stroke={D.dark} strokeOpacity={0.35} strokeWidth={1} />
+      <rect x={X + IN + 2} y={Y + IN + 2} width={W - 2 * IN - 4} height={(H - 2 * IN) * 0.42} rx={R - 8} fill="url(#gloss)" opacity={0.6} />
+      <g transform={`translate(${X + W / 2 - 32 * k},${Y + H / 2 - 24 * k + 1}) scale(${k})`}><Thumb kind={kind} /></g>
+      <g transform={`translate(${X + 2},${Y + 2})`}>
+        <circle cx={10} cy={10} r={11} fill={D.base} stroke="#fff" strokeWidth={2} />
+        <g transform="translate(3,3) scale(0.58)"><path d={glyph(c.cls)} fill="none" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></g>
       </g>
-      {c.ports.map(pt => { const [px0, py0] = portCenter(pt); const px = Math.max(-100, Math.min(100, px0)), py = Math.max(-100, Math.min(100, py0))
-        const cx = X + (px + 100) / 200 * W, cy = Y + (100 - py) / 200 * H
-        const pd = domainOfPort(pt, c); const out = /Output|_b$|port_b|flange_b/.test(pt.cls + pt.name)
-        return <g key={pt.name}><title>{`${c.name}.${pt.name} : ${pt.cls}`}</title>
-          <circle cx={cx} cy={cy + 2} r={7.5} fill={DOM[pd].dark} />
-          <circle cx={cx} cy={cy} r={7.5} fill={`url(#stud-${pd})`} stroke="#fff" strokeWidth={2} />
+      {ports.map(pt => { const cx = pt.x * U, cy = -pt.y * U; const out = /Output|_b$|port_b|flange_b/.test(pt.cls + pt.name)
+        return <g key={pt.name || '_'}><title>{`${c.name}${pt.name ? '.' + pt.name : ''} : ${pt.cls}`}</title>
+          <circle cx={cx} cy={cy + 2} r={7.5} fill={DOM[pt.dom].dark} />
+          <circle cx={cx} cy={cy} r={7.5} fill={`url(#stud-${pt.dom})`} stroke="#fff" strokeWidth={2} />
           {out && <circle cx={cx} cy={cy} r={2.4} fill="#fff" />}</g> })}
     </g>
     <g transform={`translate(${X + W / 2},${Y + H + DEPTH + 16})`}>

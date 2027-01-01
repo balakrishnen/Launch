@@ -446,6 +446,9 @@ def _connectors(t: dict, seen=None) -> list:
             out += _connectors(e["baseClass"], seen)
         elif e.get("$kind") == "component" and isinstance(e.get("type"), dict) and "connector" in (e["type"].get("restriction") or ""):
             tr = ((e.get("annotation") or {}).get("Placement") or {}).get("transformation")
+            cond = e.get("condition")
+            if cond is False or cond == [False]:
+                continue                                   # conditional connector switched off (useHeatPort=false, ...)
             if tr and not ((e.get("prefixes") or {}).get("protected")):
                 out.append({"name": e["name"], "cls": e["type"].get("name"), "origin": tr.get("origin", [0, 0]), "extent": tr.get("extent", [[-10, -10], [10, 10]]),
                             "rotation": tr.get("rotation", 0), "icon": _icon(e["type"])})
