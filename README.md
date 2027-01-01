@@ -208,8 +208,12 @@ Cameo Simulation Toolkit, formal SysML v2 API interchange. Diagram editing is de
    - *Requirements evaluated on real values:* every `require constraint` is computed with the subject bound to the part
      that satisfies it, redefinitions winning over defaults, calc defs called (sqrt, min, max, ...). Each requirement
      shows met, not met with the numbers, or the value that is missing.
-   - *Views:* general (scoped to the open package, or focused on the selection and its neighbours), interconnection with
-     ports and connections, action flow, state transition, requirements with satisfy and verify; laid out with ELK.
+   - *Views, all eight standard kinds plus requirements:* general (the open package, or the selection and its neighbours),
+     interconnection (ports, connections), action flow, state transition, sequence (lifelines and messages; Launch
+     scenarios export as interactions), grid (requirements x satisfied by with live status, requirements x verification,
+     allocation, N² from connections, attribute values), browser (membership tree with type, multiplicity, value and
+     status), geometry (ShapeItems Box, Cylinder, Cone, Sphere, Torus placed by their coordinateFrame Translation and
+     Rotation, drawn in 3D), requirements (satisfy and verify with status). Laid out with ELK.
    - *Diagram edits are text edits:* rename (every reference, every file), set an attribute value, add from the
      palette, delete, drag a connection between two ports.
    - *The thread:* `Generate` writes the Launch model out as valid SysML v2 with every id as the short name, quantities

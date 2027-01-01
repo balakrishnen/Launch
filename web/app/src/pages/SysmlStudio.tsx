@@ -6,6 +6,7 @@ import { useProject } from '../state'
 import { P } from '../api'
 import { makeEditor, type Editor, type Sym } from '../sysml/editor'
 import { Diagram, type ViewData } from '../sysml/Diagram'
+import { SequenceView, GridView, BrowserView, GeometryView } from '../sysml/MoreViews'
 
 type Diag = { severity: string; message: string; file: string; line: number; col: number; endLine: number; endCol: number; code: string }
 type Analysis = { summary: any; diagnostics: Diag[]; outline: any[]; candidates: Record<string, { id: string; name: string; kind: string }[]>; requirements: any[]; symbols: Sym[]; launch: Record<string, any> }
@@ -25,7 +26,9 @@ export function SysmlStudio() {
   const [an, setAn] = useState<Analysis | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [view, setView] = useState<'general' | 'interconnection' | 'action' | 'state' | 'requirements'>('general')
+  type V = 'general' | 'interconnection' | 'action' | 'state' | 'sequence' | 'grid' | 'browser' | 'geometry' | 'requirements'
+  const [view, setView] = useState<V>('general')
+  const [gridKind, setGridKind] = useState('satisfy')
   const [root, setRoot] = useState<Record<string, string>>({})
   const [vd, setVd] = useState<ViewData | null>(null)
   const [sel, setSel] = useState<string | null>(null)
@@ -83,9 +86,10 @@ export function SysmlStudio() {
       else if (!whole) { const pk = (an.outline.find(o => o.file === active)?.children || []).find((c: any) => c.kind === 'package'); if (pk) body.scope = pk.id }
       if (showAll) body.hide = []
     }
-    if (['interconnection', 'action', 'state'].includes(view)) { const r = rootFor(view); if (!r) { setVd({ view, edges: [], nodes: [], error: `No ${view === 'interconnection' ? 'part with nested parts or ports' : view === 'action' ? 'action with steps' : 'state machine'} in the model yet.` }); return } body.root = r }
+    if (['interconnection', 'action', 'state', 'sequence', 'geometry'].includes(view)) { const r = rootFor(view); if (!r) { setVd({ view, edges: [], nodes: [], error: `No ${({ interconnection: 'part with nested parts or ports', action: 'action with steps', state: 'state machine', sequence: 'messages or flows between parts', geometry: 'parts with ShapeItems shapes' } as any)[view]} in the model yet.` } as any); return } body.root = r }
+    if (view === 'grid') { body.kind = gridKind; if (['n2', 'attributes'].includes(gridKind)) body.root = rootFor('interconnection') }
     P(pid).post('/sysml/view', body).then(setVd).catch(e => setErr(e.message))
-  }, [an, view, root, whole, active, focus, view === 'general' && focus ? sel : null, showAll]) // eslint-disable-line
+  }, [an, view, root, whole, active, focus, view === 'general' && focus ? sel : null, showAll, gridKind]) // eslint-disable-line
 
   const save = async (f?: string) => {
     const list = f ? [f] : Array.from(dirty)
@@ -168,22 +172,29 @@ export function SysmlStudio() {
       {/* diagram */}
       <div className="card" style={{ padding: 0, display: mode === 'text' ? 'none' : 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
         <div className="row small" style={{ padding: '6px 8px', gap: 4, borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
-          {(['general', 'interconnection', 'action', 'state', 'requirements'] as const).map(v => <button key={v} className={'chip' + (view === v ? ' on' : '')} onClick={() => setView(v)}>{v === 'action' ? 'action flow' : v === 'state' ? 'state transition' : v}</button>)}
+          {(['general', 'interconnection', 'action', 'state', 'sequence', 'grid', 'browser', 'geometry', 'requirements'] as const).map(v => <button key={v} className={'chip' + (view === v ? ' on' : '')} onClick={() => { setVd(null); setView(v) }}>{v === 'action' ? 'action flow' : v === 'state' ? 'state transition' : v}</button>)}
+          {view === 'grid' && <select className="field" style={{ fontSize: 12, padding: '2px 6px', marginLeft: 'auto' }} value={gridKind} onChange={e => setGridKind(e.target.value)}>
+            <option value="satisfy">requirements × satisfied by</option><option value="verify">requirements × verification cases</option><option value="allocation">actions × parts (allocation)</option>
+            <option value="n2">parts × parts (N², connections)</option><option value="attributes">parts × attribute values</option></select>}
           {view === 'general' && <span className="row" style={{ marginLeft: 'auto', gap: 4 }}>
             <button className={'chip' + (focus ? ' on' : '')} onClick={() => setFocus(!focus)} title="Show the selected element and everything directly related to it">focus on selection</button>
             <button className={'chip' + (whole ? ' on' : '')} onClick={() => setWhole(!whole)} title="Show every file, not just the package of the open file">whole model</button>
             <button className={'chip' + (showAll ? ' on' : '')} onClick={() => setShowAll(!showAll)} title="Include item and port definitions">items & ports</button></span>}
           {view === 'interconnection' && <button className={'chip' + (values ? ' on' : '')} style={{ marginLeft: 'auto' }} onClick={() => setValues(!values)}>values</button>}
-          {['interconnection', 'action', 'state'].includes(view) && (cands[view] || []).length > 0 && <select className="field" style={{ fontSize: 12, padding: '2px 6px', marginLeft: 'auto' }} value={rootFor(view)} onChange={e => setRoot({ ...root, [view]: e.target.value })}>
+          {(['interconnection', 'action', 'state', 'sequence', 'geometry'].includes(view) || (view === 'grid' && ['n2', 'attributes'].includes(gridKind))) && (cands[view === 'grid' ? 'interconnection' : view] || []).length > 0 && view !== 'grid' && <select className="field" style={{ fontSize: 12, padding: '2px 6px', marginLeft: 'auto' }} value={rootFor(view)} onChange={e => setRoot({ ...root, [view]: e.target.value })}>
             {(cands[view] || []).map(c => <option key={c.id} value={c.id}>{c.name} ({c.kind})</option>)}</select>}
         </div>
         <div style={{ flex: 1, minHeight: 0 }}>
-          <Diagram data={vd} selected={sel} launch={an?.launch} values={values}
+          {view === 'sequence' ? <SequenceView data={vd} selected={sel} onSelect={(id, line) => reveal(id, line)} />
+          : view === 'grid' ? <GridView data={vd} onSelect={(id, line) => reveal(id, line)} />
+          : view === 'browser' ? <BrowserView data={vd} selected={sel} onSelect={(id, line, file) => reveal(id, line, file)} />
+          : view === 'geometry' ? <GeometryView data={vd} selected={sel} onSelect={(id, line) => reveal(id, line)} />
+          : <Diagram data={vd} selected={sel} launch={an?.launch} values={values}
             onSelect={(id, line) => reveal(id, line)}
             onRename={(id, cur) => setModal({ type: 'rename', id, name: cur })}
             onEditValue={(id, text) => setModal({ type: 'value', id, text, value: (text.split(' = ')[1] || '').replace(/^(-?[\d.eE+-]+) (.+)$/, '$1 [$2]') })}
             onDelete={id => setModal({ type: 'delete', id })}
-            onConnect={view === 'interconnection' ? (a, b) => { const r = rootFor('interconnection'); const rootName = vd?.root?.id || ''; const rel = (p: string) => p.startsWith(rootName + '.') ? p.slice(rootName.length + 1) : p; edit('connect', { owner: r, a: rel(a), b: rel(b) }) } : undefined} />
+            onConnect={view === 'interconnection' ? (a, b) => { const r = rootFor('interconnection'); const rootName = vd?.root?.id || ''; const rel = (p: string) => p.startsWith(rootName + '.') ? p.slice(rootName.length + 1) : p; edit('connect', { owner: r, a: rel(a), b: rel(b) }) } : undefined} />}
         </div>
         <div className="small muted" style={{ padding: '4px 8px', borderTop: '1px solid var(--line)' }}>Click to find it in the text · double-click a name to rename · double-click an attribute to set its value · Delete removes the selection{view === 'interconnection' ? ' · drag from one port to another to connect them' : ''}</div>
       </div>

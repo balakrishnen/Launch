@@ -204,3 +204,62 @@ def test_cli(tmp_path):
     shutil.copytree(DX, tmp_path / "dx", ignore=shutil.ignore_patterns(".sethread", "out", "sysml"))
     r = subprocess.run([sys.executable, "-m", "sethread.cli", "sysml", str(tmp_path / "dx"), "--generate"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0 and "0 errors" in r.stdout, r.stdout[-2000:] + r.stderr[-2000:]
+
+# ------------------------------------------------------------------ the other standard views
+
+def test_sequence_view():
+    dx = S.analyse(B.export(yaml.safe_load((DX / "model.yaml").read_text())))
+    c = V.candidates(dx)["sequence"]
+    assert c and c[0]["messages"] >= 5
+    sq = V.sequence(dx, c[0]["id"])
+    assert len(sq["lifelines"]) >= 4 and [m["from"] for m in sq["messages"]][1:] == [m["to"] for m in sq["messages"]][:-1]   # each step hands over
+    off = S.analyse({"v.sysml": (CORPUS / "Vehicle Example" / "SysML v2 Spec Annex A SimpleVehicleModel.sysml").read_text()})
+    assert V.candidates(off)["sequence"]
+
+def test_grid_views():
+    dx = S.analyse(B.export(yaml.safe_load((DX / "model.yaml").read_text())))
+    sat = V.grid(dx, "satisfy")
+    assert sum(1 for v in sat["cells"].values() if v.get("status") == "violated") == 3
+    assert V.grid(dx, "verify")["cells"] and V.grid(dx, "allocation")["cells"]
+    n2 = V.grid(dx, "n2")
+    assert len(n2["rows"]) == len(n2["cols"]) >= 20 and n2["cells"]
+    att = V.grid(dx, "attributes")
+    assert any("kg*m^2" in v["text"] for v in att["cells"].values())
+
+def test_browser_view():
+    tree = V.browser(ws(BASE))
+    top = tree[0]["children"][0]
+    assert top["kind"] == "package" and any(c["name"] == "vehicle" and c["type"] == "Vehicle" for c in top["children"])
+    r1 = next(c for c in top["children"] if c["name"] == "r1")
+    assert r1["status"] == "met"
+
+def test_geometry_official_quadcopter():
+    w = S.analyse({"q.sysml": (CORPUS / "Geometry Examples" / "SimpleQuadcopter.sysml").read_text()})
+    g = V.geometry(w, V.candidates(w)["geometry"][0]["id"])
+    prop = next(s for s in g["solids"] if s["name"] == "propeller")
+    assert prop["shape"] == "cylinder" and prop["dims"] == {"radius": pytest.approx(0.08), "height": pytest.approx(0.006)}
+    assert prop["frames"][-1]["t"] == pytest.approx([0.175, 0.0, 0.031])
+
+def test_geometry_dx_and_sync_ignores_envelopes():
+    text = (DX / "sysml" / "DX_500_Geometry.sysml").read_text()
+    w = S.analyse({"g.sysml": text})
+    assert not errors(w) and not errors(w, "warning")
+    g = V.geometry(w, "DX_500_Geometry::cell")
+    shaft = next(s for s in g["solids"] if s["name"] == "shaft")
+    assert shaft["dims"]["radius"] == pytest.approx(0.03) and shaft["frames"][-1]["r"][0]["deg"] == 90
+    m = yaml.safe_load((DX / "model.yaml").read_text())
+    files = B.export(m); files["g.sysml"] = text
+    assert B.read(m, files)["ops"] == []            # envelopes of existing parts never rename or re-parent them
+
+def test_views_api(tmp_path):
+    from fastapi.testclient import TestClient
+    from sethread.web.server import create_app
+    os.environ.pop("SETHREAD_INVITE", None)
+    shutil.copytree(DX, tmp_path / "dx", ignore=shutil.ignore_patterns(".sethread", "out"))
+    c = TestClient(create_app(None, None, str(tmp_path))); c.post("/api/login", json={"email": "t@x.io"})
+    a = c.post("/api/p/dx/sysml/analyze", json={}).json()
+    for v, extra in (("sequence", {"root": a["candidates"]["sequence"][0]["id"]}), ("geometry", {"root": a["candidates"]["geometry"][0]["id"]}),
+                     ("grid", {"kind": "n2"}), ("browser", {})):
+        r = c.post("/api/p/dx/sysml/view", json={"view": v, **extra})
+        assert r.status_code == 200, (v, r.text)
+    assert len(c.post("/api/p/dx/sysml/view", json={"view": "geometry", "root": "DX_500_Geometry::cell"}).json()["solids"]) == 18

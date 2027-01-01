@@ -338,7 +338,7 @@ def _anon(c: Node) -> str:
 
 def candidates(ws: Workspace) -> dict:
     """Elements each view can open: part usages/defs (interconnection), actions (flow), state defs (state machine)."""
-    out = {"interconnection": [], "action": [], "state": []}
+    out = {"interconnection": [], "action": [], "state": [], "sequence": sequence_candidates(ws), "geometry": geometry_candidates(ws)}
     for n in _user_nodes(ws, None):
         if not n.name:
             continue
@@ -348,4 +348,263 @@ def candidates(ws: Workspace) -> dict:
             out["action"].append({"id": nid(n), "name": n.name, "kind": label_kind(n)})
         if n.kind == "state" and any(c.kind in ("state", "transition") for c in n.children):
             out["state"].append({"id": nid(n), "name": n.name, "kind": label_kind(n)})
+    return out
+
+# ----------------------------------------------------------------------------------------------- sequence view
+
+def _seq_sources(n: Node):
+    """Messages and flows owned by n whose ends are features of n's parts (lifelines)."""
+    return [c for c in n.children if c.kind == "flow" and isinstance(c.refs.get("src"), Ref) and isinstance(c.refs.get("dst"), Ref)]
+
+def sequence(ws: Workspace, root_id: str) -> dict:
+    """Lifelines for the parts that send or receive, messages in the order they are written (successions between events
+    reorder them when given)."""
+    root = next((n for n in _user_nodes(ws, None) if nid(n) == root_id), None)
+    if root is None:
+        return {"view": "sequence", "lifelines": [], "messages": [], "error": f"no element {root_id}"}
+    msgs = _seq_sources(root)
+    lanes, order = {}, []
+    def lane(r: Ref) -> str:
+        head = r.parts[0]
+        if head not in lanes:
+            t = ws.seg_targets.get(id(r), [None])[0]
+            lanes[head] = {"id": head, "name": head, "type": _type_text(t) if t is not None else "", "ref": nid(t) if t is not None else None,
+                           **(_pos(ws, t) if t is not None and t.file else {})}
+            order.append(head)
+        return head
+    # declared lifelines first, in declaration order
+    for c in root.children:
+        if c.kind in ("part", "item", "occurrence", "feature") and c.name and not c.is_def and c.role not in ("subject", "actor", "event"):
+            if any(m.refs["src"].parts[0] == c.name or m.refs["dst"].parts[0] == c.name for m in msgs):
+                lanes[c.name] = {"id": c.name, "name": c.name, "type": _type_text(c), "ref": nid(c), **_pos(ws, c)}; order.append(c.name)
+    out = []
+    for i, m in enumerate(msgs):
+        a, b = lane(m.refs["src"]), lane(m.refs["dst"])
+        item = m.refs.get("item")
+        label = (m.name or "") + ((" : " if m.name else "") + item.text() if isinstance(item, Ref) else "")
+        out.append({"id": nid(m), "from": a, "to": b, "label": label or ".".join(m.refs["src"].parts[1:]) or "message", "kind": m.role or "flow",
+                    "src_event": ".".join(m.refs["src"].parts[1:]), "dst_event": ".".join(m.refs["dst"].parts[1:]), **_pos(ws, m)})
+    return {"view": "sequence", "root": root_id, "lifelines": [lanes[k] for k in order], "messages": out}
+
+# ----------------------------------------------------------------------------------------------- grid view
+
+def grid(ws: Workspace, kind: str, root_id: str | None = None) -> dict:
+    """Tabular views: satisfy (requirements x parts), verify (requirements x verification cases), allocation
+    (actions x parts), n2 (parts x parts by their connections), attributes (parts x attribute values)."""
+    rows, cols, cells = {}, {}, {}
+    def add_row(n): rows.setdefault(nid(n), {"id": nid(n), "name": (n.short + " " if n.short else "") + (n.name or ""), **_pos(ws, n)})
+    def add_col(n): cols.setdefault(nid(n), {"id": nid(n), "name": (n.short + " " if n.short else "") + (n.name or ""), **_pos(ws, n)})
+    if kind in ("satisfy", "verify"):
+        rs = req_status(ws)
+        for n in _user_nodes(ws, None):
+            if n.kind == "requirement" and n.name and (n.is_def or n.parent.kind in ("package", "file")):
+                add_row(n)
+        for n in _user_nodes(ws, None):
+            if kind == "satisfy" and n.kind == "satisfy":
+                rq, by = n.refs.get("req"), n.refs.get("by")
+                if isinstance(rq, Ref) and rq.target is not None and isinstance(by, Ref) and by.target is not None:
+                    add_row(rq.target); add_col(by.target)
+                    st = rs.get(id(rq.target), {})
+                    cells[f"{nid(rq.target)}|{nid(by.target)}"] = {"text": {"met": "met", "violated": "not met", "unknown": "open"}.get(st.get("status"), "✓"), "status": st.get("status"), "detail": st.get("detail", "")}
+            if kind == "verify" and n.kind == "verify":
+                rq = n.refs.get("req")
+                owner = n.parent
+                while owner is not None and owner.kind not in ("verification", "case", "analysis"):
+                    owner = owner.parent
+                if isinstance(rq, Ref) and rq.target is not None and owner is not None:
+                    add_row(rq.target); add_col(owner)
+                    cells[f"{nid(rq.target)}|{nid(owner)}"] = {"text": "verifies"}
+    elif kind == "allocation":
+        for n in _user_nodes(ws, None):
+            if n.kind in ("allocate", "allocation") and isinstance(n.refs.get("src"), Ref) and isinstance(n.refs.get("dst"), Ref):
+                a, b = n.refs["src"].target, n.refs["dst"].target
+                if a is not None and b is not None:
+                    add_row(a); add_col(b); cells[f"{nid(a)}|{nid(b)}"] = {"text": "allocated"}
+    elif kind in ("n2", "attributes"):
+        root = next((n for n in _user_nodes(ws, None) if nid(n) == root_id), None) if root_id else None
+        if root is None:
+            c = candidates(ws)["interconnection"]
+            root = next((n for n in _user_nodes(ws, None) if c and nid(n) == c[0]["id"]), None)
+        if root is None:
+            return {"view": "grid", "kind": kind, "rows": [], "cols": [], "cells": {}}
+        kids = [c for c in root.children if c.kind in ("part", "item") and not c.is_def and c.name]
+        if kind == "n2":
+            for k in kids:
+                add_row(k); add_col(k)
+            byname = {k.name: k for k in kids}
+            for c in root.children:
+                if c.kind in ("connection", "interface", "flow") and isinstance(c.refs.get("src"), Ref) and isinstance(c.refs.get("dst"), Ref):
+                    a, b = byname.get(c.refs["src"].parts[0]), byname.get(c.refs["dst"].parts[0])
+                    if a is not None and b is not None and a is not b:
+                        key = f"{nid(a)}|{nid(b)}"
+                        cur = cells.get(key, {"text": "", "n": 0})
+                        cur["n"] += 1; cur["text"] = (cur["text"] + ", " if cur["text"] else "") + (c.name or c.refs["src"].parts[-1])
+                        cells[key] = cur
+        else:
+            for k in kids:
+                add_row(k)
+                for a in k.children:
+                    if a.name and (a.kind == "attribute" or (a.kind == "feature" and ws.kind_of(a) == "attribute")):
+                        col = {"id": "attr:" + a.name, "name": a.name}
+                        cols.setdefault(col["id"], col)
+                        v = ws.value_text(a)
+                        if v is not None:
+                            cells[f"{nid(k)}|{col['id']}"] = {"text": v, "ref": nid(a), **_pos(ws, a)}
+    return {"view": "grid", "kind": kind, "rows": list(rows.values()), "cols": list(cols.values()), "cells": cells}
+
+# ----------------------------------------------------------------------------------------------- browser view
+
+def browser(ws: Workspace) -> list[dict]:
+    """The membership tree with the columns a browser view shows: kind, type, multiplicity, value, status."""
+    rs = req_status(ws)
+    def walk(n: Node):
+        out = []
+        for c in n.children:
+            if c.kind in ("doc", "comment", "unknown") or (not c.name and c.kind not in ("import", "connection", "interface", "satisfy", "transition", "allocate", "flow")):
+                continue
+            d = {"id": nid(c), "name": c.name or _anon(c) if c.kind != "import" else "import " + c.refs["target"].text(), "short": c.short, "kind": label_kind(c),
+                 "type": _type_text(c) or ", ".join(("subsets " if not c.is_def else "specializes ") + r.text() for r in c.specs) or ("redefines " + ", ".join(r.text() for r in c.redefs) if c.redefs else ""),
+                 "mult": _mult(c), "value": ws.value_text(c) or (ws._expr_text(c.value) if c.value is not None else ""), **_pos(ws, c)}
+            if id(c) in rs:
+                d["status"] = rs[id(c)]["status"]
+            kids = walk(c)
+            if kids:
+                d["children"] = kids
+            out.append(d)
+        return out
+    return [{"file": f, "children": walk(r)} for f, r in ws.roots.items()]
+
+# ----------------------------------------------------------------------------------------------- geometry view
+
+SHAPES = {"RectangularCuboid": "box", "Cuboid": "box", "Box": "box", "CuboidOrTriangularPrism": "box", "Cylinder": "cylinder", "CircularCylinder": "cylinder",
+          "RightCircularCylinder": "cylinder", "Cone": "cone", "CircularCone": "cone", "RightCircularCone": "cone", "Sphere": "sphere", "Ellipsoid": "sphere",
+          "Torus": "torus", "CircularDisc": "disc", "Disc": "disc"}
+
+def _shape_kind(ws: Workspace, n: Node, seen=None) -> str | None:
+    seen = seen or set()
+    if id(n) in seen:
+        return None
+    seen.add(id(n))
+    for r in n.types + n.specs + n.redefs:
+        t = r.target
+        if t is None:
+            if r.parts[-1] in SHAPES:
+                return SHAPES[r.parts[-1]]
+            continue
+        if t.name in SHAPES and t.file.startswith("lib:"):
+            return SHAPES[t.name]
+        k = _shape_kind(ws, t, seen)
+        if k:
+            return k
+    if n.value is not None and n.value.op == "ref" and n.value.value.target is not None:   # item :>> shape = other.shape
+        return _shape_kind(ws, n.value.value.target, seen)
+    return None
+
+def _num_m(ws: Workspace, n: Node, inst: Node | None = None):
+    from .semantics import QV, _Ctx, _Unknown, UnitProblem
+    v = ws.values.get(id(n))
+    if v is None and n.value is not None:
+        try:
+            v = ws.eval(n.value, _Ctx(ws, inst=inst or n.parent, scope=n.parent))
+        except Exception:
+            return None
+    if isinstance(v, QV):
+        return v.v
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v) / 1000.0          # plain numbers in a coordinate frame are millimetres (its mRefs default)
+    return None
+
+def _dims(ws: Workspace, shape: Node) -> dict:
+    src = shape
+    if shape.value is not None and shape.value.op == "ref" and shape.value.value.target is not None:
+        src = shape.value.value.target
+    out = {}
+    for c in src.children:
+        if c.name in ("length", "width", "height", "radius", "majorRadius", "minorRadius", "semiAxis1", "semiAxis2", "semiAxis3", "baseRadius", "topRadius"):
+            v = _num_m(ws, c, src)
+            if v is not None:
+                out[c.name] = v
+    return out
+
+def _walk_exprs(e):
+    yield e
+    for a in getattr(e, "args", []) or []:
+        if hasattr(a, "op"):
+            yield from _walk_exprs(a)
+
+def _frame(ws: Workspace, n: Node) -> dict:
+    """Translation (m) and rotations (axis, degrees) from a usage's coordinateFrame transformation."""
+    tr, rots = [0.0, 0.0, 0.0], []
+    frames = [c for c in n.children if c.name == "coordinateFrame" or any(r.parts[-1] == "coordinateFrame" for r in c.redefs + c.specs)]
+    for f in frames:
+        for d in f.walk():
+            for e in ([d.value] if d.value is not None else []):
+                for x in _walk_exprs(e):
+                    if x.op == "call" and x.args and x.args[0].op == "ref" and x.args[0].value.parts[-1] in ("Translation", "Rotation"):
+                        kind = x.args[0].value.parts[-1]
+                        vec = x.args[1] if len(x.args) > 1 else None
+                        if vec is not None and vec.op == "unit":
+                            vec = vec.args[0]
+                        nums = []
+                        if vec is not None and vec.op == "seq":
+                            from .semantics import _Ctx, QV
+                            for a in vec.args:
+                                try:
+                                    v = ws.eval(a, _Ctx(ws, inst=n, scope=n))
+                                    nums.append(v.v if isinstance(v, QV) else float(v) / 1000.0 if kind == "Translation" else float(v))
+                                except Exception:
+                                    nums.append(0.0)
+                        if kind == "Translation" and len(nums) == 3:
+                            tr = [tr[i] + nums[i] for i in range(3)]
+                        if kind == "Rotation" and len(nums) == 3 and len(x.args) > 2:
+                            ang = x.args[2]
+                            deg = ang.args[0].value if ang.op == "unit" and ang.args[0].op == "num" else (ang.value if ang.op == "num" else 0)
+                            rots.append({"axis": nums, "deg": float(deg)})
+    return {"t": tr, "r": rots}
+
+def geometry(ws: Workspace, root_id: str) -> dict:
+    """Shapes of the spatial items under an element, with their placement accumulated down the part tree
+    (ShapeItems Box/Cylinder/Cone/Sphere with length/width/height/radius; coordinateFrame Translation and Rotation)."""
+    root = next((n for n in _user_nodes(ws, None) if nid(n) == root_id), None)
+    if root is None:
+        return {"view": "geometry", "solids": [], "error": f"no element {root_id}"}
+    solids = []
+    def visit(n: Node, path: str, frames: list, depth: int, seen: set):
+        if depth > 8 or id(n) in seen:
+            return
+        seen = seen | {id(n)}
+        src = [n] + [r.target for r in n.types + n.specs if r.target is not None and not _islib(r.target)]
+        members, names = [], set()
+        for s in src:
+            for c in s.children:
+                if c.name and c.name in names:
+                    continue
+                if c.name: names.add(c.name)
+                members.append(c)
+        for c in members:
+            if c.kind in ("item", "feature", "part") and not c.is_def:
+                sk = _shape_kind(ws, c)
+                if sk:
+                    solids.append({"id": f"{path}.{c.name}", "name": path.split(".")[-1] if c.name == "shape" else c.name, "path": path, "shape": sk,
+                                   "dims": _dims(ws, c), "frames": frames, "ref": nid(c), **_pos(ws, c)})
+                    continue
+                if c.kind in ("part", "item") and c.role not in ("subject", "actor"):
+                    visit(c, f"{path}.{c.name}", frames + [_frame(ws, c)], depth + 1, seen)
+    visit(root, root.name or "root", [_frame(ws, root)], 0, set())
+    return {"view": "geometry", "root": root_id, "solids": solids}
+
+def geometry_candidates(ws: Workspace) -> list[dict]:
+    out = []
+    for n in _user_nodes(ws, None):
+        if n.kind in ("part", "item") and n.name and (n.is_def or n.parent.kind in ("package", "file")):
+            g = geometry(ws, nid(n))
+            if g["solids"]:
+                out.append({"id": nid(n), "name": n.name, "kind": label_kind(n), "count": len(g["solids"])})
+    out.sort(key=lambda x: -x["count"])
+    return out
+
+def sequence_candidates(ws: Workspace) -> list[dict]:
+    out = [{"id": nid(n), "name": n.name, "kind": label_kind(n), "count": len(_seq_sources(n)), "messages": sum(1 for c in _seq_sources(n) if c.role == "message")}
+           for n in _user_nodes(ws, None) if n.name and _seq_sources(n)]
+    out.sort(key=lambda x: (-x["messages"], -x["count"]))
     return out

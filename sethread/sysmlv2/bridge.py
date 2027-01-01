@@ -302,6 +302,33 @@ def export(m: dict) -> dict[str, str]:
                 L.append(f"        action monitor{j + 1} : {fn_name[cc]};")
         L.append("    }")
     L.append("")
+    # each scenario as an interaction: the part that performs a step hands over to the part that performs the next one
+    fns = m.get("functions") or {}
+    item_defs = set()
+    seq_lines = []
+    for sid, sc in (m.get("scenarios") or {}).items():
+        steps = [st for st in sc.get("steps", []) if st in fns and any(p in parts for p in fns[st].get("alloc", []))]
+        if len(steps) < 2:
+            continue
+        who = [next(p for p in fns[st]["alloc"] if p in parts) for st in steps]
+        lanes = []
+        for p in who:
+            if p not in lanes:
+                lanes.append(p)
+        seq_lines.append(f"    occurrence def {_short(sid + '-SEQ')} {names.get('action', ident(sc.get('name', sid))[:48].rstrip('_') + '_Sequence')} {{")
+        seq_lines.append(f"        doc /* {_q(sc.get('name'))}: who does each step, in order */")
+        for p in lanes:
+            seq_lines.append(f"        ref part {usage[p]} : {tname(parts[p])};")
+        for i in range(1, len(steps)):
+            a, b = who[i - 1], who[i]
+            item = fn_name[steps[i]] + "_Start"
+            item_defs.add(item)
+            seq_lines.append(f"        message step{i + 1} of {item} from {usage[a]} to {usage[b]};")
+        seq_lines.append("    }")
+    for it in sorted(item_defs):
+        L.append(f"    item def {it};")
+    L += seq_lines
+    L.append("")
     for fid, f in (m.get("functions") or {}).items():
         for p in f.get("alloc", []):
             if p in parts:
@@ -406,16 +433,27 @@ def read(m: dict, files: dict[str, str], ws: "S.Workspace | None" = None) -> dic
             return n.short
         return "P-" + ident(n.name or "part").upper().replace("_", "-")[:24]
     for n in nodes:
-        if n.kind == "part" and not n.is_def and n.role not in ("actor", "subject") and (n.short or n.name):
+        if n.kind == "part" and not n.is_def and n.role not in ("actor", "subject") and (n.short or n.name) and "ref" not in n.prefixes \
+                and (n.parent is None or n.parent.kind in ("package", "file") or (n.parent.kind == "part" and not n.parent.is_def)):
             par = n.parent
             while par is not None and not (par.kind == "part" and not par.is_def):
                 if par.kind in ("package", "file"):
                     par = None; break
                 par = par.parent
             pid = pid_of(n); part_id[id(n)] = pid
+            spatial = any(r.parts[-1] in ("subSpatialParts", "SpatialItem") for r in n.types + n.specs)
+            if spatial and pid not in (m.get("parts") or {}):
+                continue        # a geometry envelope with no Launch id: it places a shape, it is not a new part
             t = n.types[0].target.name if n.types and n.types[0].target is not None else (n.types[0].parts[-1] if n.types else "Part")
-            val = {"name": _doc(n) or (n.name or pid).replace("_", " "), "type": t.replace("_", " ")}
-            if par is not None:
+            exists = pid in (m.get("parts") or {})
+            val = {}
+            if spatial:
+                seen["parts"].add(pid); continue       # geometry of an existing part: never rename or re-parent it
+            if _doc(n) or not exists:
+                val["name"] = _doc(n) or (n.name or pid).replace("_", " ")
+            if n.types or not exists:
+                val["type"] = t.replace("_", " ")
+            if par is not None and (par.short and _ID.match(par.short) or not exists):
                 val["parent"] = part_id.get(id(par)) or pid_of(par)
             upd("parts", pid, val)
     # quantities: attributes with a Q- short name

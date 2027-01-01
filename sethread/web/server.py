@@ -1182,6 +1182,10 @@ def create_app(root: str | None = None, model: str | None = None, data_root: str
         if v == "action": return SV.action_flow(ws, body["root"])
         if v == "state": return SV.state_machine(ws, body["root"])
         if v == "requirements": return SV.requirements(ws)
+        if v == "sequence": return SV.sequence(ws, body["root"])
+        if v == "geometry": return SV.geometry(ws, body["root"])
+        if v == "grid": return SV.grid(ws, body.get("kind", "satisfy"), body.get("root"))
+        if v == "browser": return {"view": "browser", "tree": SV.browser(ws)}
         raise HTTPException(400, f"unknown view {v}")
 
     @app.post("/api/p/{pid}/sysml/edit")

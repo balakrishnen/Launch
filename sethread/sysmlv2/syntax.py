@@ -791,8 +791,8 @@ class Parser:
         return ends
 
     def flow_stmt(self, start, t0) -> Node:
-        self.take()
-        n = Node("flow", start=start, line=t0.line, col=t0.col, file=self.file)
+        w = self.take().text
+        n = Node("flow", role="message" if w == "message" else None, start=start, line=t0.line, col=t0.col, file=self.file)
         j = self.i; has_from = False
         while self.toks[j].text not in (";", "{", "}") and self.toks[j].kind != "eof":
             if self.toks[j].text == "from": has_from = True; break

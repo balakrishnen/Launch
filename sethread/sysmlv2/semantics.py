@@ -679,6 +679,8 @@ class Workspace:
             return None
         if e.op == "unit":
             inner = self._dim_expr(e.args[0], scope)
+            if re.fullmatch(r"[a-z_][A-Za-z0-9_.]*", e.unit.strip()) and e.unit.strip() not in ("kg", "m", "mm", "s", "ms", "km", "g", "h", "min", "rad", "deg", "rpm", "mrad", "us", "um", "ns", "mA", "mV", "mN", "kN", "kW", "kJ", "kHz", "kPa", "bar", "mph", "hp", "in", "ft", "mi", "lb", "t", "d", "l", "mL", "gal", "lbf", "psi", "mpg", "kph", "mg", "kOhm", "ohm", "kV", "kA", "mAh", "mW", "cm"):
+                return "?"      # [source]: a coordinate frame or measurement reference, not a unit
             f, d = _unit(e.unit)
             if inner not in (None, "?"):
                 return tuple(a + b for a, b in zip(inner, d))

@@ -113,6 +113,126 @@ package DX_500_Behavior {
         then done;
     }
 
+    item def Accept_and_locate_modules_on_common_datums_Start;
+    item def Acquire_synchronised_data_Start;
+    item def Apply_and_absorb_load_torque_Start;
+    item def Apply_and_measure_linear_load_Start;
+    item def Contain_a_failed_test_article_Start;
+    item def Hold_and_locate_the_DUT_Start;
+    item def Isolate_vibration_and_carry_the_load_path_Start;
+    item def Limit_torque_and_speed_independently_of_software_Start;
+    item def Measure_low_torque_back_drive_Start;
+    item def Measure_speed_and_angle_Start;
+    item def Measure_torque_high_range_Start;
+    item def Power_and_command_the_DUT_Start;
+    item def Sequence_tests_within_the_operating_envelope_Start;
+    item def Transmit_torque_between_load_and_DUT_Start;
+    occurrence def <'SC-01-SEQ'> Characterise_arm_torque_speed_sweep_efficiency_m_Sequence {
+        doc /* Characterise: arm, torque-speed sweep, efficiency map, report: who does each step, in order */
+        ref part guarding : Guarding;
+        ref part dut_supply : DUT_supply;
+        ref part load_motor : Load_motor;
+        ref part shaft : Shaft;
+        ref part torque_transducer : Torque_transducer;
+        ref part reference_encoder : Reference_encoder;
+        ref part daq : DAQ;
+        ref part test_software : Test_software;
+        message step2 of Power_and_command_the_DUT_Start from guarding to dut_supply;
+        message step3 of Apply_and_absorb_load_torque_Start from dut_supply to load_motor;
+        message step4 of Transmit_torque_between_load_and_DUT_Start from load_motor to shaft;
+        message step5 of Measure_torque_high_range_Start from shaft to torque_transducer;
+        message step6 of Measure_speed_and_angle_Start from torque_transducer to reference_encoder;
+        message step7 of Acquire_synchronised_data_Start from reference_encoder to daq;
+        message step8 of Sequence_tests_within_the_operating_envelope_Start from daq to test_software;
+    }
+    occurrence def <'SC-02-SEQ'> Back_drive_fit_low_range_module_DUT_unpowered_sl_Sequence {
+        doc /* Back-drive: fit low-range module, DUT unpowered, slow rotation both ways: who does each step, in order */
+        ref part bedplate : Bedplate;
+        ref part safety_plc : Safety_PLC;
+        ref part load_motor : Load_motor;
+        ref part low_range_transducer : Low_range_transducer;
+        ref part daq : DAQ;
+        message step2 of Limit_torque_and_speed_independently_of_software_Start from bedplate to safety_plc;
+        message step3 of Apply_and_absorb_load_torque_Start from safety_plc to load_motor;
+        message step4 of Measure_low_torque_back_drive_Start from load_motor to low_range_transducer;
+        message step5 of Acquire_synchronised_data_Start from low_range_transducer to daq;
+    }
+    occurrence def <'SC-03-SEQ'> Bandwidth_lock_output_chirp_1_200_Hz_on_DUT_torq_Sequence {
+        doc /* Bandwidth: lock output, chirp 1-200 Hz on DUT torque command: who does each step, in order */
+        ref part output_lock : Output_lock;
+        ref part dut_supply : DUT_supply;
+        ref part torque_transducer : Torque_transducer;
+        ref part daq : DAQ;
+        message step2 of Power_and_command_the_DUT_Start from output_lock to dut_supply;
+        message step3 of Measure_torque_high_range_Start from dut_supply to torque_transducer;
+        message step4 of Acquire_synchronised_data_Start from torque_transducer to daq;
+    }
+    occurrence def <'SC-04-SEQ'> Durability_overnight_loop_duty_profile_limits_au_Sequence {
+        doc /* Durability overnight: loop duty profile, limits, auto-stop: who does each step, in order */
+        ref part test_software : Test_software;
+        ref part load_motor : Load_motor;
+        ref part dut_supply : DUT_supply;
+        ref part daq : DAQ;
+        ref part safety_plc : Safety_PLC;
+        message step2 of Apply_and_absorb_load_torque_Start from test_software to load_motor;
+        message step3 of Power_and_command_the_DUT_Start from load_motor to dut_supply;
+        message step4 of Acquire_synchronised_data_Start from dut_supply to daq;
+        message step5 of Limit_torque_and_speed_independently_of_software_Start from daq to safety_plc;
+    }
+    occurrence def <'SC-05-SEQ'> Impact_and_run_to_failure_inside_containment_Sequence {
+        doc /* Impact and run-to-failure inside containment: who does each step, in order */
+        ref part guarding : Guarding;
+        ref part safety_plc : Safety_PLC;
+        ref part load_motor : Load_motor;
+        ref part torque_transducer : Torque_transducer;
+        message step2 of Limit_torque_and_speed_independently_of_software_Start from guarding to safety_plc;
+        message step3 of Apply_and_absorb_load_torque_Start from safety_plc to load_motor;
+        message step4 of Measure_torque_high_range_Start from load_motor to torque_transducer;
+        message step5 of Contain_a_failed_test_article_Start from torque_transducer to guarding;
+    }
+    occurrence def <'SC-06-SEQ'> Changeover_safe_standstill_swap_adapter_on_kinem_Sequence {
+        doc /* Changeover: safe standstill, swap adapter on kinematic mount, load limits, alignment check: who does each step, in order */
+        ref part guarding : Guarding;
+        ref part adapter_plates : Adapter_plates;
+        ref part bedplate : Bedplate;
+        ref part safety_plc : Safety_PLC;
+        ref part shaft : Shaft;
+        message step2 of Hold_and_locate_the_DUT_Start from guarding to adapter_plates;
+        message step3 of Accept_and_locate_modules_on_common_datums_Start from adapter_plates to bedplate;
+        message step4 of Limit_torque_and_speed_independently_of_software_Start from bedplate to safety_plc;
+        message step5 of Transmit_torque_between_load_and_DUT_Start from safety_plc to shaft;
+    }
+    occurrence def <'SC-07-SEQ'> Service_LOTO_replace_coupling_discs_re_align_re_Sequence {
+        doc /* Service: LOTO, replace coupling discs, re-align, re-validate: who does each step, in order */
+        ref part guarding : Guarding;
+        ref part shaft : Shaft;
+        ref part bedplate : Bedplate;
+        message step2 of Transmit_torque_between_load_and_DUT_Start from guarding to shaft;
+        message step3 of Isolate_vibration_and_carry_the_load_path_Start from shaft to bedplate;
+    }
+    occurrence def <'SC-08-SEQ'> Thermal_step_at_40_C_Sequence {
+        doc /* Thermal step at 40 °C: who does each step, in order */
+        ref part thermal_enclosure : Thermal_enclosure;
+        ref part dut_supply : DUT_supply;
+        ref part load_motor : Load_motor;
+        ref part daq : DAQ;
+        message step2 of Power_and_command_the_DUT_Start from thermal_enclosure to dut_supply;
+        message step3 of Apply_and_absorb_load_torque_Start from dut_supply to load_motor;
+        message step4 of Acquire_synchronised_data_Start from load_motor to daq;
+    }
+    occurrence def <'SC-09-SEQ'> Linear_actuator_fit_linear_module_push_pull_forc_Sequence {
+        doc /* Linear actuator: fit linear module, push/pull force-speed sweep: who does each step, in order */
+        ref part bedplate : Bedplate;
+        ref part safety_plc : Safety_PLC;
+        ref part linear_load_module : Linear_load_module;
+        ref part dut_supply : DUT_supply;
+        ref part daq : DAQ;
+        message step2 of Limit_torque_and_speed_independently_of_software_Start from bedplate to safety_plc;
+        message step3 of Apply_and_measure_linear_load_Start from safety_plc to linear_load_module;
+        message step4 of Power_and_command_the_DUT_Start from linear_load_module to dut_supply;
+        message step5 of Acquire_synchronised_data_Start from dut_supply to daq;
+    }
+
     allocate Apply_and_absorb_load_torque to dynamometer_cell.load_motor;
     allocate Apply_and_absorb_load_torque to dynamometer_cell.load_drive;
     allocate Transmit_torque_between_load_and_DUT to dynamometer_cell.shaft;
